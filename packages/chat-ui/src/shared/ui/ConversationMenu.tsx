@@ -1,12 +1,11 @@
 // Menu of a conversation, on hover in the list as well as in the header of the shown conversation: rename it (in a
 // dialog, pre-filled with its title), archive it, or unarchive it if it is archived.
-import { cn } from 'cn';
 import { Button } from 'core-ui/primitives/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from 'core-ui/primitives/dialog';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from 'core-ui/primitives/dropdown-menu';
 import { Input } from 'core-ui/primitives/input';
 import { ArchiveIcon, ArchiveRestoreIcon, EllipsisIcon, PencilIcon } from 'lucide-react';
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, type ReactElement, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export type ConversationMenuProps = {
@@ -17,7 +16,8 @@ export type ConversationMenuProps = {
     onRename: (title: string) => void;
     onArchive: () => void;
     onUnarchive: () => void;
-    className?: string;
+    /** Element that opens the menu, given its accessible name and icon; a ghost icon button by default. */
+    trigger?: ReactElement;
 };
 
 function RenameDialog({
@@ -59,13 +59,21 @@ function RenameDialog({
     );
 }
 
-export function ConversationMenu({ label, title, archived, onRename, onArchive, onUnarchive, className }: ConversationMenuProps) {
+export function ConversationMenu({
+    label,
+    title,
+    archived,
+    onRename,
+    onArchive,
+    onUnarchive,
+    trigger = <Button variant="ghost" size="icon-sm" className="shrink-0" />
+}: ConversationMenuProps) {
     const { t } = useTranslation();
     const [renaming, setRenaming] = useState(false);
     return (
         <>
             <DropdownMenu>
-                <DropdownMenuTrigger render={<Button variant="ghost" size="icon-sm" aria-label={label} className={cn('shrink-0', className)} />}>
+                <DropdownMenuTrigger render={trigger} aria-label={label}>
                     <EllipsisIcon />
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="min-w-48">

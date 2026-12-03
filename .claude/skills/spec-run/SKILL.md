@@ -52,17 +52,19 @@ cette épique (skill `write-spec`) plutôt que de la coder dans la nouvelle.
 
 ## 4. Vérifier et clore
 
-1. Pendant l'itération, passage ciblé en arrière-plan : `npm run stack:verify -- <épique>` (`npm run check`
-   complet, puis scénarios API de l'épique), et `npm run stack:verify:failed` pour rejouer seulement les échecs
-   après une correction. Pour un scénario `@e2e`, sa seule preuve navigateur :
-   `npm run <web-app>:e2e -- --grep "<scénario>"`, pile de dev démarrée. Pas de passage complet en local :
-   une fois l'épique verte en ciblé, la PR lance le CI (check, tous les scénarios API dont `@slow`, toutes
-   les preuves navigateur), requis pour merger. S'il échoue, corrige en ciblé et pousse. Une fois vert,
-   `npm run spec:pull -- <branche>`. Donne les chiffres réels.
+1. Pendant l'itération, le seul scénario en cours, en arrière-plan :
+   `npm run stack:verify -- <épique> --name "<scénario>"`, `npm run stack:verify:failed` pour rejouer les échecs
+   après une correction, et pour sa preuve navigateur `npm run <web-app>:e2e -- --grep "<scénario>"`, pile de
+   dev démarrée. Ces passages ne comptent pas dans `spec:status`.
 2. Si le modèle C4 a changé : `validate --json` et `render` du skill `c4-design`.
-3. `npm run spec:status` : aucune erreur ; lis les alertes restantes.
-4. Mets à jour le `status` de la fiche (`done` seulement quand tout est ✅).
-5. Si l'épique a modifié `src/` d'une web-app qui dépend de core-ui : skill `core-ui-audit`, limité aux fichiers
-   touchés par l'épique ; les « doit » se corrigent avant de clore, les « peut » vont dans le compte rendu.
-6. Rends compte : scénarios passés de ⏳ à ✅, écarts tranchés, ce qui reste (`design/status.md`), et
+3. Si l'épique a modifié `src/` d'une web-app qui dépend de core-ui : skill `core-ui-audit`, limité aux fichiers
+   touchés par l'épique ; les « doit » se corrigent avant la clôture, les « peut » vont dans le compte rendu.
+4. Clôture, une fois tout le code écrit : le périmètre demandé en entier, `npm run stack:verify -- <jalon|épique>`
+   (check, puis épique par épique tous les scénarios API, `@slow` compris, et toutes les preuves navigateur).
+   C'est lui que compte `spec:status` ; il arrête la pile en sortant. S'il échoue, corrige en ciblé puis rejoue
+   la clôture. Le passage complet de tous les jalons est le CI de la PR, requis pour merger ; une fois vert,
+   `npm run spec:pull -- <branche>`. Donne les chiffres réels.
+5. `npm run spec:status` : aucune erreur ; lis les alertes restantes.
+6. Mets à jour le `status` de la fiche (`done` seulement quand tout est ✅).
+7. Rends compte : scénarios passés de ⏳ à ✅, écarts tranchés, ce qui reste (`design/status.md`), et
    l'état du jalon de l'épique (`design/roadmap.md`) : atteint, ou épiques qui restent.

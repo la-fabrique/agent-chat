@@ -2,7 +2,7 @@
 // (Keycloak, chat API, agent registry, dev-agent-mock).
 //   epics project: @e2e scenarios of the "Chat" epic (design/epics/chat) played in the browser
 //                  by playwright-bdd, with the steps of e2e/steps/. Their message report (ndjson) feeds
-//                  npm run spec:status.
+//                  npm run spec:status when it plays whole epics.
 import { defineConfig, devices } from '@playwright/test';
 import { cucumberReporter, defineBddConfig } from 'playwright-bdd';
 
@@ -21,7 +21,9 @@ export default defineConfig({
     // A scenario deploys its own agents, but the sign-in of a person is shared: one scenario at a time.
     fullyParallel: false,
     workers: 1,
-    reporter: [['list'], cucumberReporter('message', { outputFile: 'playwright-report/epics.ndjson' })],
+    // A run filtered by hand (--grep, a file) plays only a part: its report goes aside, so spec:status keeps the
+    // evidence of the others. Only the runs that play whole epics (npm run stack:verify, CI) name a counted report.
+    reporter: [['list'], cucumberReporter('message', { outputFile: process.env.E2E_REPORT ?? 'playwright-report/partial/epics.ndjson' })],
     projects: [{ name: 'epics', testDir: epicsTestDir }],
     use: {
         baseURL: 'http://localhost:5175',

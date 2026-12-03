@@ -2,6 +2,7 @@
 // "Archived" (kept in the address to survive a reload), each a table whose rows arrive in batches when its bottom
 // becomes visible.
 import { ErrorAlert } from 'core-ui/Feedback';
+import { PageHeading } from 'core-ui/PageHeading';
 import { Tabs, TabsList, TabsTrigger } from 'core-ui/primitives/tabs';
 import { type ComponentType, type ReactNode, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -81,10 +82,9 @@ export function ConversationsPage(props: {
         <Shell title={t('conversations.title')} sidebar={sidebar}>
             <div className="h-full overflow-y-auto">
                 <div className="mx-auto flex max-w-4xl flex-col gap-4 px-4 py-6">
-                    <div className="flex items-center justify-between gap-4">
-                        <h1 className="text-2xl font-semibold">{t('conversations.title')}</h1>
+                    <PageHeading title={t('conversations.title')}>
                         <NewConversationButton onClick={() => navigate('/')} />
-                    </div>
+                    </PageHeading>
                     <Tabs value={archived ? 'archived' : 'active'} onValueChange={showTab}>
                         <TabsList>
                             <TabsTrigger value="active">{t('conversations.activeTab')}</TabsTrigger>

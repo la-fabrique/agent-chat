@@ -35,7 +35,7 @@
     "landing:serve": "node scripts/landing-serve.mjs",
     "chat-ui:dev": "npm --prefix packages/chat-ui run dev",
     "chat-ui:build": "npm --prefix packages/chat-ui run build",
-    "chat-ui:e2e": "npm --prefix packages/chat-ui run e2e"
+    "chat-ui:e2e": "npm --prefix packages/chat-ui run e2e --"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.4",

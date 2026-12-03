@@ -19,8 +19,11 @@ export default { ...run, tags: withoutSlow, format: reports('reports') };
 // Separate reports, merged by spec:status with those of the full run.
 export const slow = { ...run, tags: `${run.tags} and @slow`, format: reports('reports/slow') };
 
-// Separate reports, so that spec:status does not turn to ⚪ the scenarios a targeted run did not play.
+// A targeted run plays only a part (a scenario, a tag, the failures): spec:status never counts its reports.
 export const partial = { ...run, paths: [], format: reports('reports/partial') };
+
+// One epic played whole, @slow included, to close a spec run: spec:status counts its reports next to the full run.
+export const epic = { ...run, paths: [], format: reports(`reports/epics/${process.env.EPIC ?? 'unnamed'}`) };
 
 // Dry run without the stack (npm run spec:html): must not overwrite the reports of the real run.
 export const specs = {

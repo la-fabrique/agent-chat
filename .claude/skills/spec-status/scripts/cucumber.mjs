@@ -1,5 +1,5 @@
 // Uses the Cucumber of packages/dev-test-agent: its steps are the reference for whether a phrase is implemented.
-import { readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join } from 'node:path';
 import { Writable } from 'node:stream';
@@ -119,4 +119,30 @@ export function readResults(ndjsonPath) {
         }
     }
     return { startedAt: startedAt ?? statSync(ndjsonPath).mtime, results };
+}
+
+// The reports of a folder, one per epic (npm run stack:verify -- <milestone|epic>), each with the epic it played.
+export function readEpicRuns(dir, fileOf) {
+    if (!existsSync(dir)) return [];
+    return readdirSync(dir)
+        .map(epic => ({ epic: epic.replace(/\.ndjson$/, ''), run: readResults(join(dir, fileOf(epic))) }))
+        .filter(({ run }) => run)
+        .map(({ epic, run }) => ({ ...run, epic }));
+}
+
+// Scenario by scenario, the most recent run wins: a run that played only some epics leaves the results of the others
+// in place, and a scenario it skipped keeps its earlier result. undefined when no run exists.
+export function mergeRuns(runs) {
+    const played = runs.filter(Boolean).sort((a, b) => a.startedAt - b.startedAt);
+    if (played.length === 0) return undefined;
+    const results = new Map();
+    const at = new Map();
+    for (const run of played) {
+        for (const [key, status] of run.results) {
+            if (status === 'skipped' && results.has(key)) continue;
+            results.set(key, status);
+            at.set(key, run.startedAt);
+        }
+    }
+    return { results, at };
 }
