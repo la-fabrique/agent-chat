@@ -16,6 +16,7 @@
     "validate": "npm run spec:status",
     "spec:html": "cd packages/dev-test-agent && npm exec -- cucumber-js --profile specs && echo 'Specs : packages/dev-test-agent/reports/specs.html'",
     "spec:status": "node .claude/skills/spec-status/scripts/status.mjs",
+    "spec:pull": "bash .claude/skills/spec-status/scripts/pull-ci-reports.sh",
     "spec:serve": "npm run spec:html && node scripts/spec-serve.mjs",
     "chat:up": "docker compose -f compose.yml -f compose.dev.yml up -d --build --wait chat-ui chat-api && echo \"Chat : http://localhost:5175\"",
     "demo-agent:up": "scripts/demo-agent-up.sh",

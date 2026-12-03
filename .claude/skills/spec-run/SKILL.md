@@ -54,11 +54,11 @@ cette épique (skill `write-spec`) plutôt que de la coder dans la nouvelle.
 
 1. Pendant l'itération, passage ciblé en arrière-plan : `npm run stack:verify -- <épique>` (`npm run check`
    complet, puis scénarios API de l'épique), et `npm run stack:verify:failed` pour rejouer seulement les échecs
-   après une correction. Jamais de passage complet tant qu'un scénario de l'épique échoue en ciblé. Une fois
-   toute l'épique verte, un seul `npm run stack:verify` complet (non-régression des autres épiques, lu par
-   `spec:status` avec celui de `npm run stack:verify:slow`, à lancer si l'épique a des scénarios `@slow`) ;
-   s'il échoue, corrige avec `stack:verify:failed`, puis un dernier passage complet. Et
-   `npm run <web-app>:e2e`, pile `ui` démarrée, pour les scénarios `@e2e`. Donne les chiffres réels.
+   après une correction. Pour un scénario `@e2e`, sa seule preuve navigateur :
+   `npm run <web-app>:e2e -- --grep "<scénario>"`, pile de dev démarrée. Pas de passage complet en local :
+   une fois l'épique verte en ciblé, la PR lance le CI (check, tous les scénarios API dont `@slow`, toutes
+   les preuves navigateur), requis pour merger. S'il échoue, corrige en ciblé et pousse. Une fois vert,
+   `npm run spec:pull -- <branche>`. Donne les chiffres réels.
 2. Si le modèle C4 a changé : `validate --json` et `render` du skill `c4-design`.
 3. `npm run spec:status` : aucune erreur ; lis les alertes restantes.
 4. Mets à jour le `status` de la fiche (`done` seulement quand tout est ✅).

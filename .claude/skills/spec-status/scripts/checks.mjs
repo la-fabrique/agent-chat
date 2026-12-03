@@ -57,13 +57,13 @@ export function checkEpic(epic, { files, scenarios, results, refs }) {
         if (results?.results.get(scenario.key) === 'failed') warnings.push(`${at} "${scenario.name}": fails in the last run`);
         if (scenario.uiState === 'failed') warnings.push(`${at} "${scenario.name}": fails in the browser`);
         if (scenario.uiState === 'absent')
-            warnings.push(`${at} "${scenario.name}": @e2e without browser evidence (steps in e2e/steps/ or run npm run <web-app>:e2e)`);
+            warnings.push(`${at} "${scenario.name}": @e2e without browser evidence (steps in e2e/steps/, then the CI run and npm run spec:pull)`);
     }
 
     const done = scenarios.length > 0 && scenarios.every(s => s.state === 'passed' && (!s.uiState || s.uiState === 'passed'));
     if (epic.meta?.status === 'done' && !done) errors.push('status "done" while some scenarios do not pass');
     if (results && epic.lastChange > results.startedAt.getTime())
-        warnings.push('sheet or features changed after the last real run: results to refresh (npm run stack:verify)');
+        warnings.push('sheet or features changed after the last real run: results to refresh (CI run, then npm run spec:pull)');
     return { errors, warnings };
 }
 

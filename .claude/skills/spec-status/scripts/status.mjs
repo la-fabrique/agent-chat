@@ -147,11 +147,11 @@ const runInfo = results
           fullResults && `Last real run: ${fullResults.startedAt.toLocaleString('en-GB')}.`,
           slowResults
               ? `\`@slow\` scenarios: ${slowResults.startedAt.toLocaleString('en-GB')}.`
-              : '`@slow` scenarios never run on their own: `npm run stack:verify:slow` (without it, they turn ⚪ at the next full run).'
+              : '`@slow` scenarios never run on their own: they turn ⚪ (`npm run spec:pull` brings those of the last CI run).'
       ]
           .filter(Boolean)
           .join(' ')
-    : 'No real run: implemented scenarios stay ⚪ (run `npm run stack:verify` and `npm run stack:verify:slow`).';
+    : 'No real run: implemented scenarios stay ⚪ (`npm run spec:pull` brings the reports of the last CI run).';
 const summary = [];
 const details = [];
 // A repository without epics may still have a roadmap without milestones.
