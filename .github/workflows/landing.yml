@@ -22,7 +22,12 @@ jobs:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      # actions/checkout creates a SHA-1 repository and cannot fetch from this SHA-256 one.
+      - name: Checkout
+        run: |
+          git init -q --object-format=sha256 .
+          git fetch -q --depth=1 "https://github.com/${{ github.repository }}" "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
