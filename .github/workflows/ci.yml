@@ -9,9 +9,11 @@ on:
 permissions:
   contents: read
 
+# One group per commit outside pull requests: a run of main replaced by a newer one would skip the images of its
+# push, and the newer push may not publish them.
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
@@ -55,3 +57,32 @@ jobs:
             packages/dev-test-agent/reports/
             packages/*/playwright-report/
             packages/*/test-results/
+
+  # Images are published for a push to main only when the chat's web app or API changed.
+  changes:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      images: ${{ steps.diff.outputs.images }}
+    steps:
+      - id: diff
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+        run: |
+          git init -q --object-format=sha256 .
+          # A first push or a rewritten history leaves no previous commit to compare with: publish.
+          if [ -n "${BEFORE//0/}" ] && git fetch -q --depth=1 "https://github.com/${{ github.repository }}" "$BEFORE" "$AFTER" \
+            && git diff --quiet "$BEFORE" "$AFTER" -- packages/chat-api packages/chat-ui; then
+            echo images=false >> "$GITHUB_OUTPUT"
+          else
+            echo images=true >> "$GITHUB_OUTPUT"
+          fi
+
+  publish:
+    needs: [check, stack, changes]
+    if: needs.changes.outputs.images == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/publish-images.yml
