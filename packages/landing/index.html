@@ -3,9 +3,9 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Agent Chat · One chat for every AI agent in your company · Open source, AG-UI</title>
-    <meta name="description" content="Agent Chat is an open-source, self-hosted multi-agent chat for the enterprise. Your teams build and run their AI agents with any framework; any agent that speaks AG-UI joins the company chat without code written for it. SSO with OpenID Connect, history kept, replies streamed.">
-    <meta name="keywords" content="multi-agent chat, enterprise AI chat, AG-UI, AG-UI client, AI agent frontend, agent registry, agentregistry, Docker Agent, self-hosted AI chat, open source, OpenID Connect, Keycloak">
+    <title>Agent Chat · Open-source AG-UI chat for your company's AI agents</title>
+    <meta name="description" content="Self-hosted, open-source chat for your company's AI agents. Any agent that serves AG-UI joins with no custom code. OpenID Connect SSO, streaming, history kept.">
+    <meta name="keywords" content="multi-agent chat, enterprise AI chat, AG-UI, AG-UI client, AI agent frontend, agent registry, agentregistry, Docker Agent, self-hosted AI chat, open source, OpenID Connect, Keycloak, SSO, SAML">
     <meta name="theme-color" content="#2d3c4b">
     <link rel="canonical" href="https://la-fabrique.github.io/agent-chat/">
     <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -36,11 +36,12 @@
         "applicationCategory": "BusinessApplication",
         "operatingSystem": "Linux, macOS, Windows (Docker)",
         "license": "https://www.apache.org/licenses/LICENSE-2.0",
-        "softwareVersion": "in development",
         "isAccessibleForFree": true,
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
         "url": "https://la-fabrique.github.io/agent-chat/",
-        "codeRepository": "https://github.com/la-fabrique/agent-chat",
+        "sameAs": "https://github.com/la-fabrique/agent-chat",
+        "softwareRequirements": "Docker with the Compose plugin",
+        "featureList": "Single sign-on through OpenID Connect; agents listed from an agent registry; streamed replies, stop and regenerate; replies resumed after a dropped connection; conversations kept, renamed, archived; English and French",
         "image": "https://la-fabrique.github.io/agent-chat/assets/social-preview.png",
         "keywords": "multi-agent chat, enterprise AI chat, AG-UI, agent registry, self-hosted, open source, OpenID Connect",
         "author": { "@type": "Organization", "name": "La Fabrique", "url": "https://github.com/la-fabrique" }
@@ -52,12 +53,14 @@
         "@type": "FAQPage",
         "mainEntity": [
             { "@type": "Question", "name": "What is Agent Chat?", "acceptedAnswer": { "@type": "Answer", "text": "An open-source, self-hosted web chat where people talk with the AI agents of their company, from one place, with their own account. The agents live elsewhere: other teams build them, run them and answer for them. The chat builds no agent." } },
-            { "@type": "Question", "name": "Can I use it today?", "acceptedAnswer": { "@type": "Answer", "text": "Not yet. Agent Chat is in development: the first milestone, where a person chats with the company's agents, is being built. Progress is public and computed from the acceptance scenarios." } },
+            { "@type": "Question", "name": "Can I use it today?", "acceptedAnswer": { "@type": "Answer", "text": "To try it, yes: the first milestone, where a person chats with the company's agents, is reached, and the quickstart runs it locally with a demo agent, in one command. It is not production-ready yet: APIs and screens will change." } },
             { "@type": "Question", "name": "Which agents can join?", "acceptedAnswer": { "@type": "Answer", "text": "Any agent that serves the AG-UI protocol over HTTP, whatever framework or language it is built with, declared in the agent registry. No code is written in the chat for a given agent." } },
             { "@type": "Question", "name": "Which LLM does the chat use?", "acceptedAnswer": { "@type": "Answer", "text": "None. The chat does not call an LLM: each agent uses the model its owner chose. The chat only carries the conversation between the person and the agent." } },
             { "@type": "Question", "name": "Does the agent know who is writing?", "acceptedAnswer": { "@type": "Answer", "text": "Not in the first release. The chat authenticates itself to the agent (no token, a fixed token, or an OpenID Connect token); the person's identity is not passed on to the agent." } },
             { "@type": "Question", "name": "Can several agents work together in one conversation?", "acceptedAnswer": { "@type": "Answer", "text": "No. A conversation talks with the one agent chosen when it starts. Teams of agents belong inside the agent itself, behind its AG-UI endpoint." } },
-            { "@type": "Question", "name": "Can I run it on-premises?", "acceptedAnswer": { "@type": "Answer", "text": "That is the target: Agent Chat is a set of containers, with no SaaS dependency, next to your identity provider and your agents. Your data stays on the infrastructure you run it on." } }
+            { "@type": "Question", "name": "What is it built with?", "acceptedAnswer": { "@type": "Answer", "text": "A chat API in TypeScript (Node.js, Fastify) with PostgreSQL, a web app in React, and our build of agentregistry in Go. Everything runs in containers, started with Docker Compose." } },
+            { "@type": "Question", "name": "Which identity provider can I use?", "acceptedAnswer": { "@type": "Answer", "text": "Keycloak today: the chat API checks tokens against Keycloak's keys. SAML 2.0, LDAP, Active Directory and MFA come through Keycloak, with no code in the chat. Other OpenID Connect providers are not supported yet." } },
+            { "@type": "Question", "name": "Can I run it on-premises?", "acceptedAnswer": { "@type": "Answer", "text": "It is built for it: Agent Chat is a set of containers, with no SaaS dependency, next to your identity provider and your agents. Conversations stay in the PostgreSQL database you run. Production packaging is not there yet: no images are published, the stack builds from source." } }
         ]
     }
     </script>
@@ -72,8 +75,9 @@
             <nav class="nav__links" aria-label="Main">
                 <a href="#how-it-works">How it works</a>
                 <a href="#bring-your-agent">Bring your agent</a>
-                <a href="#ecosystem">Ecosystem</a>
                 <a href="#architecture">Architecture</a>
+                <a href="#security">Security</a>
+                <a href="#quickstart">Quickstart</a>
                 <a href="#roadmap">Roadmap</a>
                 <a href="#faq">FAQ</a>
             </nav>
@@ -88,22 +92,26 @@
         <section class="hero">
             <div class="container hero__inner">
                 <div class="hero__text">
-                    <p class="pill">In development · open source · Apache-2.0</p>
-                    <h1>One chat for <span class="gradient">every agent</span> in your company.</h1>
-                    <p class="lead">
-                        Your teams build and run their AI agents with the stack they like.
-                        <strong>Agent Chat</strong> gives everyone a single place to find them and talk to them,
-                        with their company account. Any agent that speaks <a href="https://docs.ag-ui.com/">AG-UI</a>
-                        joins, without a line of code written for it.
-                    </p>
+                    <p class="pill">enterprise-grade by design</p>
+                    <h1>We build the chat.<br><span class="gradient">You build the agents.</span></h1>
+                    <p class="hero__tagline">One chat for every agent in your company.</p>
+                    <ul class="nots" aria-label="Left to your agents">
+                        <li>agent builder</li>
+                        <li>MCP</li>
+                        <li>LLM</li>
+                        <li>RAG</li>
+                        <li class="nots__only">only the chat</li>
+                    </ul>
+                    <p class="lead">People sign in with their company account. Any agent that speaks
+                        <a href="https://docs.ag-ui.com/">AG-UI</a> joins, without a line of code written for it.</p>
                     <div class="hero__actions">
-                        <a class="button" href="#bring-your-agent">How an agent joins</a>
+                        <a class="button" href="#quickstart">Run it locally</a>
                         <a class="button button--ghost" href="https://github.com/la-fabrique/agent-chat">
                             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 16 16"><path fill="currentColor" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>
-                            Watch on GitHub
+                            View the code
                         </a>
                     </div>
-                    <p class="hero__meta">AG-UI · OpenID Connect · agentregistry · self-hosted</p>
+                    <p class="hero__meta">Apache-2.0 · AG-UI · OpenID Connect · agentregistry · self-hosted</p>
                 </div>
                 <div class="hero__visual" aria-hidden="true">
                     <div class="chat">
@@ -116,6 +124,11 @@
                         <p class="chat__msg chat__msg--user">How many days of leave do I have left?</p>
                         <p class="chat__msg">You have <b>12 days</b> left for this year, including 3 days carried over from last year<span class="caret"></span></p>
                         <p class="chat__status"><span class="dot"></span> Leave · run by the HR team · streaming</p>
+                    </div>
+                    <div class="wire">
+                        <span class="wire__box">Agent Chat</span>
+                        <span class="wire__line">AG-UI</span>
+                        <span class="wire__box">HR team's agent</span>
                     </div>
                 </div>
             </div>
@@ -151,6 +164,34 @@
                     <li><span>2</span><h3>Marie picks it</h3><p>Marie signs in with her company account. “Leave” shows up in the list of agents, with its title and description.</p></li>
                     <li><span>3</span><h3>She chats, and comes back</h3><p>The reply streams in as it is written. Tomorrow, Marie reopens the conversation and goes on.</p></li>
                 </ol>
+            </div>
+        </section>
+
+        <section class="section" id="scope">
+            <div class="container narrow">
+                <p class="eyebrow center">Scope</p>
+                <h2 class="center">Where each thing lives</h2>
+                <div class="grid grid--2">
+                    <article class="card">
+                        <h3>In the chat</h3>
+                        <ul class="checks">
+                            <li>Sign-in with the company account.</li>
+                            <li>The list of the company's agents.</li>
+                            <li>The conversation: streamed, stopped, resumed.</li>
+                            <li>The history, whatever the agent remembers.</li>
+                        </ul>
+                    </article>
+                    <article class="card">
+                        <h3>In your agents, never in the chat</h3>
+                        <ul class="crosses">
+                            <li>The framework and the language.</li>
+                            <li>The LLM, the prompts and the memory.</li>
+                            <li>Tools, MCP servers, RAG and data.</li>
+                            <li>Teams of agents, behind one AG-UI endpoint.</li>
+                        </ul>
+                    </article>
+                </div>
+                <p class="center muted">Any agent that speaks AG-UI plugs in. Swap it or change its model: the chat does not move.</p>
             </div>
         </section>
 
@@ -206,10 +247,10 @@ spec:
         <section class="section" id="ecosystem">
             <div class="container">
                 <p class="eyebrow center">Ecosystem</p>
-                <h2 class="center">Speaks the protocol others already ship</h2>
+                <h2 class="center">Speaks the standards others already ship</h2>
                 <p class="center lead lead--narrow">Agent Chat writes no glue of its own: it talks to agents over an open protocol,
-                and our demo agent is an open-source runtime used as is.</p>
-                <div class="grid grid--2">
+                signs people in over OpenID Connect, and our demo agent is an open-source runtime used as is.</p>
+                <div class="grid grid--3">
                     <article class="brand-card brand-card--agui">
                         <a class="brand-card__logo" href="https://docs.ag-ui.com/">
                             <img src="assets/ag-ui-wordmark.svg" alt="AG-UI" width="160" height="45">
@@ -217,13 +258,7 @@ spec:
                         <h3>The Agent–User Interaction protocol</h3>
                         <p>An open, event-based protocol between AI agents and the apps people use. Agent Chat is an AG-UI client:
                         any agent that serves it joins the chat, whatever framework it is built with.</p>
-<pre class="brand-card__code"><code>RUN_STARTED
-TEXT_MESSAGE_START
-TEXT_MESSAGE_CONTENT  <span class="c">"You have 12 days…"</span>
-TEXT_MESSAGE_END
-RUN_FINISHED</code></pre>
                         <p class="brand-card__links">
-                            <a class="brand-card__button" href="https://docs.ag-ui.com/">Read the AG-UI docs</a>
                             <a href="https://github.com/ag-ui-protocol/ag-ui">ag-ui-protocol/ag-ui</a>
                         </p>
                     </article>
@@ -234,12 +269,19 @@ RUN_FINISHED</code></pre>
                         <h3>An agent from a YAML file</h3>
                         <p>Docker Agent runs an agent described in YAML, on the model of your choice, and serves AG-UI natively.
                         Our demo agent is Docker Agent, used as is: a configuration file and one command.</p>
-<pre class="brand-card__code"><code><span class="c"># the demo agent, nothing more</span>
-image: docker/docker-agent:1.168.1
-command: [serve, ag-ui, /config/agent.yaml]</code></pre>
                         <p class="brand-card__links">
-                            <a class="brand-card__button" href="https://docs.docker.com/ai/docker-agent/">Read the Docker Agent docs</a>
                             <a href="https://github.com/docker/docker-agent">docker/docker-agent</a>
+                        </p>
+                    </article>
+                    <article class="brand-card brand-card--keycloak">
+                        <a class="brand-card__logo" href="https://www.keycloak.org/">
+                            <img src="assets/keycloak-logo.svg" alt="Keycloak" width="174" height="36">
+                        </a>
+                        <h3>One company sign-in, through OpenID Connect</h3>
+                        <p>Keycloak signs people in to Agent Chat over OpenID Connect, and gives the chat its token
+                        for agents behind a gateway. It runs the identity of our development stack.</p>
+                        <p class="brand-card__links">
+                            <a href="https://github.com/keycloak/keycloak">keycloak/keycloak</a>
                         </p>
                     </article>
                 </div>
@@ -250,11 +292,11 @@ command: [serve, ag-ui, /config/agent.yaml]</code></pre>
             <div class="container">
                 <p class="eyebrow center">First release</p>
                 <h2 class="center">What the chat does for people</h2>
-                <p class="center lead lead--narrow">The scope of the first milestone, now being built. <a href="#roadmap">Follow its progress.</a></p>
+                <p class="center lead lead--narrow">The scope of the first milestone, reached. <a href="#roadmap">See what comes next.</a></p>
                 <div class="grid grid--3">
-                    <article class="card feature"><div class="icon">🔐</div><h3>Their own account</h3><p>Sign-in through OpenID Connect. Each person sees only their own conversations.</p></article>
+                    <article class="card feature"><div class="icon">🔐</div><h3>Their company account</h3><p>Single sign-on through OpenID Connect. SAML 2.0, LDAP or Active Directory and MFA come from the identity provider, with no code in the chat. Each person sees only their own conversations.</p></article>
                     <article class="card feature"><div class="icon">🧭</div><h3>The agents on offer</h3><p>Only the agents declared and deployed in the registry are listed, with their title and description.</p></article>
-                    <article class="card feature"><div class="icon">⚡</div><h3>Streamed replies</h3><p>The reply appears as the agent writes it. Stop it at any time: what was written stays.</p></article>
+                    <article class="card feature"><div class="icon">⚡</div><h3>Streamed replies</h3><p>The reply appears as the agent writes it. Stop it at any time: what was written stays. Not the right answer? Ask for a new one.</p></article>
                     <article class="card feature"><div class="icon">🔁</div><h3>Replies that survive the network</h3><p>The agent's run is detached from the browser. A dropped connection resumes the reply when the person comes back.</p></article>
                     <article class="card feature"><div class="icon">🗂️</div><h3>Conversations kept</h3><p>Reopen, rename, archive. A conversation is titled by its first message; the latest comes first.</p></article>
                     <article class="card feature"><div class="icon">🌍</div><h3>English and French</h3><p>The chat follows the browser language.</p></article>
@@ -278,34 +320,68 @@ command: [serve, ag-ui, /config/agent.yaml]</code></pre>
                 </div>
                 <p class="note"><b>Design in the open.</b> The C4 model, the architecture decisions with the options we turned down,
                 and the risks we accepted are in the repository: <a href="https://github.com/la-fabrique/agent-chat/blob/main/design/architecture/overview.md">read the architecture overview</a>.
-                Behaviour is specified first, as Gherkin scenarios meant to run against the real stack.</p>
+                Behaviour is specified first, as Gherkin scenarios run against the real stack.</p>
             </div>
         </section>
 
-        <section class="section" id="scope">
-            <div class="container narrow">
-                <p class="eyebrow center">Scope</p>
-                <h2 class="center">What it is, and is not</h2>
+        <section class="section" id="security">
+            <div class="container">
+                <p class="eyebrow center">Security and quality</p>
+                <h2 class="center">What “secure by design” means here</h2>
+                <p class="center lead lead--narrow">Facts you can check in the code, not adjectives.</p>
                 <div class="grid grid--2">
                     <article class="card">
-                        <h3>Agent Chat is</h3>
+                        <h3>Secure by default</h3>
                         <ul class="checks">
-                            <li>The place where people find the company's agents and talk to them.</li>
-                            <li>A client of open standards: AG-UI for agents, OpenID Connect for people.</li>
-                            <li>The keeper of conversations, whatever the agent remembers.</li>
+                            <li>The chat API checks the person's OpenID Connect token on every request.</li>
+                            <li>Each person sees only their own conversations.</li>
+                            <li>Agent tokens live in <a href="https://openbao.org/">OpenBao</a>, read at call time: the chat API stores no agent secret.</li>
+                            <li>A misconfigured agent is refused by the registry when it is declared, before anyone chats with it.</li>
+                            <li>No SaaS behind it and no LLM of ours: conversations stay in the PostgreSQL database you run.</li>
                         </ul>
                     </article>
                     <article class="card">
-                        <h3>Agent Chat is not</h3>
-                        <ul class="crosses">
-                            <li>An agent builder or an agent host: each agent is built and run by its owner.</li>
-                            <li>A control plane for agents: usage limits and the audit of their actions are elsewhere.</li>
-                            <li>A multi-agent orchestrator: one agent per conversation.</li>
+                        <h3>Tested against the real stack</h3>
+                        <ul class="checks">
+                            <li>Every behaviour is a Gherkin scenario, run through the API and in a real browser, on the whole stack.</li>
+                            <li>The full run is required on every pull request before it merges.</li>
+                            <li>Third-party products and base images are pinned to a version.</li>
+                            <li>Architecture rules (dependencies, layers, file size) are checked by the build, not left to review.</li>
+                            <li>Progress is computed from the scenarios: <a href="https://github.com/la-fabrique/agent-chat/blob/main/design/status.md">live status</a>.</li>
                         </ul>
                     </article>
                 </div>
             </div>
         </section>
+
+        <section class="section" id="quickstart">
+            <div class="container panel panel--inverse">
+                <div class="split">
+                    <div>
+                        <p class="eyebrow">Quickstart</p>
+                        <h2>Run it on your machine.</h2>
+                        <p class="lead">One command starts the whole stack: the chat, the agent registry, Keycloak, OpenBao, PostgreSQL and a demo agent.</p>
+                        <ul class="checks">
+                            <li><b>Docker</b> with the Compose plugin, and <b>Node.js</b>.</li>
+                            <li><code>keycloak.memeo.local</code> pointing to <code>127.0.0.1</code> in <code>/etc/hosts</code>, so the browser and the chat API see the same sign-in address.</li>
+                            <li>A key for the demo agent's LLM: Anthropic by default, or any API compatible with OpenAI Chat Completions.</li>
+                        </ul>
+                        <p class="muted small">Then sign in as <code>marie</code> / <code>marie</code> and pick the “Demo” agent.
+                        No images are published yet: the stack builds from source.
+                        More in the <a href="https://github.com/la-fabrique/agent-chat/blob/main/docs/development.md">developer guide</a>.</p>
+                    </div>
+                    <figure class="manifest">
+                        <figcaption>In your terminal</figcaption>
+<pre><code>git clone https://github.com/la-fabrique/agent-chat.git
+cd agent-chat
+export ANTHROPIC_API_KEY=…   <span class="c"># the demo agent's LLM</span>
+npm run demo-agent:up
+<span class="c"># → the chat on http://localhost:5175</span></code></pre>
+                    </figure>
+                </div>
+            </div>
+        </section>
+
 
         <section class="section" id="roadmap">
             <div class="container narrow">
@@ -313,8 +389,8 @@ command: [serve, ag-ui, /config/agent.yaml]</code></pre>
                 <h2 class="center">Where we are</h2>
                 <ol class="roadmap">
                     <li class="roadmap__item roadmap__item--now"><b>Design</b><span>Vision, architecture, decisions and acceptance scenarios written.</span><em>done</em></li>
-                    <li class="roadmap__item roadmap__item--now"><b>Milestone 1 · Marie chats with the company's agents</b><span>Sign in, choose an agent, streamed replies, stop and resume, conversations kept, renamed, archived.</span><em>in progress</em></li>
-                    <li class="roadmap__item"><b>Next</b><span>Shaped with early adopters: tell us which agents you run and what you need.</span><em>open</em></li>
+                    <li class="roadmap__item roadmap__item--now"><b>Milestone 1 · Marie chats with the company's agents</b><span>Sign in, choose an agent, streamed replies, stop and resume, conversations kept, renamed, archived.</span><em>done</em></li>
+                    <li class="roadmap__item"><b>Next</b><span>Shaped with early adopters and contributors: tell us which agents you run and what you need, or build it with us.</span><em>open</em></li>
                 </ol>
                 <p class="center muted">Progress is computed from the acceptance scenarios, not written by hand:
                 <a href="https://github.com/la-fabrique/agent-chat/blob/main/design/status.md">live status</a>.</p>
@@ -323,13 +399,16 @@ command: [serve, ag-ui, /config/agent.yaml]</code></pre>
 
         <section class="section" id="early-adopters">
             <div class="container panel center">
-                <p class="eyebrow center">Early adopters</p>
-                <h2>Running agents in-house?</h2>
-                <p class="lead">We are looking for a few teams that already run, or plan to run, several AI agents inside their company,
-                and want one chat for all of them.</p>
-                <p class="muted">Tell us about your agents, your framework and your constraints. You shape what comes after the first milestone.</p>
+                <p class="eyebrow center">Early adopters and contributors</p>
+                <h2>Shape what comes next</h2>
+                <p class="lead">Running agents in-house? Tell us about them, your framework and your constraints:
+                you shape the next milestone.</p>
+                <p class="muted">Want to build it with us? Agent Chat is open source and specified first, as Gherkin scenarios
+                run against the real stack: pick an issue, propose a scenario, or bring a fix. The developer guide gets the
+                stack running in one command.</p>
                 <div class="hero__actions hero__actions--center">
                     <a class="button" href="https://github.com/la-fabrique/agent-chat/issues/new">Tell us about your agents</a>
+                    <a class="button button--ghost" href="https://github.com/la-fabrique/agent-chat/blob/main/docs/development.md">Start contributing</a>
                     <a class="button button--ghost" href="https://github.com/la-fabrique/agent-chat">⭐ Star and watch</a>
                 </div>
             </div>
@@ -340,20 +419,55 @@ command: [serve, ag-ui, /config/agent.yaml]</code></pre>
                 <p class="eyebrow center">FAQ</p>
                 <h2 class="center">Questions, answered</h2>
                 <details><summary>What is Agent Chat?</summary><p>An open-source, self-hosted web chat where people talk with the AI agents of their company, from one place, with their own account. The agents live elsewhere: other teams build them, run them and answer for them. The chat builds no agent.</p></details>
-                <details><summary>Can I use it today?</summary><p>Not yet. Agent Chat is in development: the first milestone, where a person chats with the company's agents, is being built. Progress is public and computed from the acceptance scenarios.</p></details>
+                <details><summary>Can I use it today?</summary><p>To try it, yes: the first milestone, where a person chats with the company's agents, is reached, and the <a href="#quickstart">quickstart</a> runs it locally with a demo agent, in one command. It is not production-ready yet: APIs and screens will change.</p></details>
                 <details><summary>Which agents can join?</summary><p>Any agent that serves the AG-UI protocol over HTTP, whatever framework or language it is built with, declared in the agent registry. No code is written in the chat for a given agent.</p></details>
                 <details><summary>Which LLM does the chat use?</summary><p>None. The chat does not call an LLM: each agent uses the model its owner chose. The chat only carries the conversation between the person and the agent.</p></details>
                 <details><summary>Does the agent know who is writing?</summary><p>Not in the first release. The chat authenticates itself to the agent (no token, a fixed token, or an OpenID Connect token); the person's identity is not passed on to the agent.</p></details>
                 <details><summary>Can several agents work together in one conversation?</summary><p>No. A conversation talks with the one agent chosen when it starts. Teams of agents belong inside the agent itself, behind its AG-UI endpoint.</p></details>
-                <details><summary>Can I run it on-premises?</summary><p>That is the target: Agent Chat is a set of containers, with no SaaS dependency, next to your identity provider and your agents. Your data stays on the infrastructure you run it on.</p></details>
+                <details><summary>What is it built with?</summary><p>A chat API in TypeScript (Node.js, Fastify) with PostgreSQL, a web app in React, and our build of agentregistry in Go. Everything runs in containers, started with Docker Compose.</p></details>
+                <details><summary>Which identity provider can I use?</summary><p>Keycloak today: the chat API checks tokens against Keycloak's keys. SAML 2.0, LDAP, Active Directory and MFA come through Keycloak, with no code in the chat. Other OpenID Connect providers are not supported yet.</p></details>
+                <details><summary>Can I run it on-premises?</summary><p>It is built for it: Agent Chat is a set of containers, with no SaaS dependency, next to your identity provider and your agents. Conversations stay in the PostgreSQL database you run. Production packaging is not there yet: no images are published, the stack builds from source.</p></details>
             </div>
         </section>
     </main>
 
     <footer class="footer">
-        <div class="container footer__inner">
-            <p><b>Agent Chat</b> · Apache-2.0 · by <a href="https://github.com/la-fabrique">La Fabrique</a></p>
-            <p class="muted">AG-UI, Docker Agent, agentregistry, Keycloak and OpenBao are projects of their respective owners; Docker is a trademark of Docker, Inc. Agent Chat is an independent project.</p>
+        <div class="container">
+            <div class="footer__grid">
+                <div class="footer__brand">
+                    <a class="footer__logo" href="#top">
+                        <img src="assets/favicon.svg" alt="" width="28" height="28">
+                        <span>Agent Chat</span>
+                    </a>
+                    <p>We build the chat. You build the agents.</p>
+                    <p class="muted">One chat for every agent in your company. Open source, self-hosted.</p>
+                </div>
+                <nav class="footer__col" aria-label="Project">
+                    <h2>Project</h2>
+                    <a href="https://github.com/la-fabrique/agent-chat">GitHub</a>
+                    <a href="https://github.com/la-fabrique/agent-chat/issues">Issues</a>
+                    <a href="https://github.com/la-fabrique/agent-chat/blob/main/design/status.md">Live status</a>
+                    <a href="https://github.com/la-fabrique/agent-chat/blob/main/LICENSE">License</a>
+                </nav>
+                <nav class="footer__col" aria-label="Docs">
+                    <h2>Docs</h2>
+                    <a href="#quickstart">Quickstart</a>
+                    <a href="https://github.com/la-fabrique/agent-chat/blob/main/docs/development.md">Developer guide</a>
+                    <a href="https://github.com/la-fabrique/agent-chat/blob/main/design/architecture/overview.md">Architecture</a>
+                    <a href="llms.txt">llms.txt</a>
+                </nav>
+                <nav class="footer__col" aria-label="Standards">
+                    <h2>Standards</h2>
+                    <a href="https://docs.ag-ui.com/">AG-UI</a>
+                    <a href="https://openid.net/developers/how-connect-works/">OpenID Connect</a>
+                    <a href="https://github.com/agentregistry-dev/agentregistry">agentregistry</a>
+                </nav>
+            </div>
+            <div class="footer__bottom">
+                <p>Apache-2.0 · by <a href="https://github.com/la-fabrique">La Fabrique</a></p>
+                <p>AG-UI, Docker Agent, agentregistry, Keycloak and OpenBao are projects of their respective owners;
+                Docker is a trademark of Docker, Inc. Agent Chat is an independent project.</p>
+            </div>
         </div>
     </footer>
 </body>
