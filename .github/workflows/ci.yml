@@ -1,0 +1,80 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: stack:verify
+    runs-on: ubuntu-latest
+    steps:
+      # A local action needs the repository on disk first: this one is inlined.
+      - name: Checkout
+        run: |
+          git init -q --object-format=sha256 .
+          git fetch -q --depth=1 "https://github.com/${{ github.repository }}" "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.11
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: packages/agent-registry/go.mod
+          cache: false
+      - run: npm run stack:verify
+
+  slow:
+    name: stack:verify:slow
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        run: |
+          git init -q --object-format=sha256 .
+          git fetch -q --depth=1 "https://github.com/${{ github.repository }}" "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.11
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: packages/agent-registry/go.mod
+          cache: false
+      - run: npm run stack:verify:slow
+
+  e2e:
+    name: chat-ui:e2e
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        run: |
+          git init -q --object-format=sha256 .
+          git fetch -q --depth=1 "https://github.com/${{ github.repository }}" "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.11
+      - run: npm ci --no-audit --no-fund
+        working-directory: packages/chat-ui
+      - run: npx playwright install --with-deps chromium
+        working-directory: packages/chat-ui
+      - run: docker compose -f compose.yml -f compose.dev.yml up -d --build --wait --quiet-pull
+      - run: npm run chat-ui:e2e
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            packages/chat-ui/playwright-report
+            packages/chat-ui/test-results
+      - if: always()
+        run: docker compose -f compose.yml -f compose.dev.yml down --remove-orphans
