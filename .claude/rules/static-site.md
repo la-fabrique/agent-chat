@@ -12,4 +12,4 @@ Le package est servi tel quel (HTML, CSS, images) : aucun framework, aucune dép
 - Contenu en anglais ; une seule URL publique, celle de `canonical`, reprise dans les balises Open Graph, le JSON-LD, `robots.txt` et `sitemap.xml`.
 - Couleurs et polices : celles de `core-ui/src/theme.css` (palette, Inter, Rajdhani, IBM Plex Mono), recopiées dans `styles.css` et les SVG (aucun import, aucune police externe) ; les mêmes dans `assets/` pour le README.
 - Toute promesse du site correspond à ce que le code fait aujourd'hui ; le reste va dans la roadmap.
-- Aperçu local : `npm run landing:serve` ; publication par GitHub Pages à chaque push sur `main` (`.github/workflows/landing.yml`).
+- Aperçu local : `npm run landing:serve` ; publication par GitHub Pages à chaque push sur `main` (`.github/workflows/landing.yml`), qui ajoute `?v=<commit>` au lien de `styles.css` (cache de 10 min de GitHub Pages) : dans `index.html`, le lien reste `href="styles.css"`.
