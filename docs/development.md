@@ -30,10 +30,12 @@ AI Chat: a signed-in person chats with the company's AI agents, listed in agentr
 | `npm run chat:up` | the chat on http://localhost:5175, with Keycloak, OpenBao, the chat database and agentregistry (http://localhost:12121) |
 | `npm run demo-agent:up` | `chat:up`, plus the demo agent: a real agent on your LLM, given its token in OpenBao and declared in agentregistry. Anthropic by default (`ANTHROPIC_API_KEY`, in the environment or in `.env`; model `DEMO_AGENT_MODEL`, default `claude-haiku-5-5`); any endpoint compatible with OpenAI Chat Completions with `DEMO_AGENT_LLM=openai`, `DEMO_AGENT_BASE_URL`, `DEMO_AGENT_API_KEY` and `DEMO_AGENT_MODEL` |
 | `npm run stack:down` | stops the stack (the demo agent too, as an orphan) |
-| `npm run stack:verify [-- <epic>]` | `check`, then the API scenarios |
+| `npm run stack:verify [-- <epic>]` | `check`, then the API scenarios; targeted during work, the full run is the CI's |
+| `npm run ci:check` / `npm run ci:stack` | the two CI jobs: `check` without the stack; every API scenario (`@slow` included) and every browser proof on one stack |
 | `npm run chat-ui:e2e` | browser proofs (`@e2e` scenarios, Playwright), on the whole development stack (`docker compose -f compose.yml -f compose.dev.yml up -d --wait`: `chat:up` leaves out the agent mock) |
 | `npm run landing:serve` | preview the public website on http://localhost:8090 |
-| `npm run spec:status` | progress of the epics (`design/status.md`) |
+| `npm run spec:pull [-- <branch>]` | brings the test reports of the last CI run (`main` by default) |
+| `npm run spec:status` | progress of the epics (`design/status.md`), from those reports |
 
 ## Compose files
 

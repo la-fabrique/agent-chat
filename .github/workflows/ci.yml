@@ -1,0 +1,57 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    steps:
+      # actions/checkout creates a SHA-1 repository and cannot fetch from this SHA-256 one.
+      - name: Checkout
+        run: |
+          git init -q --object-format=sha256 .
+          git fetch -q --depth=1 "https://github.com/${{ github.repository }}" "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.11
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: packages/agent-registry/go.mod
+          cache: false
+      - run: npm run ci:check
+
+  stack:
+    name: scenarios
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        run: |
+          git init -q --object-format=sha256 .
+          git fetch -q --depth=1 "https://github.com/${{ github.repository }}" "${{ github.sha }}"
+          git checkout -q FETCH_HEAD
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.11
+      - run: npm run ci:stack
+      # Read by spec:status on a developer machine (spec:pull), so that progress follows the CI runs.
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports
+          path: |
+            packages/dev-test-agent/reports/
+            packages/*/playwright-report/
+            packages/*/test-results/

@@ -16,13 +16,13 @@ les derniers résultats de tests. Seul le champ `status` de chaque fiche (`todo`
 
 ```
  .feature + rapports Cucumber/Playwright ──▶ npm run spec:status ──▶ design/status.md
- (derniers passages complets)                    │
+ (dernier CI, npm run spec:pull)                 │
                                                  └──▶ erreurs / alertes ──▶ statut des fiches
 ```
 
 ## Étapes
 
-1. `npm run spec:status` (toutes les épiques, régénère `design/status.md`) ou
+1. `npm run spec:pull` (rapports du dernier CI de `main`, ou `-- <branche>`), puis `npm run spec:status` (toutes les épiques, régénère `design/status.md`) ou
    `npm run spec:status -- <épique…>` (ciblé : affiche seulement, n'écrit pas le fichier).
 2. Code de sortie 1 = erreur de cohérence : la montrer et proposer la correction.
 3. Mettre à jour le `status` des fiches `_<épique>.spec.md` d'après le résultat :
@@ -36,5 +36,5 @@ les derniers résultats de tests. Seul le champ `status` de chaque fiche (`todo`
 - Ne jamais modifier `design/roadmap.md` : ajouter, retirer ou réordonner une épique est la décision de
   l'utilisateur. Signaler l'écart au lieu de le corriger.
 - Ne jamais éditer `design/status.md` à la main.
-- Les résultats viennent du dernier passage complet de `npm run stack:verify` (et `stack:verify:slow`). Ne pas
-  le relancer de soi-même (long) : préciser que le statut date de ce passage et proposer de le relancer.
+- Les résultats viennent du dernier passage complet, celui du CI (`npm run spec:pull`). Ne pas lancer de
+  passage complet en local : préciser de quel run CI date le statut.

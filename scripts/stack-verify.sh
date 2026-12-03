@@ -4,6 +4,9 @@
 #   scripts/stack-verify.sh --slow                @slow scenarios only
 #   scripts/stack-verify.sh <epic>… [options]     targeted run, @slow included; cucumber-js options (--tags, --name…)
 #   scripts/stack-verify.sh --failed              reruns the scenarios that failed last time (reports/rerun.txt)
+#   scripts/stack-verify.sh --check               dependencies and npm run check only, without the stack
+#   scripts/stack-verify.sh --ci                  continuous integration: full run, @slow run and browser proofs
+#                                                 on one stack, without npm run check (its own --check job)
 # Targeted runs write a separate report: spec:status only counts the full and @slow runs.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -12,7 +15,11 @@ reports=packages/dev-test-agent/reports
 cucumber=()
 compose_files=(-f compose.yml -f compose.dev.yml -f compose.test.yml)
 profile=partial
-if [ "${1:-}" = --failed ]; then
+mode=local
+if [ "${1:-}" = --check ] || [ "${1:-}" = --ci ]; then
+  [ $# -eq 1 ] || { echo "usage: scripts/stack-verify.sh $1" >&2; exit 2; }
+  mode=${1#--}
+elif [ "${1:-}" = --failed ]; then
   [ $# -eq 1 ] || { echo "usage : npm run stack:verify:failed" >&2; exit 2; }
   if [ ! -s "$reports/rerun.txt" ]; then
     echo "==> Aucun scénario en échec au dernier passage ($reports/rerun.txt vide ou absent)"
@@ -55,15 +62,18 @@ npm_ci() {
   echo "$sum" >"$stamp"
 }
 root=$PWD
-echo "==> Dépendances des outils et des packages TypeScript (npm ci si package.json ou le lockfile a changé)"
-npm_ci
-for lock in packages/*/package-lock.json; do
-  [ -f "$lock" ] || continue
-  (cd "$(dirname "$lock")" && npm_ci)
-done
+if [ "$mode" != ci ]; then
+  echo "==> Dépendances des outils et des packages TypeScript (npm ci si package.json ou le lockfile a changé)"
+  npm_ci
+  for lock in packages/*/package-lock.json; do
+    [ -f "$lock" ] || continue
+    (cd "$(dirname "$lock")" && npm_ci)
+  done
 
-echo "==> Vérifications d'architecture et tests unitaires (npm run check)"
-npm run --silent check
+  echo "==> Vérifications d'architecture et tests unitaires (npm run check)"
+  npm run --silent check
+fi
+[ "$mode" = check ] && exit 0
 
 if [ ! -f compose.yml ]; then
   echo "==> compose.yml absent : pas de pile à démarrer, scénarios Cucumber non joués"
@@ -73,9 +83,30 @@ fi
 compose=(docker compose "${compose_files[@]}")
 trap 'echo "==> Arrêt de la pile"; "${compose[@]}" down --remove-orphans >/dev/null 2>&1' EXIT
 
+# Left to Docker, the mounted folder would belong to root, and the scenario runner (user node) could not write to it.
+mkdir -p "$reports"
+
 echo "==> Démarrage d'une pile neuve"
 "${compose[@]}" down --remove-orphans >/dev/null 2>&1 || true
 "${compose[@]}" up -d --build --quiet-pull
+
+if [ "$mode" = ci ]; then
+  # On CI the host user is not the scenario runner's user node: the reports folder must be writable by both.
+  chmod a+rwx "$reports"
+  # The browser signs in on the same issuer as the stack, reached from the host.
+  grep -q keycloak.memeo.local /etc/hosts || echo "127.0.0.1 keycloak.memeo.local" | sudo tee -a /etc/hosts >/dev/null
+  status=0
+  echo "==> Scenarios (Cucumber): full run, then @slow"
+  "${compose[@]}" run --rm --build --no-deps test-agent || status=1
+  "${compose[@]}" run --rm --no-deps test-agent --profile slow || status=1
+  "${compose[@]}" up -d --wait --quiet-pull
+  web_apps=$(node -p 'Object.entries(require("./packages/archetypes.json")).filter(([, a]) => a === "web-app").map(([p]) => p).join(" ")')
+  for app in $web_apps; do
+    echo "==> Browser proofs: $app"
+    (cd "packages/$app" && npm ci --silent --no-audit --no-fund && npx playwright install --with-deps chromium && npm run e2e) || status=1
+  done
+  exit $status
+fi
 
 echo "==> Scénarios (Cucumber)"
 "${compose[@]}" run --rm --build --no-deps test-agent "${cucumber[@]}"

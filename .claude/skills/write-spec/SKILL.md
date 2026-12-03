@@ -77,7 +77,7 @@ packages: [workshop-api, workshop-ui]
   | `@todo` | Scénario écrit, pas encore implémenté : exclu des exécutions, compté `todo`. |
   | `@e2e` | Un humain le vit dans un écran : prouvé aussi dans le navigateur (playwright-bdd). Au moins le cas nominal de chaque feature dont l'acteur est une personne ; pas les scénarios côté agent ou runtime. |
   | `@ADR-n` | Décision qui fonde la règle ou le scénario (ADR existant). |
-  | `@slow` | Attend qu'un délai s'écoule (expiration, fenêtre, absence d'un avis) : hors du passage complet, joué par `npm run stack:verify:slow`. |
+  | `@slow` | Attend qu'un délai s'écoule (expiration, fenêtre, absence d'un avis) : hors du passage complet local, joué par `npm run stack:verify:slow` et par le CI. |
 
 ## Étapes
 
