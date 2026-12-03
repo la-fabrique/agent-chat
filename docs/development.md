@@ -48,3 +48,12 @@ Four files, loaded on top of each other, so that nothing simulated or test-only 
 | `compose.dev.yml` | Stand-ins for the company's systems (agentregistry, Keycloak, OpenBao, chat database), the agent mock, their wiring, ports on localhost | `chat:up`, tests |
 | `compose.test.yml` | Scenario runner (`test-agent`) | `stack:verify` |
 | `compose.demo.yml` | The demo agent (Docker Agent); tests never use it | `demo-agent:up` |
+
+## Images and releases
+
+| Workflow | Trigger | Publishes |
+| --- | --- | --- |
+| `ci.yml` (job `publish`) | push to `main` changing `packages/chat-api` or `packages/chat-ui`, once `check` and `scenarios` pass | both images, `:sha-<commit>` and `:main` |
+| `release.yml` | `vX.Y.Z` tag | both images, `:X.Y.Z`, `:X.Y`, `:latest`, and the GitHub release |
+
+Both call `publish-images.yml`. Images, their variables and what a company provides: [deployment.md](deployment.md).

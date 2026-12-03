@@ -155,7 +155,7 @@ npm run demo-agent:up        # the chat on http://localhost:5175, with a demo ag
 ```
 
 Sign in as `marie` / `marie` (a demo account) and pick the "Demo" agent: a real assistant on your LLM, built with
-[Docker Agent](https://docs.docker.com/ai/docker-agent/). Another LLM compatible with the OpenAI API works too. Developer guide: [docs/development.md](docs/development.md).
+[Docker Agent](https://docs.docker.com/ai/docker-agent/). Another LLM compatible with the OpenAI API works too. Developer guide: [docs/development.md](docs/development.md). Deploying in your company: [docs/deployment.md](docs/deployment.md).
 
 ## Roadmap
 

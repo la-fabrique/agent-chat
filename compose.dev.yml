@@ -25,6 +25,8 @@ services:
 
   # http://localhost:5175: the only redirect URI accepted by the Keycloak "chat-ui" client.
   chat-ui:
+    environment:
+      OIDC_AUTHORITY: http://keycloak.memeo.local:8180/realms/agents
     ports:
       - "127.0.0.1:5175:80"
     # The texts, mounted over those of the image: a language is added or a text fixed without a new build.
