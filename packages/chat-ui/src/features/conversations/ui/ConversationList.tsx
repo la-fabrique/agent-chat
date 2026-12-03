@@ -1,13 +1,13 @@
 // The person's most recent conversations, in the sidebar, each by its title and the name of its agent; a click reopens
 // it, its menu (on hover) renames or archives it. "Show more", always present, opens the page of all conversations:
 // it is the only way to the archived conversations.
-import { cn } from 'cn';
 import { ErrorAlert } from 'core-ui/Feedback';
 import { buttonVariants } from 'core-ui/primitives/button';
 import { SidebarGroup, SidebarGroupContent } from 'core-ui/primitives/sidebar';
+import { SidebarMenu, SidebarMenuAction, SidebarMenuButton, SidebarMenuItem } from 'core-ui/primitives/sidebar-menu';
 import { ListIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Link, NavLink } from 'react-router';
+import { Link, NavLink, useMatch } from 'react-router';
 import type { ConversationSummary } from '../../../shared/api/types.ts';
 import { useConversationActions } from '../../../shared/model/useConversationActions.ts';
 import { ConversationMenu } from '../../../shared/ui/ConversationMenu.tsx';
@@ -23,26 +23,26 @@ function ConversationItem({ conversation, onChanged }: { conversation: Conversat
         const updated = await done;
         if (updated) onChanged(updated);
     };
+    const path = `/conversations/${encodeURIComponent(conversation.id)}`;
+    const isActive = useMatch(path) !== null;
     return (
-        <li className="group/item relative">
-            <NavLink
-                to={`/conversations/${encodeURIComponent(conversation.id)}`}
-                className={({ isActive }) =>
-                    cn(
-                        'flex min-w-0 flex-col rounded-md py-1.5 pr-9 pl-2 text-sm text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground',
-                        isActive && 'bg-sidebar-accent font-medium text-sidebar-accent-foreground'
-                    )
-                }
+        <SidebarMenuItem>
+            <SidebarMenuButton
+                render={<NavLink to={path} />}
+                isActive={isActive}
+                size="lg"
                 data-testid="conversation-item"
                 data-agent={conversation.agent}
                 data-conversation-id={conversation.id}
                 title={conversation.title}
             >
-                <span className="truncate" data-testid="conversation-title">
-                    {conversation.title}
-                </span>
-                <span className="truncate text-xs font-normal text-muted-foreground">{conversation.agentName}</span>
-            </NavLink>
+                <div className="flex min-w-0 flex-col">
+                    <span className="truncate" data-testid="conversation-title">
+                        {conversation.title}
+                    </span>
+                    <span className="truncate text-xs font-normal text-muted-foreground">{conversation.agentName}</span>
+                </div>
+            </SidebarMenuButton>
             <ConversationMenu
                 label={t('conversationMenuOf', { title: conversation.title })}
                 title={conversation.title}
@@ -50,11 +50,10 @@ function ConversationItem({ conversation, onChanged }: { conversation: Conversat
                 onRename={title => void apply(actions.rename(conversation.id, title))}
                 onArchive={() => void apply(actions.setArchived(conversation.id, true))}
                 onUnarchive={() => void apply(actions.setArchived(conversation.id, false))}
-                // Visible on hover, on focus or with the menu open: the list stays readable, the keyboard reaches it.
-                className="absolute top-1.5 right-1 opacity-0 group-focus-within/item:opacity-100 group-hover/item:opacity-100 aria-expanded:opacity-100"
+                trigger={<SidebarMenuAction showOnHover />}
             />
             {actions.error && <ErrorAlert className="mt-1">{actions.error}</ErrorAlert>}
-        </li>
+        </SidebarMenuItem>
     );
 }
 
@@ -72,11 +71,11 @@ export function ConversationList({ version, onChanged }: { version: number; onCh
             {state.status === 'ready' && state.conversations.length > 0 && (
                 <SidebarGroup className="py-1" data-testid="conversation-list">
                     <SidebarGroupContent>
-                        <ul className="flex flex-col gap-0.5">
+                        <SidebarMenu>
                             {state.conversations.map(conversation => (
                                 <ConversationItem key={conversation.id} conversation={conversation} onChanged={onChanged} />
                             ))}
-                        </ul>
+                        </SidebarMenu>
                     </SidebarGroupContent>
                 </SidebarGroup>
             )}
