@@ -1,0 +1,53 @@
+# Chat: SPA served with index.html as fallback. /api/ is passed as is (prefix kept) to the chat API, the only one to
+# reach the agents; people sign in to Keycloak from the page. The reply stream (SSE) is not buffered: each chunk must
+# reach the browser as soon as the agent sends it.
+#
+# Template filled in when the container starts: CHAT_API_URL is the chat API's address, OIDC_AUTHORITY and
+# OIDC_CLIENT_ID the identity server the page signs in with, NGINX_LOCAL_RESOLVERS the nameservers of the container's
+# /etc/resolv.conf (Docker's embedded DNS, a cluster's DNS…).
+server {
+    listen 80;
+    root /usr/share/nginx/html;
+
+    # Resolved on every request: the API can be recreated and change address. nginx ignores the search domains of
+    # resolv.conf, so CHAT_API_URL needs a name the nameserver resolves as is.
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off;
+    set $chat_api ${CHAT_API_URL};
+
+    location /api/ {
+        proxy_pass $chat_api;
+        proxy_http_version 1.1;
+        proxy_set_header Connection "";
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_buffering off;
+        proxy_cache off;
+        # A slow or waiting task keeps the stream open for a long time between two chunks.
+        proxy_read_timeout 1h;
+        proxy_send_timeout 1h;
+    }
+
+    # Replaces the development file of the build. Without OIDC_AUTHORITY, nginx refuses to start (unknown variable).
+    location = /config.json {
+        default_type application/json;
+        add_header Cache-Control "no-cache";
+        return 200 '{"oidcAuthority":"${OIDC_AUTHORITY}","oidcClientId":"${OIDC_CLIENT_ID}"}';
+    }
+
+    location /assets/ {
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        try_files $uri =404;
+    }
+
+    # Texts are files any deployment can replace or extend: always checked, and a missing language is a 404, not the
+    # app's index.html.
+    location /locales/ {
+        add_header Cache-Control "no-cache";
+        try_files $uri =404;
+    }
+
+    location / {
+        add_header Cache-Control "no-cache";
+        try_files $uri /index.html;
+    }
+}

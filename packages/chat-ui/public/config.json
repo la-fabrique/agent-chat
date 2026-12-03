@@ -1,0 +1,4 @@
+{
+  "oidcAuthority": "http://keycloak.memeo.local:8180/realms/agents",
+  "oidcClientId": "chat-ui"
+}

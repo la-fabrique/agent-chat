@@ -23,5 +23,7 @@ services:
   chat-ui:
     build: packages/chat-ui
     image: ai-chat-chat-ui:dev
+    environment:
+      - OIDC_AUTHORITY
     depends_on:
       - chat-api
