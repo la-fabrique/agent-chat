@@ -51,7 +51,8 @@ export function readEpics(epicsDir) {
             const features = readdirSync(dir)
                 .filter(file => file.endsWith('.feature'))
                 .sort();
-            const lastChange = Math.max(0, ...[...features, specFile].map(f => mtime(join(dir, f))));
+            // Only the features are played: editing the sheet (its status) does not make the results stale.
+            const lastChange = Math.max(0, ...features.map(f => mtime(join(dir, f))));
             if (!existsSync(specPath)) return { slug: entry.name, specFile, features, lastChange };
             const text = readFileSync(specPath, 'utf8');
             return {

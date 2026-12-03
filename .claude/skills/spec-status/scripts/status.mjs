@@ -6,7 +6,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkEpic, checkMilestoneOrder, pendingReason } from './checks.mjs';
-import { readResults, simulate } from './cucumber.mjs';
+import { mergeRuns, readEpicRuns, readResults, simulate } from './cucumber.mjs';
 import { readAdrNumbers, readEpics, readPackages, readRoadmap } from './epics.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
@@ -121,20 +121,28 @@ const refs = {
     roadmap
 };
 const { files, scenarios, errors: parseErrors } = await simulate(testPackageDir, epicsDir);
-// A scenario present in both runs (@slow tag added or removed in between): the most recent run wins.
-const fullResults = readResults(join(testPackageDir, 'reports/cucumber.ndjson'));
-const slowResults = readResults(join(testPackageDir, 'reports/slow/cucumber.ndjson'));
-const [older, newer] = [fullResults, slowResults].sort((a, b) => (a?.startedAt ?? 0) - (b?.startedAt ?? 0));
-const results = older && newer ? { startedAt: fullResults.startedAt, results: new Map([...older.results, ...newer.results]) } : (fullResults ?? slowResults);
-// A failure wins over a pass, a pass over a skip: each web-app only plays the scenarios it has steps for.
+// Counted runs: the full run, the @slow run, and the runs that play whole epics to close a spec run
+// (npm run stack:verify -- <milestone|epic>). Targeted runs (reports/partial) play only a part: never counted.
+const reportsDir = join(testPackageDir, 'reports');
+const fullResults = readResults(join(reportsDir, 'cucumber.ndjson'));
+const slowResults = readResults(join(reportsDir, 'slow/cucumber.ndjson'));
+const epicResults = readEpicRuns(join(reportsDir, 'epics'), epic => join(epic, 'cucumber.ndjson'));
+const results = mergeRuns([fullResults, slowResults, ...epicResults]);
+// Within a web-app, the most recent run wins; across web-apps, a failure wins over a pass, a pass over a skip: each
+// web-app only plays the scenarios it has steps for.
 const uiResults = new Map();
+const uiAt = new Map();
+const uiEpicRuns = [];
 for (const app of WEB_APPS) {
-    const path = join(root, 'packages', app, 'playwright-report/epics.ndjson');
-    if (!existsSync(path)) continue;
-    for (const [key, status] of readResults(path)?.results ?? []) {
+    const reports = join(root, 'packages', app, 'playwright-report');
+    const appEpicRuns = readEpicRuns(join(reports, 'epics'), epic => epic);
+    uiEpicRuns.push(...appEpicRuns);
+    const merged = mergeRuns([readResults(join(reports, 'epics.ndjson')), ...appEpicRuns]);
+    for (const [key, status] of merged?.results ?? []) {
         const previous = uiResults.get(key);
         if (previous === 'failed' || (status === 'skipped' && previous)) continue;
         uiResults.set(key, status);
+        uiAt.set(key, merged.at.get(key));
     }
 }
 for (const scenario of scenarios) {
@@ -142,16 +150,28 @@ for (const scenario of scenarios) {
     scenario.uiState = uiStateOf(scenario, uiResults);
 }
 
+// The latest run of each epic played whole, API and browser together.
+const lastEpicRuns = new Map();
+for (const run of [...epicResults, ...uiEpicRuns]) {
+    if (run.startedAt > (lastEpicRuns.get(run.epic) ?? 0)) lastEpicRuns.set(run.epic, run.startedAt);
+}
 const runInfo = results
     ? [
           fullResults && `Last real run: ${fullResults.startedAt.toLocaleString('en-GB')}.`,
+          lastEpicRuns.size > 0 &&
+              `Epics played whole (\`npm run stack:verify -- <milestone|epic>\`): ${[...lastEpicRuns].map(([epic, at]) => `${epic} ${at.toLocaleString('en-GB')}`).join(', ')}.`,
           slowResults
               ? `\`@slow\` scenarios: ${slowResults.startedAt.toLocaleString('en-GB')}.`
               : '`@slow` scenarios never run on their own: they turn ⚪ (`npm run spec:pull` brings those of the last CI run).'
       ]
           .filter(Boolean)
           .join(' ')
-    : 'No real run: implemented scenarios stay ⚪ (`npm run spec:pull` brings the reports of the last CI run).';
+    : 'No real run: implemented scenarios stay ⚪ (`npm run stack:verify -- <milestone|epic>`, or `npm run spec:pull` for the reports of the last CI run).';
+// The oldest of the latest results of an epic's scenarios: the epic is fresh only if all were played after its change.
+function lastRunOf(own) {
+    const times = own.flatMap(s => [results?.at.get(s.key), uiAt.get(s.key)]).filter(Boolean);
+    return times.length ? new Date(Math.min(...times)) : undefined;
+}
 const summary = [];
 const details = [];
 // A repository without epics may still have a roadmap without milestones.
@@ -164,7 +184,8 @@ const remaining = epic => {
 };
 for (const epic of epics) {
     const own = scenarios.filter(s => s.path.startsWith(`${epic.slug}/`));
-    const check = checkEpic(epic, { files, scenarios: own, results, refs });
+    const ownResults = results && { results: results.results, startedAt: lastRunOf(own) };
+    const check = checkEpic(epic, { files, scenarios: own, results: ownResults, refs });
     check.warnings.push(...checkMilestoneOrder(epic, { allEpics, roadmap, remaining, targeted: only.length > 0 }));
     errorCount += check.errors.length;
     const rendered = renderEpic(epic, own, files, check);
