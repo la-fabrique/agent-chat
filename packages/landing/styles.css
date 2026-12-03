@@ -115,7 +115,7 @@ h2 {
 }
 
 h1 {
-    font-size: clamp(2.8rem, 6.5vw, 4.8rem);
+    font-size: clamp(2.4rem, 4.6vw, 3.6rem);
     letter-spacing: -0.01em;
 }
 
@@ -456,6 +456,83 @@ code {
     }
 }
 
+.hero__tagline {
+    margin: -6px 0 22px;
+    color: var(--text);
+    font-size: 1.35rem;
+    font-weight: 600;
+    line-height: 1.3;
+}
+
+.nots {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 22px;
+    padding: 0;
+    list-style: none;
+}
+
+.nots li {
+    padding: 5px 12px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--muted);
+    font: 500 0.85rem var(--mono);
+}
+
+.nots li::before {
+    content: "✕ ";
+    color: #d9776b;
+}
+
+.nots .nots__only {
+    border-color: var(--turquoise);
+    background: var(--accent-soft);
+    color: var(--link);
+    font-weight: 700;
+}
+
+.nots .nots__only::before {
+    content: "✓ ";
+    color: inherit;
+}
+
+.wire {
+    display: flex;
+    align-items: center;
+    margin-top: 20px;
+    color: var(--muted);
+    font: 500 0.8rem var(--mono);
+}
+
+.wire__box {
+    padding: 8px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--text);
+    white-space: nowrap;
+}
+
+.wire__line {
+    position: relative;
+    flex: 1;
+    min-width: 72px;
+    padding-bottom: 6px;
+    color: var(--link);
+    text-align: center;
+}
+
+.wire__line::after {
+    content: "";
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 0;
+    border-top: 2px dashed var(--turquoise);
+}
+
 .hero__meta {
     margin: 0;
     color: var(--muted);
@@ -635,7 +712,10 @@ code {
     font: 0.85rem/1.7 var(--mono);
 }
 
-.manifest .c,
+.manifest .c {
+    color: #a9b6c2;
+}
+
 .small {
     font-size: 0.9rem;
 }
@@ -766,28 +846,94 @@ details p {
 /* Footer */
 
 .footer {
-    padding: 40px 0;
+    padding: 64px 0 32px;
     background: var(--dark-blue);
     color: #eef2f5;
     font-size: 0.9rem;
-}
-
-.footer a {
-    color: var(--yellow);
 }
 
 .footer .muted {
     color: #a9b6c2;
 }
 
-.footer__inner p {
+.footer__grid {
+    display: grid;
+    grid-template-columns: 1.6fr repeat(3, 1fr);
+    gap: 40px;
+}
+
+.footer__brand p {
     margin: 0 0 6px;
+}
+
+.footer__logo {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 14px;
+    color: #eef2f5;
+    font: 700 1.3rem var(--heading);
+    text-decoration: none;
+}
+
+.footer__col {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.footer__col h2 {
+    margin: 0 0 4px;
+    color: #a9b6c2;
+    font: 700 0.75rem var(--font);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.footer__col a {
+    color: #eef2f5;
+    text-decoration: none;
+}
+
+.footer__col a:hover,
+.footer__bottom a {
+    color: var(--yellow);
+}
+
+.footer__bottom {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px 40px;
+    margin-top: 48px;
+    padding-top: 24px;
+    border-top: 1px solid #34475a;
+    color: #a9b6c2;
+    font-size: 0.8rem;
+}
+
+.footer__bottom p {
+    margin: 0;
+}
+
+.footer__bottom p:last-child {
+    max-width: 640px;
+}
+
+@media (max-width: 760px) {
+    .footer__grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .footer__brand {
+        grid-column: 1 / -1;
+    }
 }
 
 /* Responsive */
 
-/* Each third-party project keeps its own look (AG-UI: monochrome zinc; Docker Agent: zinc with Docker Ocean Blue),
-   so visitors recognise it at a glance; these colors stay inside its card. */
+/* Each third-party project keeps its own look (AG-UI: monochrome zinc; Docker Agent: zinc with Docker Ocean Blue;
+   Keycloak: grey and blue), so visitors recognise it at a glance; these colors stay inside its card. */
 .brand-card {
     display: flex;
     flex-direction: column;
@@ -820,21 +966,6 @@ details p {
     height: auto;
 }
 
-.brand-card__code {
-    margin: 4px 0 0;
-    padding: 16px 18px;
-    overflow-x: auto;
-    border-radius: 10px;
-    border: 1px solid var(--brand-border);
-    background: var(--brand-code);
-    color: var(--brand-text);
-    font: 0.85rem/1.6 var(--mono);
-}
-
-.brand-card__code .c {
-    color: var(--brand-muted);
-}
-
 .brand-card .brand-card__links {
     display: flex;
     flex-wrap: wrap;
@@ -849,23 +980,11 @@ details p {
     font-weight: 500;
 }
 
-.brand-card__links .brand-card__button {
-    padding: 9px 16px;
-    border-radius: var(--brand-button-radius);
-    background: var(--brand-button-bg);
-    color: var(--brand-button-text);
-    text-decoration: none;
-}
-
 .brand-card--agui {
     --brand-text: #09090b;
     --brand-muted: #52525b;
     --brand-border: #e4e4e7;
-    --brand-code: #f4f4f5;
     --brand-link: #09090b;
-    --brand-button-bg: #09090b;
-    --brand-button-text: #fafafa;
-    --brand-button-radius: 8px;
     background: #fafafa;
     color: var(--brand-text);
     border: 1px solid var(--brand-border);
@@ -877,10 +996,7 @@ details p {
         --brand-text: #fafafa;
         --brand-muted: #a1a1aa;
         --brand-border: #27272a;
-        --brand-code: #18181b;
         --brand-link: #fafafa;
-        --brand-button-bg: #fafafa;
-        --brand-button-text: #09090b;
         background: #09090b;
     }
 }
@@ -889,14 +1005,37 @@ details p {
     --brand-text: #fafafa;
     --brand-muted: #a1a1aa;
     --brand-border: #27272a;
-    --brand-code: #111113;
     --brand-link: #8faeff;
-    --brand-button-bg: #2560ff;
-    --brand-button-text: #ffffff;
-    --brand-button-radius: 999px;
     background: radial-gradient(120% 80% at 100% 0%, rgba(37, 96, 255, 0.22), transparent 60%), #09090b;
     color: var(--brand-text);
     border: 1px solid var(--brand-border);
+}
+
+/* Keycloak's grey and blue; the link takes a darker blue than its #008aaa so it reaches 4.5:1 on white. */
+.brand-card--keycloak {
+    --brand-text: #333333;
+    --brand-muted: #5c5c5c;
+    --brand-border: #e0e0e0;
+    --brand-link: #00708a;
+    background: linear-gradient(180deg, rgba(0, 184, 227, 0.08), transparent 45%), #ffffff;
+    color: var(--brand-text);
+    border: 1px solid var(--brand-border);
+}
+
+/* Like AG-UI, the card follows the visitor's scheme; the logo's wordmark turns light with it. */
+@media (prefers-color-scheme: dark) {
+    .brand-card--keycloak {
+        --brand-text: #fafafa;
+        --brand-muted: #a1a1aa;
+        --brand-border: #27272a;
+        --brand-link: #33c6e9;
+        background: linear-gradient(180deg, rgba(0, 184, 227, 0.12), transparent 45%), #09090b;
+    }
+}
+
+.brand-card--keycloak .brand-card__logo img {
+    height: 36px;
+    width: auto;
 }
 
 .brand-card--docker-agent .brand-card__logo {

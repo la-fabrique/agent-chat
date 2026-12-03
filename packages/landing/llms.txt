@@ -1,12 +1,20 @@
 # Agent Chat
 
-> One chat for every AI agent in your company. Agent Chat is an open-source (Apache-2.0), self-hosted multi-agent web chat: people sign in with their company account (OpenID Connect), pick an agent from the agent registry and chat with it; replies stream in, conversations are kept. Agents are built and run elsewhere by their own teams; any agent that serves the AG-UI protocol joins without code written for it. Status: in development, first milestone in progress.
+> One chat for every AI agent in your company. Agent Chat is an open-source (Apache-2.0), self-hosted multi-agent web chat: people sign in with their company account (OpenID Connect), pick an agent from the agent registry and chat with it; replies stream in, conversations are kept. Agents are built and run elsewhere by their own teams; any agent that serves the AG-UI protocol joins without code written for it. Status: in development; the first milestone is reached, not production-ready yet.
 
-Agent Chat does not build, host or orchestrate agents, and calls no LLM itself: each agent uses the model its owner chose. One agent per conversation. Usage limits and the audit of agent actions are out of scope.
+We build the chat; you build the agents. No agent builder, no MCP, no LLM, no RAG: only the chat. Agent Chat does not build, host or orchestrate agents, and calls no LLM itself: each agent uses the model its owner chose. One agent per conversation. Usage limits and the audit of agent actions are out of scope.
 
 An agent joins by declaring, in the agent registry (built on agentregistry), an `Agent` with its title, description and AG-UI endpoint, a `Deployment` with its host, and an auth mode: none, a fixed bearer token (kept in OpenBao), or an OpenID Connect token for agents behind a gateway.
 
 The demo agent is [Docker Agent](https://docs.docker.com/ai/docker-agent/) used as is (`serve ag-ui` with a YAML configuration). AG-UI docs: https://docs.ag-ui.com/
+
+People sign in with single sign-on through OpenID Connect; SAML 2.0, LDAP or Active Directory and MFA come from the identity provider, with no code in the chat. The identity provider supported today is [Keycloak](https://www.keycloak.org/); other OpenID Connect providers are not supported yet.
+
+Built with: a chat API in TypeScript (Node.js, Fastify) with PostgreSQL, a React web app, and a build of agentregistry in Go, all in containers started with Docker Compose. No images are published yet: the stack builds from source.
+
+Security: the chat API checks the person's OpenID Connect token on every request; each person sees only their own conversations; agent tokens live in OpenBao and the chat API stores none; a misconfigured agent is refused when it is declared. Every behaviour is a Gherkin scenario run through the API and in a real browser on every pull request.
+
+Quickstart: `git clone https://github.com/la-fabrique/agent-chat.git && cd agent-chat && ANTHROPIC_API_KEY=… npm run demo-agent:up`, then open http://localhost:5175 and sign in as `marie` / `marie`. Requires Docker with Compose, Node.js, and `keycloak.memeo.local` pointing to 127.0.0.1 in /etc/hosts.
 
 ## Docs
 

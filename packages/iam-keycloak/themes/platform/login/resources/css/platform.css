@@ -1,4 +1,4 @@
-/* Onea colors and fonts of the design system (src/theme.css of the la-fabrique/core-ui repository), applied to the
+/* colors and fonts of the design system (src/theme.css of the la-fabrique/core-ui repository), applied to the
    PatternFly v5 variables of the keycloak.v2 theme. Keycloak builds no bundle: the fonts are copied into fonts/. */
 @font-face {
     font-family: 'Inter Variable';
@@ -68,23 +68,42 @@
     background: #1a242e;
 }
 
+/* The card's gradient top edge replaces the header's own. */
 .pf-v5-c-login__main-header {
-    border-top-color: var(--pf-v5-global--primary-color--100);
+    border-top: none;
 }
 
+/* The turquoise to gold stroke of the Agent Chat icon, as the top edge of the card. */
 .pf-v5-c-login__main {
     border-radius: 12px;
+    border-top: 4px solid transparent;
+    background:
+        linear-gradient(var(--pf-v5-c-login__main--BackgroundColor, #fff), var(--pf-v5-c-login__main--BackgroundColor, #fff)) padding-box,
+        linear-gradient(90deg, #6fcec9, #f5c36e) border-box;
     box-shadow: 0 1px 3px rgba(45, 60, 75, 0.12);
 }
 
 /* !important: the keycloak.v2 theme forces a white title, meant for a dark background. */
 #kc-header-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
     color: #2d3c4b !important;
     font-family: 'Rajdhani', sans-serif;
-    font-size: 22px;
+    font-size: 26px;
     font-weight: 700;
     letter-spacing: 0;
     text-transform: none;
+}
+
+/* The template only prints the title: the Agent Chat icon comes from the stylesheet. */
+#kc-header-wrapper::before {
+    content: '';
+    width: 36px;
+    height: 36px;
+    flex: none;
+    background: url('../img/favicon.svg') center / contain no-repeat;
 }
 
 .pf-v5-theme-dark #kc-header-wrapper {
