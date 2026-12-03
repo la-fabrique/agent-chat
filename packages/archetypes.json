@@ -1,0 +1,11 @@
+{
+  "agent-registry": "go-service",
+  "chat-api": "domain-service",
+  "chat-ui": "web-app",
+  "demo-agent": "config",
+  "dev-agent-mock": "test-double",
+  "dev-test-agent": "acceptance-tests",
+  "iam-keycloak": "config",
+  "landing": "static-site",
+  "vault-openbao": "config"
+}

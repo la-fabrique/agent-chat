@@ -1,0 +1,218 @@
+// Conversation in progress: a message and the stream of its reply, a new reply to the last message, following the
+// reply again after a cut on the browser's side, stopping it, reopening a conversation from what the chat keeps. One
+// stream followed at a time: the one a more recent action replaces is left, its events ignored.
+import i18n from 'i18next';
+import { useCallback, useRef, useState } from 'react';
+import { ApiError, api } from '../../../shared/api/client.ts';
+import { followReply, runAgent, type StreamEnd, type StreamOptions } from '../../../shared/api/events.ts';
+import type { ConversationSummary, RunEvent } from '../../../shared/api/types.ts';
+import {
+    addQuestion,
+    applyEvent,
+    type Conversation,
+    conversationEventOf,
+    dropQuestion,
+    endsRun,
+    forgetLastReplies,
+    fromHistory,
+    lastQuestion,
+    newConversation,
+    withSaved
+} from './conversation.ts';
+
+/** Successive follows of a cut stream before giving up. */
+const MAX_RESUMES = 3;
+const RESUME_DELAY_MS = 500;
+
+/** Message refused before the agent received it: Marie can send it again. */
+export type Unsent = { agent: string; text: string };
+
+const messageOf = (e: unknown) => (e instanceof ApiError || e instanceof Error ? e.message : String(e));
+const isAbort = (e: unknown) => e instanceof DOMException && e.name === 'AbortError';
+const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+export type ConversationCallbacks = {
+    /** The chat has just saved the conversation, at the first reply. */
+    onCreated: (conversationId: string) => void;
+    /** A reply has ended: the list of conversations may have changed. */
+    onSaved: () => void;
+};
+
+/** A stream being followed; `stopped` once Marie stopped it, so that its closing is not taken for a cut. */
+type Following = { controller: AbortController; stopped: boolean };
+
+export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
+    const [conversation, setConversation] = useState<Conversation>(newConversation);
+    const [streaming, setStreaming] = useState(false);
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState<string>();
+    const [unsent, setUnsent] = useState<Unsent>();
+    // Last known state, read by the asynchronous actions without waiting for the next render.
+    const current = useRef<Conversation>(conversation);
+    const active = useRef<Following | undefined>(undefined);
+
+    const update = useCallback((change: (c: Conversation) => Conversation) => {
+        current.current = change(current.current);
+        setConversation(current.current);
+    }, []);
+
+    const takeOver = useCallback((): Following => {
+        active.current?.controller.abort();
+        const following = { controller: new AbortController(), stopped: false };
+        active.current = following;
+        return following;
+    }, []);
+
+    const owns = useCallback((following: Following) => active.current === following && !following.controller.signal.aborted, []);
+
+    /** Follows a reply to its end, following it again while the stream is cut; true once at least one event came. */
+    const follow = useCallback(
+        async (following: Following, open: (options: StreamOptions) => Promise<StreamEnd>): Promise<boolean> => {
+            let received = false;
+            let ended = false;
+            const onEvent = (event: RunEvent) => {
+                if (!owns(following)) return;
+                received = true;
+                setStreaming(true);
+                ended ||= endsRun(event);
+                const known = current.current.id;
+                update(c => applyEvent(c, event));
+                const saved = conversationEventOf(event);
+                if (saved && saved.conversationId !== known) onCreated(saved.conversationId);
+            };
+            const options = { onEvent, signal: following.controller.signal };
+            const unfinished = (end: StreamEnd) => owns(following) && !ended && !following.stopped && end !== 'none';
+            try {
+                let end = await open(options);
+                let resumed = false;
+                for (let attempt = 1; unfinished(end); attempt++) {
+                    if (attempt > MAX_RESUMES) throw new Error(i18n.t('chat.streamLost'));
+                    await wait(RESUME_DELAY_MS);
+                    if (owns(following)) end = await followReply(current.current.threadId, options);
+                    resumed = true;
+                }
+                // The run ended between the cut and its follow: the chat kept its reply.
+                const id = current.current.id;
+                if (resumed && end === 'none' && id && owns(following)) {
+                    const saved = await api.messages(id);
+                    if (owns(following)) update(c => withSaved(c, saved));
+                }
+            } catch (e) {
+                if (!isAbort(e) && owns(following)) {
+                    if (!received) throw e;
+                    setError(messageOf(e));
+                }
+            } finally {
+                if (owns(following)) {
+                    active.current = undefined;
+                    setStreaming(false);
+                    if (received) onSaved();
+                }
+            }
+            return received;
+        },
+        [onCreated, onSaved, owns, update]
+    );
+
+    /** Asks the agent to reply to the last message of the conversation, once `prepare` has written it. */
+    const ask = useCallback(
+        async (agent: string, question: { id: string; text: string }, prepare: (c: Conversation) => Conversation) => {
+            const following = takeOver();
+            setError(undefined);
+            setUnsent(undefined);
+            setStreaming(true);
+            update(prepare);
+            await follow(following, options => runAgent(agent, current.current.threadId, question, options));
+        },
+        [follow, takeOver, update]
+    );
+
+    /** Refused before the agent received it, the message leaves the conversation and Marie can send it again. */
+    const send = useCallback(
+        async (agent: string, text: string) => {
+            const question = { id: crypto.randomUUID(), text };
+            try {
+                await ask(agent, question, c => addQuestion(c, question));
+            } catch (e) {
+                setError(messageOf(e));
+                update(c => dropQuestion(c, question.id));
+                setUnsent({ agent, text });
+            }
+        },
+        [ask, update]
+    );
+
+    /**
+     * The last message again, under its own identifier: the chat replaces the replies that followed it. Refused, the
+     * replies the chat kept are shown again.
+     */
+    const regenerate = useCallback(
+        async (agent: string) => {
+            const question = lastQuestion(current.current);
+            if (!question) return;
+            try {
+                await ask(agent, question, forgetLastReplies);
+            } catch (e) {
+                setError(messageOf(e));
+                const id = current.current.id;
+                const saved = id ? await api.messages(id).catch(() => undefined) : undefined;
+                if (saved) update(c => withSaved(c, saved));
+            }
+        },
+        [ask, update]
+    );
+
+    /** Resolves once the reply is stopped; what the agent had written stays shown. */
+    const stop = useCallback(async () => {
+        const following = active.current;
+        if (!following) return;
+        following.stopped = true;
+        setError(undefined);
+        try {
+            await api.stop(current.current.threadId);
+        } catch (e) {
+            setError(messageOf(e));
+        }
+    }, []);
+
+    /** Reopens a conversation from what the chat keeps; a reply still being written is followed again. */
+    const reopen = useCallback(
+        async (conversationId: string): Promise<ConversationSummary | undefined> => {
+            const following = takeOver();
+            setStreaming(false);
+            setError(undefined);
+            setUnsent(undefined);
+            setLoading(true);
+            update(() => fromHistory(conversationId, '', []));
+            try {
+                const [summary, messages] = await Promise.all([api.conversation(conversationId), api.messages(conversationId)]);
+                if (!owns(following)) return undefined;
+                update(() => fromHistory(conversationId, summary.title, messages));
+                setLoading(false);
+                void follow(following, options => followReply(conversationId, options)).catch((e: unknown) => setError(messageOf(e)));
+                return summary;
+            } catch (e) {
+                if (owns(following)) setError(messageOf(e));
+                return undefined;
+            } finally {
+                if (owns(following)) setLoading(false);
+            }
+        },
+        [follow, owns, takeOver, update]
+    );
+
+    /** New title of the conversation shown, renamed from the page or from the list. */
+    const retitle = useCallback((title: string) => update(c => ({ ...c, title })), [update]);
+
+    const reset = useCallback(() => {
+        active.current?.controller.abort();
+        active.current = undefined;
+        setStreaming(false);
+        setLoading(false);
+        setError(undefined);
+        setUnsent(undefined);
+        update(newConversation);
+    }, [update]);
+
+    return { conversation, streaming, loading, error, unsent, send, regenerate, stop, reopen, retitle, reset };
+}

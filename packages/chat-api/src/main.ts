@@ -1,0 +1,105 @@
+// Chat API: the only one to reach the agents of its catalog, over AG-UI, authenticated the way each agent declares;
+// authenticates every request with the person's token, obtained by the web app from Keycloak; keeps the list of
+// their conversations and messages in its database.
+//
+// Composition root: reads the configuration, creates the pool, wires the adapters and starts Fastify.
+import { randomUUID } from 'node:crypto';
+import Fastify from 'fastify';
+import pg from 'pg';
+import { createAgUiClient, createHttpAgentRunner } from './ag-ui-client/index.ts';
+import { AgentRegistryCatalog, createAgentCatalog } from './agent-catalog/index.ts';
+import {
+    createAgentRuns,
+    createConversations,
+    createPgConversationStore,
+    createPgMessageStore,
+    migrate,
+    registerConversationRoutes
+} from './conversations/index.ts';
+import {
+    type Caller,
+    callerOf,
+    createIdentity,
+    createKeycloakServiceAccount,
+    createKeycloakVerifier,
+    createOpenBaoAgentTokens,
+    registerIdentityRoutes
+} from './identity/index.ts';
+import { log } from './observability/index.ts';
+import { ChatError, problemOf } from './shared/errors.ts';
+import { languageOf } from './shared/language.ts';
+
+// No default for an address or a token: a forgotten variable stops the start instead of pointing elsewhere.
+const env = process.env;
+function required(name: string): string {
+    const value = env[name];
+    if (!value) throw new Error(`${name} missing`);
+    return value;
+}
+const config = {
+    port: Number(env.PORT ?? 8400),
+    issuer: required('KEYCLOAK_ISSUER'),
+    // Audience of the people's tokens.
+    audience: env.CHAT_API_AUDIENCE ?? 'chat-api',
+    databaseUrl: required('DATABASE_URL'),
+    // API of the agent registry: the agents offered and their address, each then reached directly.
+    agentRegistryUrl: required('AGENT_REGISTRY_URL'),
+    // The chat API's own account at Keycloak: obtains the tokens of the oidc agents and opens the vault.
+    clientId: env.CHAT_API_CLIENT_ID ?? 'chat-api',
+    clientSecret: required('CHAT_API_CLIENT_SECRET'),
+    // Vault of the fixed agent tokens, and the role the chat API signs in with.
+    openBaoUrl: required('OPENBAO_URL'),
+    openBaoRole: env.OPENBAO_ROLE ?? 'chat-api'
+};
+
+const pool = new pg.Pool({ connectionString: config.databaseUrl, max: 5 });
+await migrate(pool);
+log('db.migrated', { schema: 'chat' });
+
+const serviceAccount = createKeycloakServiceAccount({ issuer: config.issuer, clientId: config.clientId, clientSecret: config.clientSecret });
+const identity = createIdentity({
+    verifier: createKeycloakVerifier({ issuer: config.issuer, audience: config.audience }),
+    serviceAccount,
+    vault: createOpenBaoAgentTokens({ url: config.openBaoUrl, role: config.openBaoRole, serviceAccount })
+});
+const catalog = createAgentCatalog({ source: new AgentRegistryCatalog(new URL(config.agentRegistryUrl)) });
+const store = createPgConversationStore(pool);
+const messages = createPgMessageStore(pool);
+const clock = { now: () => new Date() };
+const ids = { next: randomUUID };
+const conversations = createConversations<Caller>({ catalog, store, messages });
+const runs = createAgentRuns<Caller>({ agUi: createAgUiClient({ runner: createHttpAgentRunner() }), catalog, store, messages, tokens: identity, clock, ids });
+
+const app = Fastify({ logger: false });
+
+app.setErrorHandler((error, req, reply) => {
+    if (!(error instanceof ChatError)) log('http.error', { message: error instanceof Error ? error.message : String(error) });
+    const language = languageOf(req.headers['accept-language']);
+    const problem = problemOf(error instanceof ChatError ? error.code : 'internal_error', language);
+    return reply
+        .status(problem.status)
+        .header('content-type', 'application/problem+json; charset=utf-8')
+        .header('content-language', language)
+        .header('vary', 'accept-language')
+        .send(problem);
+});
+
+app.addHook('onResponse', async (req, reply) => {
+    // Compose health probes are not logged.
+    if (req.url === '/health' && reply.statusCode === 200) return;
+    log('http.request', { method: req.method, path: req.url.split('?')[0], status: reply.statusCode, ms: Math.round(reply.elapsedTime) });
+});
+
+app.get('/health', async () => {
+    await pool.query('SELECT 1');
+    return { status: 'ok' };
+});
+
+registerIdentityRoutes(app, identity);
+registerConversationRoutes(app, conversations, {
+    authenticate: req => callerOf(identity, req),
+    runs
+});
+
+await app.listen({ port: config.port, host: '0.0.0.0' });
+log('chat-api.listening', { port: config.port, agentRegistryUrl: config.agentRegistryUrl });

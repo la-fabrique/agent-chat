@@ -1,0 +1,71 @@
+{
+  "permissions": {
+    "deny": [
+      "Edit(**/architecture-baseline.json)",
+      "Edit(**/.dependency-cruiser-known-violations.json)",
+      "Edit(/design/vision.md)",
+      "Edit(/POC*.md)",
+      "Bash(npm run architecture:baseline*)",
+      "Bash(node scripts/architecture/check.mjs --update-baseline*)"
+    ],
+    "ask": [
+      "Edit(/biome.json)",
+      "Edit(/tsconfig.node.json)",
+      "Edit(/packages/archetypes.json)",
+      "Edit(/scripts/architecture/**)",
+      "Edit(/.claude/hooks/**)",
+      "Edit(/.claude/rules/**)",
+      "Edit(/.claude/settings.json)",
+      "Edit(/.claude/skills/**)",
+      "Edit(/.claude/agents/**)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/post-edit.sh",
+            "timeout": 120
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stop.sh",
+            "timeout": 600
+          }
+        ]
+      }
+    ]
+  },
+  "worktree": {
+    "symlinkDirectories": [
+      "node_modules",
+      "packages/chat-api/node_modules",
+      "packages/chat-ui/node_modules",
+      "packages/dev-agent-mock/node_modules",
+      "packages/dev-test-agent/node_modules"
+    ],
+    "bgIsolation": "none"
+  },
+  "enabledPlugins": {
+    "obsidian@obsidian-skills": false,
+    "c4-architecture@c4-architecture": true
+  },
+  "extraKnownMarketplaces": {
+    "c4-architecture": {
+      "source": {
+        "source": "github",
+        "repo": "deka/c4-diagram-skill"
+      }
+    }
+  },
+  "autoMemoryEnabled": false
+}

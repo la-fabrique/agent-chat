@@ -1,0 +1,64 @@
+// Use cases of a signed-in person besides talking with an agent: choose an agent of the catalog, page through their
+// conversations, read one again, rename and archive them.
+import type { AgentCatalog } from '../../agent-catalog/index.ts';
+import { ChatError } from '../../shared/errors.ts';
+import { type Conversation, customTitleOf, isConversationId, isOwnedBy } from '../domain/conversation.ts';
+import { type ConversationPage, type ListRequest, listQueryOf, pageOf } from '../domain/conversation-page.ts';
+import type { ChatMessage } from '../domain/message.ts';
+import type { ConversationStore, MessageStore } from './ports.ts';
+
+type CallerLike = { person: { username: string } };
+
+/** Agent offered in the chat's list. */
+export type AgentChoice = { agent: string; name: string; description: string };
+
+export type Conversations<S extends CallerLike> = ReturnType<typeof createConversations<S>>;
+
+export function createConversations<S extends CallerLike>(deps: { catalog: AgentCatalog; store: ConversationStore; messages: MessageStore }) {
+    const { catalog, store, messages } = deps;
+
+    async function owned(caller: S, conversationId: string): Promise<Conversation> {
+        const conversation = isConversationId(conversationId) ? await store.find(conversationId) : undefined;
+        if (!isOwnedBy(conversation, caller.person.username)) throw new ChatError('unknown_conversation');
+        return conversation;
+    }
+
+    async function agents(): Promise<AgentChoice[]> {
+        return (await catalog.list()).map(({ agent, name, description }) => ({ agent, name, description }));
+    }
+
+    /** One page of the person's conversations; one row more than asked tells whether another page follows. */
+    async function list(caller: S, request: ListRequest): Promise<ConversationPage> {
+        const { size, ...query } = listQueryOf(caller.person.username, request);
+        return pageOf(await store.listFor({ ...query, limit: size + 1 }), { ...query, size });
+    }
+
+    /** The conversation's messages and the agent's replies, a stopped or failed reply with what it had written. */
+    async function history(caller: S, conversationId: string): Promise<ChatMessage[]> {
+        await owned(caller, conversationId);
+        return messages.list(conversationId);
+    }
+
+    /** Takes the conversation out of the list, or puts it back; nothing is deleted. */
+    async function setArchived(caller: S, conversationId: string, archived: boolean): Promise<Conversation> {
+        await owned(caller, conversationId);
+        return store.setArchived(conversationId, archived);
+    }
+
+    /** Renames without moving the conversation in the list; an empty title brings back the start of the first message. */
+    async function rename(caller: S, conversationId: string, title: string): Promise<Conversation> {
+        await owned(caller, conversationId);
+        return store.setCustomTitle(conversationId, customTitleOf(title));
+    }
+
+    return {
+        agents,
+        list,
+        /** The person's conversation, as listed; another person's is unknown to them. */
+        find: owned,
+        history,
+        archive: (caller: S, conversationId: string) => setArchived(caller, conversationId, true),
+        unarchive: (caller: S, conversationId: string) => setArchived(caller, conversationId, false),
+        rename
+    };
+}

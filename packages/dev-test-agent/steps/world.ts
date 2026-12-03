@@ -1,0 +1,206 @@
+import { randomUUID } from 'node:crypto';
+import { After, defineParameterType, setDefaultTimeout, setWorldConstructor, World } from '@cucumber/cucumber';
+import { AgentMock, type AgentRun, type Behaviour } from './clients/agent-mock.ts';
+import { AgentRegistry, type DeclaredAgent } from './clients/agent-registry.ts';
+import { AgentTokens } from './clients/agent-tokens.ts';
+import { type AgentChoice, ChatApi, ChatRefusal, type ReplyEvent, type StoredMessage, type UserMessage } from './clients/chat-api.ts';
+import { signIn } from './clients/oidc.ts';
+
+defineParameterType({ name: 'quoted', regexp: /"([^"]+)"/, transformer: (text: string) => text });
+
+// A slow reply is waited for to its end in some scenarios.
+setDefaultTimeout(20_000);
+
+const env = (name: string, fallback: string) => process.env[name] ?? fallback;
+const CHAT_API_URL = env('CHAT_API_URL', 'http://localhost:8400');
+const OIDC_ISSUER = env('OIDC_ISSUER', 'http://keycloak.memeo.local:8180/realms/agents');
+const registry = new AgentRegistry(env('AGENT_REGISTRY_URL', 'http://localhost:12121'));
+const agentMock = new AgentMock(env('AGENT_MOCK_URL', 'http://localhost:8091'));
+// An administrator's access to the vault of the fixed agent tokens.
+const agentTokens = new AgentTokens(env('OPENBAO_URL', 'http://localhost:8200'), env('OPENBAO_TOKEN', 'dev-agent-tokens-admin'));
+// Where the chat reaches the agent: inside the stack, the mock's service name.
+const AGENT_HOST = env('AGENT_MOCK_HOST', 'dev-agent-mock');
+
+/** The reply as the person sees it: its events, its text, and the error shown instead or after it. */
+export type Reply = { events: ReplyEvent[]; text: string; error?: string };
+
+/** A reply still being written, followed by an open connection. */
+type Writing = { conversationId: string; events: AsyncGenerator<ReplyEvent>; connection: AbortController };
+
+export class ScenarioWorld extends World {
+    private readonly people = new Map<string, ChatApi>();
+    /** Each scenario declares its own agents, so that no state leaks from one scenario to the next. */
+    private readonly agents = new Map<string, string>();
+    /** Fixed token each agent of the scenario requires, by registry name. */
+    private readonly fixedTokens = new Map<string, string>();
+    /** Title of the agent each conversation of the scenario talks with. */
+    private readonly agentOf = new Map<string, string>();
+    conversations: string[] = [];
+    lastMessage?: UserMessage;
+    reply?: Reply;
+    refusal?: string;
+    previousReply?: string;
+    /** Conversations of the list a person opened, by id. */
+    listed: string[] = [];
+    offered: AgentChoice[] = [];
+    reopened: StoredMessage[] = [];
+    writing?: Writing;
+
+    /** Signs the person in on first use; their password is their name. */
+    async chat(person: string): Promise<ChatApi> {
+        const known = this.people.get(person);
+        if (known) return known;
+        const username = person.toLowerCase();
+        const chat = new ChatApi(CHAT_API_URL, await signIn(OIDC_ISSUER, username, username));
+        this.people.set(person, chat);
+        return chat;
+    }
+
+    signOut(person: string): void {
+        this.people.delete(person);
+    }
+
+    /** The registry name of the agent the scenario calls by this title. */
+    agentId(title: string): string {
+        const id = this.agents.get(title);
+        if (!id) throw new Error(`the "${title}" agent was not declared in this scenario`);
+        return id;
+    }
+
+    /**
+     * Declares the agent in the registry, deployed or not. With a fixed token, the agent requires it, and the token is
+     * stored in the vault or missing from it.
+     */
+    async declareAgent(
+        title: string,
+        options: { deployed?: 'ready' | 'not ready'; titled?: boolean; description?: string; fixedToken?: 'stored' | 'missing' } = {}
+    ): Promise<string> {
+        const name = options.titled === false ? title : `${title.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')}-${randomUUID().slice(0, 8)}`;
+        this.agents.set(title, name);
+        const agent: DeclaredAgent = {
+            name,
+            ...(options.titled === false ? {} : { title }),
+            description: options.description,
+            ...(options.fixedToken ? { auth: 'static' } : {})
+        };
+        if (options.fixedToken) await this.requireFixedToken(name, options.fixedToken);
+        if (!options.deployed) await registry.declare(agent);
+        else await registry.deploy({ ...agent, host: options.deployed === 'ready' ? AGENT_HOST : undefined });
+        await agentMock.behave(name, 'reply', this.fixedTokens.get(name));
+        return name;
+    }
+
+    private async requireFixedToken(name: string, fixedToken: 'stored' | 'missing'): Promise<void> {
+        const token = randomUUID();
+        this.fixedTokens.set(name, token);
+        if (fixedToken === 'stored') await agentTokens.store(name, token);
+    }
+
+    async behave(title: string, behaviour: Behaviour): Promise<void> {
+        const name = this.agentId(title);
+        await agentMock.behave(name, behaviour, this.fixedTokens.get(name));
+    }
+
+    /** The runs the agent received, oldest first. */
+    async runsOf(title: string): Promise<AgentRun[]> {
+        return agentMock.runs(this.agentId(title));
+    }
+
+    async undeploy(title: string): Promise<void> {
+        await registry.undeploy(this.agentId(title));
+    }
+
+    get conversation(): string {
+        const id = this.conversations.at(-1);
+        if (!id) throw new Error('no conversation in this scenario');
+        return id;
+    }
+
+    /** Writes and reads the whole reply; a refusal of the chat becomes the reply's error. */
+    async write(person: string, title: string, text: string, conversationId: string = randomUUID()): Promise<Reply> {
+        return this.send(person, title, { id: randomUUID(), text }, conversationId);
+    }
+
+    /** Title of the agent the conversation talks with. */
+    agentOfConversation(conversationId: string): string {
+        const title = this.agentOf.get(conversationId);
+        if (!title) throw new Error(`conversation ${conversationId} was not started in this scenario`);
+        return title;
+    }
+
+    /** Writes in a conversation of the scenario, to its agent. */
+    async writeIn(person: string, conversationId: string, text: string): Promise<Reply> {
+        return this.write(person, this.agentOfConversation(conversationId), text, conversationId);
+    }
+
+    /** Sends the message again, as the web app does to ask for a new reply. */
+    resend(person: string, message: UserMessage, conversationId: string): Promise<Reply> {
+        return this.send(person, this.agentOfConversation(conversationId), message, conversationId);
+    }
+
+    private async send(person: string, title: string, message: UserMessage, conversationId: string): Promise<Reply> {
+        this.lastMessage = message;
+        this.started(conversationId, title);
+        try {
+            const chat = await this.chat(person);
+            this.reply = await readReply(await chat.write(this.agentId(title), conversationId, message));
+        } catch (e) {
+            if (!(e instanceof ChatRefusal)) throw e;
+            this.reply = { events: [], text: '', error: e.code };
+        }
+        return this.reply;
+    }
+
+    /** Writes, then returns once the agent has started its reply, keeping the connection open. */
+    async startWriting(person: string, title: string, text: string): Promise<void> {
+        const conversationId = randomUUID();
+        const connection = new AbortController();
+        this.lastMessage = { id: randomUUID(), text };
+        this.started(conversationId, title);
+        const events = await (await this.chat(person)).write(this.agentId(title), conversationId, this.lastMessage, connection.signal);
+        // Read by hand: leaving a for-await loop would close the connection.
+        for (let next = await events.next(); !next.done; next = await events.next()) {
+            if (next.value.type === 'TEXT_MESSAGE_CONTENT') break;
+        }
+        this.writing = { conversationId, events, connection };
+    }
+
+    private started(conversationId: string, title: string): void {
+        if (!this.conversations.includes(conversationId)) this.conversations.push(conversationId);
+        this.agentOf.set(conversationId, title);
+    }
+
+    /** Runs an action expected to be refused, and keeps the reason. */
+    async attempt(action: () => Promise<unknown>): Promise<void> {
+        try {
+            await action();
+            this.refusal = undefined;
+        } catch (e) {
+            if (!(e instanceof ChatRefusal)) throw e;
+            this.refusal = e.code;
+        }
+    }
+
+    async cleanUp(): Promise<void> {
+        this.writing?.connection.abort();
+        await Promise.all([...this.agents.values()].map(name => registry.remove(name)));
+        await Promise.all([...this.fixedTokens.keys()].map(name => agentTokens.remove(name)));
+    }
+}
+
+/** Reads the stream to its end. */
+export async function readReply(events: AsyncIterable<ReplyEvent>): Promise<Reply> {
+    const reply: Reply = { events: [], text: '' };
+    for await (const event of events) {
+        reply.events.push(event);
+        if (event.type === 'TEXT_MESSAGE_CONTENT' && event.delta) reply.text += event.delta;
+        if (event.type === 'RUN_ERROR') reply.error = event.code;
+    }
+    return reply;
+}
+
+setWorldConstructor(ScenarioWorld);
+
+After(async function (this: ScenarioWorld) {
+    await this.cleanUp();
+});

@@ -1,0 +1,83 @@
+{
+    "appTitle": "Chat",
+    "shell": {
+        "navigation": "Navigation",
+        "otherApps": "Autres interfaces",
+        "logout": "Se déconnecter",
+        "breadcrumb": "Fil d'Ariane",
+        "toggleMenu": "Afficher ou masquer le menu",
+        "menuTitle": "Menu",
+        "menuDescription": "Navigation de l'interface."
+    },
+    "session": {
+        "signingIn": "Connexion…",
+        "signInAgain": "Se reconnecter",
+        "expired": "session expirée",
+        "unavailable": "Chat indisponible : {{reason}}",
+        "apiUnreachable": "API du chat injoignable"
+    },
+    "newConversation": "Nouvelle conversation",
+    "conversationMenu": "Menu de la conversation",
+    "conversationMenuOf": "Menu de la conversation {{title}}",
+    "chat": {
+        "welcome": "Que puis-je faire pour vous ?",
+        "noExchange": "Aucun échange pour l'instant.",
+        "loadingHistory": "Chargement de l'historique…",
+        "resend": "Renvoyer",
+        "exchanges": "Échanges",
+        "thread": "Conversation",
+        "archived": "· archivée",
+        "streamLost": "réponse interrompue : le flux de la réponse est coupé"
+    },
+    "agent": {
+        "label": "Agent",
+        "loading": "Chargement des agents…",
+        "none": "Aucun agent n'est disponible : il en faut un pour écrire.",
+        "choose": "Choisir un agent"
+    },
+    "composer": {
+        "writeTo": "Écrire à {{name}}…",
+        "chooseAgent": "Choisissez un agent pour écrire",
+        "message": "Message",
+        "stop": "Arrêter",
+        "send": "Envoyer",
+        "hint": "Entrée pour envoyer, Maj+Entrée pour aller à la ligne. Les réponses d'un agent peuvent contenir des erreurs."
+    },
+    "response": {
+        "copy": "Copier la réponse",
+        "copyShort": "Copier",
+        "regenerate": "Régénérer la réponse",
+        "regenerateShort": "Régénérer",
+        "writing": "Rédaction…"
+    },
+    "rename": {
+        "action": "Renommer",
+        "title": "Renommer la conversation",
+        "description": "Laissé vide, le titre reprend le début de votre premier message.",
+        "field": "Titre de la conversation",
+        "cancel": "Annuler",
+        "close": "Fermer"
+    },
+    "archive": "Archiver",
+    "unarchive": "Désarchiver",
+    "conversations": {
+        "title": "Mes conversations",
+        "none": "Aucune conversation.",
+        "noneArchived": "Aucune conversation archivée.",
+        "showMore": "Afficher plus",
+        "loading": "Chargement…",
+        "end": "Pas d'autre conversation.",
+        "active": "Conversations actives",
+        "archived": "Conversations archivées",
+        "activeTab": "Actives",
+        "archivedTab": "Archivées",
+        "columns": {
+            "title": "Titre",
+            "agent": "Agent",
+            "lastMessage": "Dernier message",
+            "actions": "Actions"
+        },
+        "today": "aujourd'hui {{time}}",
+        "yesterday": "hier {{time}}"
+    }
+}

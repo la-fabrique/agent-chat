@@ -1,0 +1,45 @@
+// Ports of the conversations module: the chat's database (conversations and their messages), the agent's token,
+// clock and identifiers.
+
+import type { CatalogAgent } from '../../agent-catalog/index.ts';
+import type { Conversation } from '../domain/conversation.ts';
+import type { ListQuery } from '../domain/conversation-page.ts';
+import type { ChatMessage } from '../domain/message.ts';
+
+export interface ConversationStore {
+    /**
+     * Records the conversation, or dates its resumption and unarchives it if it is already in the list, without
+     * touching its title; returns the recorded conversation.
+     */
+    record(conversation: Conversation): Promise<Conversation>;
+    /** At most `limit` conversations of the requested page, newest first (order of `newestFirst`). */
+    listFor(query: Omit<ListQuery, 'size'> & { limit: number }): Promise<Conversation[]>;
+    find(id: string): Promise<Conversation | undefined>;
+    /** Archives or unarchives, without changing its date; returns the conversation. */
+    setArchived(id: string, archived: boolean): Promise<Conversation>;
+    /** Sets or removes the title chosen by the person, without changing the date; returns the conversation. */
+    setCustomTitle(id: string, customTitle: string | undefined): Promise<Conversation>;
+}
+
+export interface MessageStore {
+    /** Messages of the conversation, in the order they were written. */
+    list(conversationId: string): Promise<ChatMessage[]>;
+    /** Adds the person's message if it is new, and removes every message written after it. */
+    startTurn(conversationId: string, question: ChatMessage): Promise<void>;
+    /** Adds the agent's reply, or replaces its text; never touches a message of the person. */
+    saveReply(conversationId: string, reply: ChatMessage): Promise<void>;
+}
+
+/** Token presented to an agent, as the agent declares it. */
+export interface TokenSource {
+    /** Undefined when the agent requires no token. */
+    agentToken(agent: CatalogAgent): Promise<string | undefined>;
+}
+
+export interface Clock {
+    now(): Date;
+}
+
+export interface IdGenerator {
+    next(): string;
+}

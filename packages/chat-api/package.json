@@ -1,0 +1,18 @@
+{
+  "name": "chat-api",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node --import @opentelemetry/auto-instrumentations-node/register src/main.ts",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@ag-ui/client": "1.0.5",
+    "@ag-ui/core": "1.0.5",
+    "@opentelemetry/api": "1.10.0",
+    "@opentelemetry/auto-instrumentations-node": "0.83.0",
+    "fastify": "5.12.7",
+    "jose": "6.2.13",
+    "pg": "8.23.1"
+  }
+}

@@ -1,0 +1,96 @@
+// Fixtures of the chat browser proofs: one page per person (a separate browser context, otherwise Marie's Keycloak
+// session would serve Jean), signed in on first use, and the agents of the scenario. Each scenario declares its own
+// agents in the agent registry, under a unique name, and removes them at its end: no state leaks from one scenario
+// to the next. The agents answer from dev-agent-mock, told how to behave by the scenario.
+import { randomUUID } from 'node:crypto';
+import type { Page } from '@playwright/test';
+import { test as base, createBdd } from 'playwright-bdd';
+import { AgentMock, type AgentRun, type Behaviour } from '../../../dev-test-agent/steps/clients/agent-mock.ts';
+import { AgentRegistry } from '../../../dev-test-agent/steps/clients/agent-registry.ts';
+import { BASE_URL, recordResponses, signIn } from '../chat-page.ts';
+
+const env = (name: string, fallback: string) => process.env[name] ?? fallback;
+const registry = new AgentRegistry(env('AGENT_REGISTRY_URL', 'http://localhost:12121'));
+const agentMock = new AgentMock(env('AGENT_MOCK_URL', 'http://localhost:8091'));
+// Where the chat reaches the agent: inside the stack, the mock's service name.
+const AGENT_HOST = env('AGENT_MOCK_HOST', 'dev-agent-mock');
+
+type OpenPage = (name: string) => Promise<Page>;
+
+export class ChatWorld {
+    /** Registry name of each agent of the scenario, by the title the scenario calls it. */
+    readonly agents = new Map<string, string>();
+    /** Conversations of the scenario, the last one started at the end. */
+    readonly conversations: string[] = [];
+    /** Last message the person sent, read back by the steps that depend on it. */
+    lastSent: string | undefined;
+    private readonly open: OpenPage;
+
+    constructor(open: OpenPage) {
+        this.open = open;
+    }
+
+    /** Page of this person, signed in on first use: some backgrounds do not sign Marie in before her first action. */
+    page(name: string): Promise<Page> {
+        return this.open(name);
+    }
+
+    agentId(title: string): string {
+        const id = this.agents.get(title);
+        if (!id) throw new Error(`the "${title}" agent was not declared in this scenario`);
+        return id;
+    }
+
+    get conversation(): string {
+        const id = this.conversations.at(-1);
+        if (!id) throw new Error('no conversation in this scenario');
+        return id;
+    }
+
+    async deployAgent(title: string): Promise<void> {
+        const name = `${title.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')}-${randomUUID().slice(0, 8)}`;
+        this.agents.set(title, name);
+        await registry.deploy({ name, title, host: AGENT_HOST });
+        await agentMock.behave(name, 'reply');
+    }
+
+    behave(title: string, behaviour: Behaviour): Promise<void> {
+        return agentMock.behave(this.agentId(title), behaviour);
+    }
+
+    /** The runs the agent received, oldest first. */
+    runsOf(title: string): Promise<AgentRun[]> {
+        return agentMock.runs(this.agentId(title));
+    }
+
+    async removeAgents(): Promise<void> {
+        await Promise.all([...this.agents.values()].map(name => registry.remove(name)));
+    }
+}
+
+type Fixtures = { chat: ChatWorld };
+
+export const test = base.extend<Fixtures>({
+    chat: async ({ browser }, use) => {
+        const contexts: Awaited<ReturnType<typeof browser.newContext>>[] = [];
+        const pages = new Map<string, Page>();
+        const open: OpenPage = async name => {
+            const existing = pages.get(name);
+            if (existing) return existing;
+            const context = await browser.newContext({ baseURL: BASE_URL, locale: 'en-US', viewport: { width: 1280, height: 900 } });
+            contexts.push(context);
+            await context.addInitScript(recordResponses);
+            const page = await context.newPage();
+            await page.goto('/');
+            await signIn(page, name.toLowerCase());
+            pages.set(name, page);
+            return page;
+        };
+        const world = new ChatWorld(open);
+        await use(world);
+        for (const context of contexts) await context.close();
+        await world.removeAgents();
+    }
+});
+
+export const { Given, When, Then } = createBdd(test);

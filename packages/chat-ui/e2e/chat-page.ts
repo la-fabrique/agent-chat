@@ -1,0 +1,172 @@
+// Marie's actions in the chat (sign-in, new conversation and choice of its agent, sending, list of active or archived
+// conversations) and reading what it shows. A recorder installed in the page keeps the successive texts of the last
+// reply: a passing state (partial text) is thus proven afterwards, without depending on the pace of the agent.
+import { expect, type Locator, type Page } from '@playwright/test';
+
+export const BASE_URL = 'http://localhost:5175';
+
+export type Snapshot = { text: string; running: boolean };
+type TracedWindow = { __chatTrace: Snapshot[] };
+
+/** Recorder of the states of the last reply shown, replayed at each page load. */
+export function recordResponses(): void {
+    const w = window as unknown as TracedWindow;
+    w.__chatTrace = [];
+    const snapshot = () => {
+        const last = [...document.querySelectorAll('[data-testid="agent-message"]')].at(-1);
+        if (!last) return;
+        const text = [...last.querySelectorAll<HTMLElement>('[data-testid="reply"]')].map(b => b.innerText).join('\n');
+        const running = last.getAttribute('data-running') === 'true';
+        const previous = w.__chatTrace.at(-1);
+        if (previous?.text !== text || previous?.running !== running) w.__chatTrace.push({ text, running });
+    };
+    new MutationObserver(snapshot).observe(document, { subtree: true, childList: true, characterData: true, attributes: true });
+}
+
+export const resetTrace = (page: Page) => page.evaluate(() => ((window as unknown as TracedWindow).__chatTrace = []));
+export const readTrace = (page: Page) => page.evaluate(() => (window as unknown as TracedWindow).__chatTrace);
+
+const KEYCLOAK_LOGIN = /keycloak\.memeo\.local:8180\/realms\/agents\//;
+
+/** Real sign-in on the Keycloak page of the agents realm (password = username), where the chat redirects right away. */
+export async function signIn(page: Page, username: string): Promise<void> {
+    // A page already open on the chat goes to Keycloak by itself: navigating again would cancel that redirect.
+    if (!page.url().startsWith(BASE_URL) && !KEYCLOAK_LOGIN.test(page.url())) await page.goto('/');
+    await page.waitForURL(KEYCLOAK_LOGIN);
+    await page.locator('#username').fill(username);
+    await page.locator('#password').fill(username);
+    await page.locator('#kc-login').click();
+    await page.waitForURL(url => url.origin === BASE_URL && !url.pathname.startsWith('/callback'));
+    await expect(page.getByTestId('current-user')).toBeVisible();
+}
+
+export async function signOut(page: Page): Promise<void> {
+    await page.getByTestId('current-user').click();
+    await page.getByRole('menuitem', { name: 'Sign out' }).click();
+    await expect(signInForm(page)).toBeVisible({ timeout: 30_000 });
+}
+
+/** Keycloak sign-in form, where the chat sends any person not signed in. */
+const signInForm = (page: Page) => page.locator('#kc-login');
+
+export const agentCard = (page: Page) => page.getByTestId('agent-card');
+export const agentMessages = (page: Page) => page.getByTestId('agent-message');
+export const lastAgentMessage = (page: Page) => agentMessages(page).last();
+export const userMessages = (page: Page) => page.getByTestId('user-message');
+const exchanges = (page: Page) => page.locator('[data-streaming]');
+
+/** Text shown of a reply, without its actions or its failure. */
+export async function responseText(message: Locator): Promise<string> {
+    return (await message.getByTestId('reply').allInnerTexts()).join('\n');
+}
+
+/** Drop-down list of the offered agents, in the welcome of a new conversation. */
+const agentSelect = (page: Page) => page.getByRole('combobox', { name: 'Agent' });
+
+/** Option of an agent in the list of offered agents. */
+export const agentChoice = (page: Page, agent: string) => agentSelect(page).locator(`option[value="${agent}"]`);
+
+/** Rereads the list of offered agents, read when the chat opens: the page is reloaded. */
+export async function reloadAgents(page: Page): Promise<void> {
+    await page.reload();
+    await expect(page.getByTestId('current-user')).toBeVisible();
+    await expect(page.getByText('Loading the agents…')).toHaveCount(0);
+}
+
+/** Choice of an agent in the list that a new conversation shows (started if needed); the list is read again if needed. */
+export async function chooseAgent(page: Page, agent: string): Promise<void> {
+    if (!(await agentSelect(page).isVisible())) await startConversation(page);
+    if ((await agentChoice(page, agent).count()) === 0) await reloadAgents(page);
+    await agentSelect(page).selectOption(agent);
+    await expect(agentCard(page)).toHaveAttribute('data-agent', agent);
+}
+
+/** "New conversation" button of the sidebar (the conversations page has another one, at its head). */
+export const newConversationButton = (page: Page) => page.getByRole('button', { name: 'New conversation' }).first();
+
+/** Sidebar button that starts a new conversation: its welcome offers the choice of the agent. */
+export async function startConversation(page: Page): Promise<void> {
+    await newConversationButton(page).click();
+    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByTestId('welcome')).toBeVisible();
+}
+
+/** Agent reminder of the conversation shown. */
+export const conversationAgent = (page: Page) => page.getByTestId('conversation-agent');
+
+/** Agent of the conversation shown, by its identifier, or undefined. */
+export const presentedAgent = async (page: Page) =>
+    (await conversationAgent(page).count()) > 0 ? await conversationAgent(page).getAttribute('data-agent') : undefined;
+
+/** Conversation with this agent if the one shown is not: a new one starts, with it. */
+export async function ensureAgent(page: Page, agent: string): Promise<void> {
+    if ((await presentedAgent(page)) !== agent) await chooseAgent(page, agent);
+}
+
+/** Sidebar list, always shown. */
+export const sidebarList = (page: Page) => page.getByRole('region', { name: 'My conversations' });
+
+/** Open tab of the conversations page, active or archived. */
+export const pageTab = (page: Page, archived: boolean) => page.getByRole('region', { name: archived ? 'Archived conversations' : 'Active conversations' });
+
+/** Waits for the end of the reading of a batch of the tab. */
+export async function waitForTab(page: Page, archived: boolean): Promise<void> {
+    await expect(pageTab(page, archived)).toBeVisible();
+    await expect(pageTab(page, archived).getByTestId('conversations-loading')).toHaveCount(0);
+}
+
+/** "Show more", in the sidebar: the page of all conversations, on the "Active" tab. */
+export async function showAllConversations(page: Page): Promise<void> {
+    await sidebarList(page).getByRole('link', { name: 'Show more' }).click();
+    await expect(page).toHaveURL(/\/conversations$/);
+    await waitForTab(page, false);
+}
+
+/** "Archived" tab of the conversations page. */
+export async function openArchivedTab(page: Page): Promise<void> {
+    await page.getByRole('tab', { name: 'Archived' }).click();
+    await waitForTab(page, true);
+}
+
+/**
+ * Shows "My conversations" (the sidebar, always there) or the archived conversations, which only the conversations
+ * page shows, through "Show more" then its tab.
+ */
+export async function showConversations(page: Page, archived: boolean): Promise<void> {
+    if (!archived) return expect(sidebarList(page)).toBeVisible();
+    if ((await pageTab(page, true).count()) > 0) return waitForTab(page, true);
+    if ((await pageTab(page, false).count()) === 0) await showAllConversations(page);
+    await openArchivedTab(page);
+}
+
+/** Menu entry of the conversation shown (Rename, Archive, Unarchive). */
+export async function conversationMenu(page: Page, entry: string): Promise<void> {
+    await page.getByRole('button', { name: 'Conversation menu', exact: true }).click();
+    await page.getByRole('menuitem', { name: entry }).click();
+}
+
+/** Waits for the end of the stream of the reply in progress (the input is then free); the conversations page has none. */
+export async function waitForResponseEnd(page: Page, timeout = 60_000): Promise<void> {
+    if (new URL(page.url()).pathname === '/conversations') return;
+    await expect(exchanges(page)).toHaveAttribute('data-streaming', 'false', { timeout });
+}
+
+/** Writes and sends a message; waits until the chat has taken it (the reply stream opened, or an error shown). */
+export async function sendText(page: Page, text: string): Promise<void> {
+    await waitForResponseEnd(page);
+    await page.getByRole('textbox', { name: 'Message' }).fill(text);
+    await resetTrace(page);
+    const sent = page.waitForResponse(r => r.url().endsWith('/ag-ui') && r.request().method() === 'POST');
+    await page.getByRole('button', { name: 'Send' }).click();
+    await sent;
+}
+
+export function conversationIdOf(page: Page): string {
+    const id = /\/conversations\/([^/?#]+)/.exec(page.url())?.[1];
+    if (!id) throw new Error(`no conversation in ${page.url()}`);
+    return decodeURIComponent(id);
+}
+
+/** The conversation in the sidebar list. */
+export const sidebarItem = (page: Page, conversationId: string) =>
+    sidebarList(page).locator(`[data-testid="conversation-item"][data-conversation-id="${conversationId}"]`);

@@ -1,0 +1,213 @@
+openapi: 3.1.0
+info:
+  title: Agent registry, subset read by the chat API
+  version: c750b8d
+  description: >
+    The part of the agentregistry API (fork deka/agentregistry, commit c750b8d) that the chat API reads to list
+    the agents it offers. Only the fields the chat API relies on are described; responses carry more, which the
+    chat API ignores.
+
+
+    An agent is offered when both hold:
+
+    - its Agent declares an AGUI endpoint in spec.source.endpoints;
+
+    - a Deployment targets it (spec.targetRef.kind Agent, same namespace, name and tag), has a Ready condition
+    with status True, and gives an AGUI URL in status.runtime.endpoints.
+
+
+    A blank namespace means default, a blank tag the literal latest tag. The chat API names an agent by
+    metadata.name; when several deployments of the same name are offered, the first one listed wins.
+
+
+    The chat shows spec.title, or metadata.name when the title is empty, and spec.description. It reaches the
+    agent at the Deployment's AGUI URL and authenticates as the Agent's annotations say.
+paths:
+  /v0/agents:
+    get:
+      operationId: list-agents
+      summary: List the agents
+      parameters:
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/cursor'
+      responses:
+        '200':
+          description: One page of agents; the chat API follows nextCursor until it is absent.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: [array, 'null']
+                    items:
+                      $ref: '#/components/schemas/Agent'
+                  nextCursor:
+                    type: string
+        default:
+          $ref: '#/components/responses/Error'
+  /v0/deployments:
+    get:
+      operationId: list-deployments
+      summary: List the deployments
+      parameters:
+        - $ref: '#/components/parameters/limit'
+        - $ref: '#/components/parameters/cursor'
+      responses:
+        '200':
+          description: One page of deployments; the chat API follows nextCursor until it is absent.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items]
+                properties:
+                  items:
+                    type: [array, 'null']
+                    items:
+                      $ref: '#/components/schemas/Deployment'
+                  nextCursor:
+                    type: string
+        default:
+          $ref: '#/components/responses/Error'
+components:
+  parameters:
+    limit:
+      name: limit
+      in: query
+      description: Max items per page (default 50).
+      schema:
+        type: integer
+        format: int64
+    cursor:
+      name: cursor
+      in: query
+      description: Opaque cursor, taken from the previous page's nextCursor.
+      schema:
+        type: string
+  responses:
+    Error:
+      description: Any other status means the agent list is unavailable.
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              status:
+                type: integer
+              title:
+                type: string
+              detail:
+                type: string
+  schemas:
+    Agent:
+      type: object
+      required: [metadata, spec]
+      properties:
+        metadata:
+          type: object
+          required: [name]
+          properties:
+            name:
+              type: string
+              description: Identifies the agent in the chat and in the vault path of a static token.
+            namespace:
+              type: string
+            tag:
+              type: string
+            annotations:
+              $ref: '#/components/schemas/AuthAnnotations'
+        spec:
+          type: object
+          properties:
+            title:
+              type: string
+            description:
+              type: string
+            source:
+              type: object
+              properties:
+                endpoints:
+                  type: [array, 'null']
+                  items:
+                    type: object
+                    required: [protocol]
+                    properties:
+                      protocol:
+                        type: string
+                        enum: [A2A, HTTP, OpenAIResponses, AGUI]
+    AuthAnnotations:
+      type: object
+      description: >
+        How the chat API authenticates to the agent. Checked by the admission hook of the registry build, so an
+        Agent that reaches the chat API carries a valid combination; without ai-build.dev/auth, the agent is
+        called without a token.
+      properties:
+        ai-build.dev/auth:
+          type: string
+          enum: [oidc, static]
+          description: >
+            oidc - a Keycloak token of the chat API's service account, for ai-build.dev/audience.
+            static - the fixed token stored in the vault at agent-tokens/<metadata.name>.
+        ai-build.dev/audience:
+          type: string
+          description: Required with oidc, absent otherwise.
+      additionalProperties:
+        type: string
+    Deployment:
+      type: object
+      required: [spec]
+      properties:
+        metadata:
+          type: object
+          properties:
+            namespace:
+              type: string
+              description: The target's namespace when targetRef gives none.
+        spec:
+          type: object
+          required: [targetRef]
+          properties:
+            targetRef:
+              type: object
+              required: [kind, name]
+              properties:
+                kind:
+                  type: string
+                  description: Only Agent targets matter to the chat API.
+                namespace:
+                  type: string
+                name:
+                  type: string
+                tag:
+                  type: string
+        status:
+          type: object
+          description: Written by the registry's runtime, never by a client.
+          properties:
+            conditions:
+              type: [array, 'null']
+              items:
+                type: object
+                required: [type, status]
+                properties:
+                  type:
+                    type: string
+                  status:
+                    type: string
+            runtime:
+              type: object
+              properties:
+                endpoints:
+                  type: [array, 'null']
+                  items:
+                    type: object
+                    required: [protocol, url]
+                    properties:
+                      protocol:
+                        type: string
+                        enum: [A2A, HTTP, OpenAIResponses, AGUI]
+                      url:
+                        type: string
+                        description: For the External runtime, http://<host>:<port><path>.

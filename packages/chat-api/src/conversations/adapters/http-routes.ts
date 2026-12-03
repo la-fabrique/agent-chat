@@ -1,0 +1,108 @@
+// Contract between the chat's web app and its API: agents offered, a message and the stream of its reply (AG-UI over
+// SSE), following again the reply in progress, stopping it, the list of conversations (active or archived, by pages),
+// a conversation and its messages, renaming and archiving. The web app names an agent by its catalog identifier.
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { parseRunInput } from '../../ag-ui-client/index.ts';
+import { isChatErrorCode, titleOf } from '../../shared/errors.ts';
+import { type Language, languageOf } from '../../shared/language.ts';
+import type { AgentRuns } from '../application/agent-runs.ts';
+import type { Conversations } from '../application/conversations.ts';
+import { type Conversation, shownTitle } from '../domain/conversation.ts';
+
+type CallerLike = { person: { username: string } };
+
+export type ConversationRoutesOptions<S extends CallerLike> = {
+    /** Person of the request; ChatError not_signed_in without a valid token. */
+    authenticate: (req: FastifyRequest) => Promise<S>;
+    /** The chat relays the agent's AG-UI stream: an AG-UI client in the web app reads it unchanged. */
+    runs: AgentRuns<S>;
+};
+
+const summary = (c: Conversation) => ({
+    id: c.id,
+    agent: c.agent,
+    agentName: c.agentName,
+    title: shownTitle(c),
+    updatedAt: c.updatedAt.toISOString(),
+    archived: c.archived
+});
+
+export function registerConversationRoutes<S extends CallerLike>(
+    app: FastifyInstance,
+    conversations: Conversations<S>,
+    options: ConversationRoutesOptions<S>
+): void {
+    const { authenticate } = options;
+
+    app.get('/api/agents', async req => {
+        await authenticate(req);
+        return conversations.agents();
+    });
+
+    app.post<{ Params: { agent: string } }>('/api/agents/:agent/ag-ui', async (req, reply) => {
+        const caller = await authenticate(req);
+        const input = parseRunInput(req.body);
+        return streamEvents(req, reply, await options.runs.run(caller, { agent: req.params.agent, input }));
+    });
+
+    app.get<{ Params: { id: string } }>('/api/conversations/:id/reply', async (req, reply) => {
+        const events = await options.runs.follow(await authenticate(req), req.params.id);
+        if (!events) return reply.status(204).send();
+        return streamEvents(req, reply, events);
+    });
+
+    app.post<{ Params: { id: string } }>('/api/conversations/:id/stop', async (req, reply) => {
+        await options.runs.stop(await authenticate(req), req.params.id);
+        return reply.status(204).send();
+    });
+
+    app.get<{ Params: { id: string } }>('/api/conversations/:id', async req => summary(await conversations.find(await authenticate(req), req.params.id)));
+
+    app.get<{ Params: { id: string } }>('/api/conversations/:id/messages', async req => ({
+        messages: await conversations.history(await authenticate(req), req.params.id)
+    }));
+
+    app.get<{ Querystring: { archived?: string; pageSize?: string; pageToken?: string } }>('/api/conversations', async req => {
+        const { archived, pageSize, pageToken } = req.query;
+        const page = await conversations.list(await authenticate(req), { archived: archived === 'true', pageSize, pageToken });
+        return { conversations: page.conversations.map(summary), ...(page.nextPageToken ? { nextPageToken: page.nextPageToken } : {}) };
+    });
+
+    app.post<{ Params: { id: string } }>('/api/conversations/:id/archive', async req =>
+        summary(await conversations.archive(await authenticate(req), req.params.id))
+    );
+
+    app.post<{ Params: { id: string }; Body: { title?: string } }>('/api/conversations/:id/rename', async req =>
+        summary(await conversations.rename(await authenticate(req), req.params.id, String(req.body?.title ?? '')))
+    );
+
+    app.post<{ Params: { id: string } }>('/api/conversations/:id/unarchive', async req =>
+        summary(await conversations.unarchive(await authenticate(req), req.params.id))
+    );
+}
+
+/** SSE stream: one JSON event per message. A browser that leaves stops following; the run goes on without it. */
+async function streamEvents(req: FastifyRequest, reply: FastifyReply, events: AsyncGenerator<unknown>): Promise<void> {
+    const language = languageOf(req.headers['accept-language']);
+    reply.hijack();
+    const raw = reply.raw;
+    raw.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', 'x-accel-buffering': 'no', 'content-language': language });
+    try {
+        for await (const event of events) {
+            if (raw.destroyed) break;
+            raw.write(`data: ${JSON.stringify(inLanguage(event, language))}\n\n`);
+        }
+    } finally {
+        raw.end();
+    }
+}
+
+/**
+ * A run is shared by every browser that follows it, each in its own language: the chat's own failures are put in the
+ * follower's words here. An error the agent raised itself is relayed as the agent wrote it.
+ */
+function inLanguage(event: unknown, language: Language): unknown {
+    if (typeof event !== 'object' || event === null || !('type' in event) || event.type !== 'RUN_ERROR') return event;
+    const code = 'code' in event ? event.code : undefined;
+    return isChatErrorCode(code) ? { ...event, message: titleOf(code, language) } : event;
+}

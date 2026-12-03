@@ -1,0 +1,47 @@
+# Developer guide
+
+AI Chat: a signed-in person chats with the company's AI agents, listed in agentregistry. Scope: `design/vision.md`.
+
+| Folder | Content |
+|---|---|
+| `design/` | vision, roadmap, epics (`epics/<epic>/`: epic sheet and Cucumber scenarios, in English) |
+| `design/architecture/` | C4 model (`workspace.json`, diagrams `workspace.html`, plugin `c4-architecture`), ADRs (`decisions/`) |
+| `docs/demo/` | demo walkthroughs |
+| `packages/` | one folder per package, archetype in `packages/archetypes.json` |
+| `scripts/` | architecture checks, specs |
+
+## Packages
+
+| Package | Role |
+|---|---|
+| `chat-api`, `chat-ui` | the chat with the agents listed in agentregistry; `/?agent=<name>` preselects the agent of a new conversation |
+| `agent-registry` | our build of agentregistry (Go): the `External` runtime and the check of the agents' auth annotations |
+| `iam-keycloak` | Keycloak realm and theme, development only |
+| `vault-openbao` | OpenBao configuration (agent tokens), development only |
+| `demo-agent` | Docker Agent configuration of the demo agent and its declaration in the registry, demos only |
+| `dev-agent-mock` | AG-UI agent mock, driven by the test scenarios |
+| `dev-test-agent` | API scenarios of the epics (Cucumber) |
+| `landing` | public website (static HTML, published on GitHub Pages) |
+
+## Commands
+
+| Command | Effect |
+|---|---|
+| `npm run chat:up` | the chat on http://localhost:5175, with Keycloak, OpenBao, the chat database and agentregistry (http://localhost:12121) |
+| `npm run demo-agent:up` | `chat:up`, plus the demo agent: a real agent on your LLM, given its token in OpenBao and declared in agentregistry. Anthropic by default (`ANTHROPIC_API_KEY`, in the environment or in `.env`; model `DEMO_AGENT_MODEL`, default `claude-haiku-5-5`); any endpoint compatible with OpenAI Chat Completions with `DEMO_AGENT_LLM=openai`, `DEMO_AGENT_BASE_URL`, `DEMO_AGENT_API_KEY` and `DEMO_AGENT_MODEL` |
+| `npm run stack:down` | stops the stack (the demo agent too, as an orphan) |
+| `npm run stack:verify [-- <epic>]` | `check`, then the API scenarios |
+| `npm run chat-ui:e2e` | browser proofs (`@e2e` scenarios, Playwright), on the whole development stack (`docker compose -f compose.yml -f compose.dev.yml up -d --wait`: `chat:up` leaves out the agent mock) |
+| `npm run landing:serve` | preview the public website on http://localhost:8090 |
+| `npm run spec:status` | progress of the epics (`design/status.md`) |
+
+## Compose files
+
+Four files, loaded on top of each other, so that nothing simulated or test-only ships with the product:
+
+| File | Contents | Loaded by |
+| --- | --- | --- |
+| `compose.yml` | The product's services only; the company's systems are reached at addresses from the environment | everything |
+| `compose.dev.yml` | Stand-ins for the company's systems (agentregistry, Keycloak, OpenBao, chat database), the agent mock, their wiring, ports on localhost | `chat:up`, tests |
+| `compose.test.yml` | Scenario runner (`test-agent`) | `stack:verify` |
+| `compose.demo.yml` | The demo agent (Docker Agent); tests never use it | `demo-agent:up` |

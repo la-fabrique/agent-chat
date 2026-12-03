@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "name": "AI Chat",
+  "description": "Architecture of the company chat with AI agents",
+  "include": [
+    "systems/ai-chat.json"
+  ],
+  "model": {
+    "people": [
+      {
+        "id": "businessUser",
+        "name": "Business user",
+        "description": "Chats with the company's AI agents from the chat, with their own account"
+      }
+    ],
+    "softwareSystems": [
+      {
+        "id": "keycloak",
+        "name": "Keycloak",
+        "description": "Identity server that authenticates people and services and issues their tokens",
+        "external": true,
+        "properties": [
+          {
+            "name": "code",
+            "value": "packages/iam-keycloak"
+          }
+        ]
+      },
+      {
+        "id": "openBao",
+        "name": "OpenBao",
+        "description": "Secrets vault that keeps the fixed tokens of the agents that require one",
+        "external": true,
+        "properties": [
+          {
+            "name": "code",
+            "value": "packages/vault-openbao"
+          }
+        ]
+      },
+      {
+        "id": "aiAgent",
+        "name": "AI agent",
+        "external": true,
+        "description": "Any of the N agents declared in agentregistry, reachable over AG-UI"
+      }
+    ],
+    "relationships": [
+      {
+        "from": "businessUser",
+        "to": "keycloak",
+        "description": "Signs in with",
+        "technology": "Browser"
+      },
+      {
+        "from": "openBao",
+        "to": "keycloak",
+        "description": "Checks the Chat API service account token with",
+        "technology": "JWKS, HTTPS"
+      }
+    ]
+  },
+  "views": [
+    {
+      "type": "systemLandscape",
+      "key": "landscape",
+      "title": "System landscape"
+    }
+  ],
+  "styles": {
+    "elements": [
+      {
+        "tag": "Database",
+        "shape": "cylinder"
+      },
+      {
+        "tag": "Browser",
+        "shape": "webBrowser"
+      }
+    ]
+  }
+}

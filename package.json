@@ -1,0 +1,44 @@
+{
+  "name": "ai-chat",
+  "private": true,
+  "description": "AI Chat: a company web chat where signed-in people talk with AI agents over AG-UI, listed in agentregistry.",
+  "license": "Apache-2.0",
+  "keywords": [
+    "ai-agents",
+    "ai-chat",
+    "ag-ui",
+    "agentregistry",
+    "sovereign-ai",
+    "self-hosted",
+    "enterprise-ai"
+  ],
+  "scripts": {
+    "validate": "npm run spec:status",
+    "spec:html": "cd packages/dev-test-agent && npm exec -- cucumber-js --profile specs && echo 'Specs : packages/dev-test-agent/reports/specs.html'",
+    "spec:status": "node .claude/skills/spec-status/scripts/status.mjs",
+    "spec:serve": "npm run spec:html && node scripts/spec-serve.mjs",
+    "chat:up": "docker compose -f compose.yml -f compose.dev.yml up -d --build --wait chat-ui chat-api && echo \"Chat : http://localhost:5175\"",
+    "demo-agent:up": "scripts/demo-agent-up.sh",
+    "stack:down": "docker compose -f compose.yml -f compose.dev.yml -f compose.test.yml down --remove-orphans",
+    "stack:verify": "scripts/stack-verify.sh",
+    "stack:verify:failed": "scripts/stack-verify.sh --failed",
+    "stack:verify:slow": "scripts/stack-verify.sh --slow",
+    "worktree:merge": ".claude/skills/merge-worktree/scripts/worktree-merge.sh",
+    "check": "node scripts/architecture/check.mjs",
+    "check:changed": "node scripts/architecture/check.mjs --changed",
+    "fix": "scripts/fix.sh",
+    "adr:compact": "node .claude/skills/compact-adrs/scripts/adr-compact.mjs",
+    "architecture:baseline": "node scripts/architecture/check.mjs --update-baseline",
+    "landing:serve": "node scripts/landing-serve.mjs",
+    "chat-ui:dev": "npm --prefix packages/chat-ui run dev",
+    "chat-ui:build": "npm --prefix packages/chat-ui run build",
+    "chat-ui:e2e": "npm --prefix packages/chat-ui run e2e"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.4",
+    "@swc/core": "1.16.20",
+    "@types/node": "26.6.6",
+    "dependency-cruiser": "18.7.0",
+    "typescript": "7.0.2"
+  }
+}

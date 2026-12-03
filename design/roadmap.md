@@ -1,0 +1,51 @@
+# Roadmap
+
+This document says in which order each product is built, and what each step lets us show.
+It sets the intent, nothing more: progress is computed from the scenarios (`npm run spec:status`).
+
+One product, with its milestones:
+
+| Product  | Prefix | What the person experiences                                               |
+| :------- | :----- | :------------------------------------------------------------------------ |
+| Chat     | C      | Marie chats with the company's agents.                                    |
+
+A **milestone** is a demo. It is reached when all its epics are `done`. Within a product, a milestone
+does not start until the previous one is reached, nor until a milestone it requires (from another
+product) is reached, unless explicitly decided: `spec:status` flags it.
+
+Each epic belongs to a single product: the one where the rule it describes lives. It declares its
+milestone in its sheet (`milestone: C1`); its name appears in the milestone's list, word for word. An
+epic listed without a folder in `design/epics/` is "to write" (skill `write-spec`).
+
+Format:
+
+```markdown
+## <Product>
+
+### <Prefix>n. <What the demo proves>
+
+Demo: <who does what, end to end>.
+
+Requires: <milestones of other products, or "nothing">.
+
+Hypotheses to resolve: <Hn, with a link to design/architecture/overview.md>.
+
+Epics:
+
+- <Exact name of the epic>
+```
+
+## Chat
+
+### C1. Marie chats with the company's agents
+
+Demo: Marie opens the chat with her account, chooses an agent, writes to it, sees the reply arrive as
+it streams, finds her conversations again from one session to the next, renames and archives them.
+
+Requires: nothing.
+
+Hypotheses to resolve: none.
+
+Epics:
+
+- Chat with an agent

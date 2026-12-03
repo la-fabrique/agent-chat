@@ -1,0 +1,21 @@
+# Agent Chat
+
+> One chat for every AI agent in your company. Agent Chat is an open-source (Apache-2.0), self-hosted multi-agent web chat: people sign in with their company account (OpenID Connect), pick an agent from the agent registry and chat with it; replies stream in, conversations are kept. Agents are built and run elsewhere by their own teams; any agent that serves the AG-UI protocol joins without code written for it. Status: in development, first milestone in progress.
+
+Agent Chat does not build, host or orchestrate agents, and calls no LLM itself: each agent uses the model its owner chose. One agent per conversation. Usage limits and the audit of agent actions are out of scope.
+
+An agent joins by declaring, in the agent registry (built on agentregistry), an `Agent` with its title, description and AG-UI endpoint, a `Deployment` with its host, and an auth mode: none, a fixed bearer token (kept in OpenBao), or an OpenID Connect token for agents behind a gateway.
+
+The demo agent is [Docker Agent](https://docs.docker.com/ai/docker-agent/) used as is (`serve ag-ui` with a YAML configuration). AG-UI docs: https://docs.ag-ui.com/
+
+## Docs
+
+- [Architecture overview](https://github.com/la-fabrique/agent-chat/blob/main/design/architecture/overview.md): principles, walkthrough, accepted risks, open points
+- [Vision](https://github.com/la-fabrique/agent-chat/blob/main/design/vision.md): problem, proposal, scope
+- [Status](https://github.com/la-fabrique/agent-chat/blob/main/design/status.md): progress computed from the acceptance scenarios
+- [Developer guide](https://github.com/la-fabrique/agent-chat/blob/main/docs/development.md): packages, commands
+
+## Optional
+
+- [Issues](https://github.com/la-fabrique/agent-chat/issues): tell us about your agents
+- [License](https://github.com/la-fabrique/agent-chat/blob/main/LICENSE): Apache License 2.0

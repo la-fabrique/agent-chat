@@ -1,0 +1,252 @@
+{
+  "model": "design/architecture/workspace.json",
+  "scope": {
+    "request": "whole model",
+    "elements": [
+      "businessUser",
+      "keycloak",
+      "openBao",
+      "aiAgent",
+      "aiChat",
+      "chatUi",
+      "chatApi",
+      "chatDb",
+      "agentRegistry",
+      "registryDb"
+    ],
+    "notAssessed": [
+      "businessUser->keycloak",
+      "businessUser->chatUi",
+      "openBao->keycloak"
+    ]
+  },
+  "mapping": [
+    {
+      "element": "chatUi",
+      "kind": "code",
+      "code": [
+        "packages/chat-ui/"
+      ]
+    },
+    {
+      "element": "chatApi",
+      "kind": "code",
+      "code": [
+        "packages/chat-api/"
+      ]
+    },
+    {
+      "element": "agentRegistry",
+      "kind": "code",
+      "code": [
+        "packages/agent-registry/"
+      ]
+    },
+    {
+      "element": "chatDb",
+      "kind": "infrastructure",
+      "code": []
+    },
+    {
+      "element": "registryDb",
+      "kind": "infrastructure",
+      "code": []
+    },
+    {
+      "element": "keycloak",
+      "kind": "none",
+      "code": [
+        "packages/iam-keycloak/"
+      ]
+    },
+    {
+      "element": "openBao",
+      "kind": "none",
+      "code": [
+        "packages/vault-openbao/"
+      ]
+    },
+    {
+      "element": "aiAgent",
+      "kind": "none",
+      "code": []
+    }
+  ],
+  "links": [
+    {
+      "status": "matched",
+      "from": "chatUi",
+      "to": "chatApi",
+      "external": false,
+      "code": "packages/chat-ui/src/shared/api/events.ts:27",
+      "model": "systems/ai-chat.json#/model/relationships/2",
+      "summary": "chatUi calls the chat API over HTTPS/JSON and follows replies over SSE (AG-UI client)"
+    },
+    {
+      "status": "matched",
+      "from": "chatUi",
+      "to": "keycloak",
+      "external": true,
+      "code": "packages/chat-ui/src/shared/model/auth.ts:4",
+      "model": "systems/ai-chat.json#/model/relationships/1",
+      "summary": "chatUi gets the person's token from Keycloak over OIDC"
+    },
+    {
+      "status": "matched",
+      "from": "chatApi",
+      "to": "keycloak",
+      "external": true,
+      "code": "packages/chat-api/src/identity/adapters/keycloak.ts:7",
+      "model": "systems/ai-chat.json#/model/relationships/3",
+      "summary": "chatApi checks people's tokens with Keycloak's JWKS"
+    },
+    {
+      "status": "matched",
+      "from": "chatApi",
+      "to": "keycloak",
+      "external": true,
+      "code": "packages/chat-api/src/identity/adapters/keycloak-service-account.ts:15",
+      "model": "systems/ai-chat.json#/model/relationships/8",
+      "summary": "chatApi gets its service account token by client credentials"
+    },
+    {
+      "status": "matched",
+      "from": "chatApi",
+      "to": "chatDb",
+      "external": false,
+      "code": "packages/chat-api/src/main.ts:54",
+      "model": "systems/ai-chat.json#/model/relationships/4",
+      "summary": "chatApi reads and writes conversations and messages in PostgreSQL"
+    },
+    {
+      "status": "matched",
+      "from": "chatApi",
+      "to": "aiAgent",
+      "external": true,
+      "code": "packages/chat-api/src/ag-ui-client/adapters/http-agent-runner.ts:15",
+      "model": "systems/ai-chat.json#/model/relationships/5",
+      "summary": "chatApi runs the chosen agent over AG-UI, HTTP/SSE, with its token"
+    },
+    {
+      "status": "matched",
+      "from": "chatApi",
+      "to": "agentRegistry",
+      "external": false,
+      "code": "packages/chat-api/src/agent-catalog/adapters/agent-registry-catalog.ts:21",
+      "model": "systems/ai-chat.json#/model/relationships/6",
+      "summary": "chatApi reads agents and deployments from the registry over HTTP/JSON"
+    },
+    {
+      "status": "matched",
+      "from": "chatApi",
+      "to": "openBao",
+      "external": true,
+      "code": "packages/chat-api/src/identity/adapters/openbao-agent-tokens.ts:29",
+      "model": "systems/ai-chat.json#/model/relationships/9",
+      "summary": "chatApi reads an agent's fixed token from OpenBao over HTTP/JSON"
+    },
+    {
+      "status": "matched",
+      "from": "agentRegistry",
+      "to": "registryDb",
+      "external": false,
+      "code": "packages/agent-registry/cmd/agent-registry/main.go:2",
+      "model": "systems/ai-chat.json#/model/relationships/7",
+      "summary": "the embedded agentregistry reads and writes its PostgreSQL database"
+    }
+  ],
+  "decisions": [
+    {
+      "status": "consistent",
+      "adr": "design/architecture/decisions/0001-multi-agent-chat-over-ag-ui.md",
+      "elements": [
+        "aiChat",
+        "chatApi",
+        "aiAgent"
+      ],
+      "model": null,
+      "summary": "consistent with the model"
+    },
+    {
+      "status": "consistent",
+      "adr": "design/architecture/decisions/0002-agent-registry-embedded-in-our-go-build.md",
+      "elements": [
+        "agentRegistry",
+        "registryDb",
+        "aiAgent"
+      ],
+      "model": null,
+      "summary": "consistent with the model"
+    },
+    {
+      "status": "consistent",
+      "adr": "design/architecture/decisions/0003-history-kept-by-the-chat-api.md",
+      "elements": [
+        "chatApi",
+        "chatDb",
+        "aiAgent"
+      ],
+      "model": null,
+      "summary": "consistent with the model"
+    },
+    {
+      "status": "consistent",
+      "adr": "design/architecture/decisions/0004-per-agent-authentication.md",
+      "elements": [
+        "chatApi",
+        "agentRegistry",
+        "aiAgent",
+        "keycloak",
+        "openBao"
+      ],
+      "model": null,
+      "summary": "consistent with the model"
+    },
+    {
+      "status": "consistent",
+      "adr": "design/architecture/decisions/0005-openbao-for-agent-tokens.md",
+      "elements": [
+        "openBao",
+        "chatApi",
+        "keycloak"
+      ],
+      "model": null,
+      "summary": "consistent with the model"
+    },
+    {
+      "status": "consistent",
+      "adr": "design/architecture/decisions/0006-one-shared-postgresql-engine.md",
+      "elements": [
+        "chatDb",
+        "registryDb",
+        "keycloak",
+        "openBao"
+      ],
+      "model": null,
+      "summary": "consistent with the model"
+    },
+    {
+      "status": "consistent",
+      "adr": "design/architecture/decisions/0007-agent-run-detached-from-the-browser.md",
+      "elements": [
+        "chatApi",
+        "chatUi",
+        "aiAgent"
+      ],
+      "model": null,
+      "summary": "consistent with the model"
+    },
+    {
+      "status": "consistent",
+      "adr": "design/architecture/decisions/0008-audience-restricted-tokens-through-client-scopes.md",
+      "elements": [
+        "chatApi",
+        "keycloak",
+        "aiAgent",
+        "openBao"
+      ],
+      "model": null,
+      "summary": "consistent with the model"
+    }
+  ]
+}

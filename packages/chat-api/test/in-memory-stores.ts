@@ -1,0 +1,58 @@
+// The chat's database in memory, behaving like the PostgreSQL stores on what the use cases rely on.
+import type { ConversationStore, MessageStore } from '../src/conversations/application/ports.ts';
+import type { Conversation } from '../src/conversations/domain/conversation.ts';
+import { comesAfter, newestFirst } from '../src/conversations/domain/conversation-page.ts';
+import type { ChatMessage } from '../src/conversations/domain/message.ts';
+
+export function inMemoryConversations(): ConversationStore {
+    const rows = new Map<string, Conversation>();
+    return {
+        // Like the database upsert: going on with a conversation dates it and unarchives it.
+        record: async c => {
+            const existing = [...rows.values()].find(r => r.owner === c.owner && r.agent === c.agent && r.contextId === c.contextId);
+            if (!existing) {
+                rows.set(c.id, c);
+                return c;
+            }
+            const resumed = { ...existing, updatedAt: c.updatedAt, archived: false };
+            rows.set(existing.id, resumed);
+            return resumed;
+        },
+        listFor: async ({ owner, archived, after, limit }) =>
+            [...rows.values()]
+                .filter(r => r.owner === owner && r.archived === archived && (!after || comesAfter(r, after)))
+                .sort(newestFirst)
+                .slice(0, limit),
+        find: async id => rows.get(id),
+        setArchived: async (id, archived) => {
+            const updated = { ...(rows.get(id) as Conversation), archived };
+            rows.set(id, updated);
+            return updated;
+        },
+        setCustomTitle: async (id, customTitle) => {
+            const { customTitle: _previous, ...rest } = rows.get(id) as Conversation;
+            const updated = customTitle === undefined ? rest : { ...rest, customTitle };
+            rows.set(id, updated);
+            return updated;
+        }
+    };
+}
+
+export function inMemoryMessages(): MessageStore {
+    const byConversation = new Map<string, ChatMessage[]>();
+    const of = (conversationId: string) => byConversation.get(conversationId) ?? [];
+    return {
+        list: async conversationId => of(conversationId).map(m => ({ ...m })),
+        startTurn: async (conversationId, question) => {
+            const messages = of(conversationId);
+            const index = messages.findIndex(m => m.id === question.id);
+            byConversation.set(conversationId, index === -1 ? [...messages, question] : messages.slice(0, index + 1));
+        },
+        saveReply: async (conversationId, reply) => {
+            const messages = of(conversationId);
+            const index = messages.findIndex(m => m.id === reply.id);
+            if (index === -1) byConversation.set(conversationId, [...messages, reply]);
+            else if (messages[index]?.role === 'assistant') messages[index] = reply;
+        }
+    };
+}

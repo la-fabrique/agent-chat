@@ -1,0 +1,25 @@
+Feature: Stop a reply
+  Marie stops a reply she no longer needs, and can write again at once.
+
+  Background:
+    Given Marie is signed in to the chat
+    And the "Leave" agent is declared and deployed
+
+  Rule: Marie can stop a reply while it is written
+
+    @e2e
+    Scenario: Marie stops the reply
+      Given Marie has written to the "Leave" agent and its reply is being written
+      When Marie stops the reply
+      Then the agent stops writing
+      And Marie can write again in the conversation
+
+  @ADR-3
+  Rule: A stopped reply keeps what the agent had already written
+
+    Scenario: The start of a stopped reply stays in the conversation
+      Given Marie has written to the "Leave" agent and its reply is being written
+      When Marie stops the reply
+      And Marie writes "Thanks" in that conversation
+      Then the start of the stopped reply stays in the conversation
+      And the "Leave" agent receives the earlier messages of the conversation with the new one

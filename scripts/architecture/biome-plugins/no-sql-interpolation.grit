@@ -1,0 +1,21 @@
+// Prevents SQL injection: values go through parameters ($1, $2…); only UPPERCASE constants
+// (column list, shared SELECT) may be inserted into the query text.
+language js
+
+or { `$db.query($sql, $...)`, `$db.query<$_>($sql, $...)` } where {
+    $sql <: or {
+        contains bubble JsTemplateElement(expression=$e) where {
+            $e <: not r"^[A-Z][A-Z0-9_]*$",
+            register_diagnostic(
+                span=$e,
+                message="Interpolation dans une requête SQL : passer la valeur en paramètre ($1, $2…) ; seule une constante en MAJUSCULES peut être insérée dans le texte."
+            )
+        },
+        contains bubble `$a + $b` as $c where {
+            register_diagnostic(
+                span=$c,
+                message="Concaténation dans une requête SQL : écrire le texte en entier et passer les valeurs en paramètres ($1, $2…)."
+            )
+        }
+    }
+}

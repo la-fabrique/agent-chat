@@ -1,0 +1,39 @@
+{
+  "name": "chat-ui",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "preview": "vite preview",
+    "e2e": "bddgen && playwright test"
+  },
+  "dependencies": {
+    "@ag-ui/client": "1.0.5",
+    "@assistant-ui/react": "0.15.34",
+    "cn": "0.5.2",
+    "core-ui": "github:la-fabrique/core-ui#v0.2.0",
+    "i18next": "27.2.10",
+    "i18next-browser-languagedetector": "8.3.1",
+    "i18next-http-backend": "4.1.2",
+    "lucide-react": "1.70.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-i18next": "18.0.3",
+    "react-markdown": "10.1.0",
+    "react-router": "8.5.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.64.1",
+    "@tailwindcss/vite": "4.3.4",
+    "@types/node": "26.6.6",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.1.2",
+    "playwright-bdd": "9.2.1",
+    "tailwindcss": "4.3.4",
+    "typescript": "7.0.2",
+    "vite": "8.3.5"
+  }
+}

@@ -1,0 +1,88 @@
+{
+    "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+    "vcs": {
+        "enabled": true,
+        "clientKind": "git",
+        "useIgnoreFile": true
+    },
+    "files": {
+        "includes": [
+            "packages/**/*.ts",
+            "packages/**/*.tsx",
+            "packages/**/*.mjs",
+            "packages/**/*.js",
+            "scripts/**/*.mjs",
+            "scripts/**/*.js",
+            "scripts/**/*.cjs",
+            "!**/node_modules",
+            "!**/dist"
+        ]
+    },
+    "formatter": {
+        "indentStyle": "space",
+        "indentWidth": 4,
+        "lineWidth": 160
+    },
+    "javascript": {
+        "formatter": {
+            "quoteStyle": "single",
+            "trailingCommas": "none",
+            "arrowParentheses": "asNeeded"
+        }
+    },
+    "plugins": ["./scripts/architecture/biome-plugins/no-sql-interpolation.grit"],
+    "linter": {
+        "enabled": true,
+        "rules": {
+            "preset": "recommended",
+            "a11y": {
+                "noLabelWithoutControl": {
+                    "level": "error",
+                    "options": {
+                        "inputComponents": ["Input", "NativeSelect", "Textarea"]
+                    }
+                }
+            }
+        }
+    },
+    "assist": {
+        "enabled": true,
+        "actions": {
+            "source": {
+                "organizeImports": "on"
+            }
+        }
+    },
+    "overrides": [
+        {
+            "includes": ["packages/*/test/**", "packages/*/e2e/**", "packages/dev-test-agent/**"],
+            "linter": {
+                "rules": {
+                    "style": {
+                        "noNonNullAssertion": "off"
+                    },
+                    "suspicious": {
+                        "noExplicitAny": "off"
+                    }
+                }
+            }
+        },
+        {
+            "includes": ["packages/*-ui/src/**", "!packages/*-ui/src/shared/api/**"],
+            "linter": {
+                "rules": {
+                    "style": {
+                        "noRestrictedGlobals": {
+                            "level": "error",
+                            "options": {
+                                "deniedGlobals": {
+                                    "fetch": "Dans une web-app, seul src/shared/api/ appelle l'API : ajouter une fonction au client et l'appeler depuis un hook de model/ (.claude/rules/web-app.md)."
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    ]
+}

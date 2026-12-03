@@ -1,0 +1,112 @@
+/* Onea colors and fonts of the design system (src/theme.css of the la-fabrique/core-ui repository), applied to the
+   PatternFly v5 variables of the keycloak.v2 theme. Keycloak builds no bundle: the fonts are copied into fonts/. */
+@font-face {
+    font-family: 'Inter Variable';
+    font-weight: 100 900;
+    font-display: swap;
+    src: url('../fonts/inter-latin-wght-normal.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Rajdhani';
+    font-weight: 600;
+    font-display: swap;
+    src: url('../fonts/rajdhani-latin-600-normal.woff2') format('woff2');
+}
+
+@font-face {
+    font-family: 'Rajdhani';
+    font-weight: 700;
+    font-display: swap;
+    src: url('../fonts/rajdhani-latin-700-normal.woff2') format('woff2');
+}
+
+:root {
+    --pf-v5-global--primary-color--100: #3c9b96;
+    --pf-v5-global--primary-color--200: #2a7a76;
+    --pf-v5-global--link--Color: #2a7a76;
+    --pf-v5-global--link--Color--hover: #1f6662;
+    --pf-v5-global--active-color--100: #3c9b96;
+    --pf-v5-global--Color--100: #2d3c4b;
+    --pf-v5-global--FontFamily--text: 'Inter Variable', system-ui, sans-serif;
+    --pf-v5-global--FontFamily--heading: 'Rajdhani', sans-serif;
+}
+
+/* keycloak.v2 puts this class on html when the system is in dark mode. */
+:root.pf-v5-theme-dark {
+    --pf-v5-global--primary-color--100: #6fcec9;
+    --pf-v5-global--primary-color--200: #89e8e3;
+    --pf-v5-global--link--Color: #89e8e3;
+    --pf-v5-global--link--Color--hover: #a2fffc;
+    --pf-v5-global--active-color--100: #6fcec9;
+    --pf-v5-global--Color--100: #eef2f5;
+}
+
+/* Turquoise does not reach 4.5:1 against white: dark text on the primary button. */
+.pf-v5-c-button.pf-m-primary {
+    --pf-v5-c-button--m-primary--Color: #0f1a20;
+    --pf-v5-c-button--m-primary--hover--Color: #0f1a20;
+    --pf-v5-c-button--m-primary--focus--Color: #0f1a20;
+    --pf-v5-c-button--m-primary--active--Color: #0f1a20;
+    --pf-v5-c-button--m-primary--BackgroundColor: var(--pf-v5-global--primary-color--100);
+    --pf-v5-c-button--m-primary--hover--BackgroundColor: var(--pf-v5-global--primary-color--200);
+    --pf-v5-c-button--m-primary--focus--BackgroundColor: var(--pf-v5-global--primary-color--200);
+    --pf-v5-c-button--m-primary--active--BackgroundColor: var(--pf-v5-global--primary-color--200);
+}
+
+.pf-v5-c-form-control {
+    --pf-v5-c-form-control--hover--after--BorderBottomColor: var(--pf-v5-global--primary-color--100);
+    --pf-v5-c-form-control--focus--after--BorderBottomColor: var(--pf-v5-global--primary-color--100);
+    --pf-v5-c-form-control--focus-within--after--BorderBottomColor: var(--pf-v5-global--primary-color--100);
+}
+
+.pf-v5-c-login {
+    background: #f8fafa;
+}
+
+.pf-v5-theme-dark .pf-v5-c-login {
+    background: #1a242e;
+}
+
+.pf-v5-c-login__main-header {
+    border-top-color: var(--pf-v5-global--primary-color--100);
+}
+
+.pf-v5-c-login__main {
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(45, 60, 75, 0.12);
+}
+
+/* !important: the keycloak.v2 theme forces a white title, meant for a dark background. */
+#kc-header-wrapper {
+    color: #2d3c4b !important;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.pf-v5-theme-dark #kc-header-wrapper {
+    color: #eef2f5 !important;
+}
+
+/* Consent screen of a delegation: the list of granted scopes, readable at a glance. */
+#kc-oauth ul {
+    margin: 12px 0;
+    padding: 0;
+    list-style: none;
+}
+
+#kc-oauth li {
+    padding: 10px 12px;
+    margin-bottom: 6px;
+    border: 1px solid #e1e6e9;
+    border-radius: 8px;
+    background: #eef2f3;
+}
+
+.pf-v5-theme-dark #kc-oauth li {
+    border-color: #34475a;
+    background: #2d3c4b;
+}

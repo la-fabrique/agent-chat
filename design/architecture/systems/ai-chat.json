@@ -1,0 +1,196 @@
+{
+  "version": 1,
+  "model": {
+    "softwareSystems": [
+      {
+        "id": "aiChat",
+        "name": "AI Chat",
+        "description": "Web chat where a signed-in person chats with the company's AI agents",
+        "containers": [
+          {
+            "id": "chatUi",
+            "name": "Chat UI",
+            "description": "Interface where a signed-in person chats with an agent and finds their conversations",
+            "technology": "React, assistant-ui, nginx",
+            "tags": [
+              "Browser"
+            ],
+            "properties": [
+              {
+                "name": "code",
+                "value": "packages/chat-ui"
+              }
+            ]
+          },
+          {
+            "id": "chatApi",
+            "name": "Chat API",
+            "description": "Reads the agents from the agent registry, chats with them over AG-UI and keeps the conversations and their messages",
+            "technology": "TypeScript, Fastify",
+            "properties": [
+              {
+                "name": "code",
+                "value": "packages/chat-api"
+              }
+            ]
+          },
+          {
+            "id": "chatDb",
+            "name": "Chat database",
+            "description": "Stores each person's conversations and their messages",
+            "technology": "PostgreSQL",
+            "tags": [
+              "Database"
+            ]
+          },
+          {
+            "id": "agentRegistry",
+            "name": "Agent registry",
+            "description": "Lists the agents offered in the chat with their AG-UI address and how to authenticate to them",
+            "technology": "Go, agentregistry",
+            "properties": [
+              {
+                "name": "code",
+                "value": "packages/agent-registry"
+              }
+            ]
+          },
+          {
+            "id": "registryDb",
+            "name": "Registry database",
+            "description": "Stores the agents and their deployments",
+            "technology": "PostgreSQL",
+            "tags": [
+              "Database"
+            ]
+          }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "from": "businessUser",
+        "to": "chatUi",
+        "description": "Chats with the agents via",
+        "technology": "Browser"
+      },
+      {
+        "from": "chatUi",
+        "to": "keycloak",
+        "description": "Gets the person's token from",
+        "technology": "OIDC"
+      },
+      {
+        "from": "chatUi",
+        "to": "chatApi",
+        "description": "Sends messages and receives replies via",
+        "technology": "HTTPS/JSON, SSE"
+      },
+      {
+        "from": "chatApi",
+        "to": "keycloak",
+        "description": "Checks people's tokens with",
+        "technology": "JWKS, HTTPS"
+      },
+      {
+        "from": "chatApi",
+        "to": "chatDb",
+        "description": "Reads and writes the conversations and their messages in",
+        "technology": "SQL"
+      },
+      {
+        "from": "chatApi",
+        "to": "aiAgent",
+        "description": "Chats with the chosen agent, with its token, via",
+        "technology": "AG-UI, HTTP/SSE"
+      },
+      {
+        "from": "chatApi",
+        "to": "agentRegistry",
+        "description": "Reads the available agents and their address from",
+        "technology": "HTTP/JSON"
+      },
+      {
+        "from": "agentRegistry",
+        "to": "registryDb",
+        "description": "Reads and writes the agents and deployments in",
+        "technology": "SQL"
+      },
+      {
+        "from": "chatApi",
+        "to": "keycloak",
+        "description": "Gets its service account token from",
+        "technology": "OAuth 2.0 client credentials, HTTPS"
+      },
+      {
+        "from": "chatApi",
+        "to": "openBao",
+        "description": "Reads the fixed token of an agent from",
+        "technology": "HTTPS/JSON"
+      }
+    ]
+  },
+  "views": [
+    {
+      "type": "systemContext",
+      "key": "chatContext",
+      "scope": "aiChat",
+      "title": "AI Chat - context"
+    },
+    {
+      "type": "container",
+      "key": "chatContainers",
+      "scope": "aiChat",
+      "title": "AI Chat - containers"
+    },
+    {
+      "type": "dynamic",
+      "key": "chatWithAgent",
+      "scope": "aiChat",
+      "title": "AI Chat - chat with an agent",
+      "description": "The chat finds the agent in the agent registry, gets the token the agent requires, then reaches it over AG-UI",
+      "steps": [
+        {
+          "from": "businessUser",
+          "to": "chatUi",
+          "description": "Picks one of the N agents and writes"
+        },
+        {
+          "from": "chatUi",
+          "to": "chatApi",
+          "description": "Sends the message"
+        },
+        {
+          "from": "chatApi",
+          "to": "chatDb",
+          "description": "Saves the message and reads the conversation's history"
+        },
+        {
+          "from": "chatApi",
+          "to": "agentRegistry",
+          "description": "Reads the agent's address and authentication mode"
+        },
+        {
+          "from": "chatApi",
+          "to": "keycloak",
+          "description": "Gets its service account token from"
+        },
+        {
+          "from": "chatApi",
+          "to": "openBao",
+          "description": "Reads the agent's fixed token, signed in with its service account token (static mode only)"
+        },
+        {
+          "from": "chatApi",
+          "to": "aiAgent",
+          "description": "Sends the history with the agent's token and streams the reply"
+        },
+        {
+          "from": "chatApi",
+          "to": "chatDb",
+          "description": "Saves the reply"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+# Demo override of compose.yml and compose.dev.yml: adds the demo agent, a real agent on the developer's LLM.
+# Started by npm run demo-agent:up, which also gives it its token and declares it in the agent registry.
+#
+# LLM: an Anthropic model by default (ANTHROPIC_API_KEY, in the environment or in .env). For an endpoint compatible
+# with OpenAI Chat Completions: DEMO_AGENT_LLM=openai, DEMO_AGENT_BASE_URL, DEMO_AGENT_API_KEY and DEMO_AGENT_MODEL.
+services:
+  demo-agent:
+    image: docker/docker-agent:1.168.1
+    command:
+      - serve
+      - ag-ui
+      - /config/agent.yaml
+      # Reached by chat-api over the Compose network, never published on the host.
+      - --listen=0.0.0.0:8084
+      # Development token only: npm run demo-agent:up stores it in the vault for chat-api.
+      - --auth-token=demo-agent-dev-token
+      - --flavor=${DEMO_AGENT_LLM:-anthropic}
+    environment:
+      TELEMETRY_ENABLED: "false"
+      DEMO_AGENT_MODEL: ${DEMO_AGENT_MODEL:-claude-haiku-5-5}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      DEMO_AGENT_BASE_URL: ${DEMO_AGENT_BASE_URL:-}
+      DEMO_AGENT_API_KEY: ${DEMO_AGENT_API_KEY:-}
+    volumes:
+      - ./packages/demo-agent/agent.yaml:/config/agent.yaml:ro

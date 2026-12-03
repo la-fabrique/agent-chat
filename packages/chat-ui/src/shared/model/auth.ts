@@ -1,0 +1,8 @@
+// The person's token targets the chat API (aud chat-api), the only one that reaches the agents.
+import { createOidcAuth } from 'core-ui/auth';
+
+const auth = createOidcAuth({ authority: 'http://keycloak.memeo.local:8180/realms/agents', clientId: 'chat-ui', homePath: '/' });
+
+export const { start, currentUser } = auth;
+export const login = () => auth.signIn();
+export const logout = () => auth.signOut();

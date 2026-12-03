@@ -1,0 +1,11 @@
+{
+  "name": "dev-test-agent",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "cucumber-js"
+  },
+  "dependencies": {
+    "@cucumber/cucumber": "13.3.0"
+  }
+}

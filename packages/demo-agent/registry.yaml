@@ -1,0 +1,39 @@
+# The demo agent as an administrator declares it in the agent registry: it runs outside the registry, in its own
+# Compose service, and requires the fixed token that npm run demo-agent:up stores in the vault.
+apiVersion: ar.dev/v1alpha1
+kind: Runtime
+metadata:
+  name: external
+spec:
+  type: External
+---
+apiVersion: ar.dev/v1alpha1
+kind: Agent
+metadata:
+  name: demo
+  tag: v1
+  annotations:
+    ai-build.dev/auth: static
+spec:
+  title: Demo
+  description: A general assistant to try the chat with, on a real LLM.
+  source:
+    endpoints:
+      - protocol: AGUI
+        port: 8084
+        path: /ag-ui
+---
+apiVersion: ar.dev/v1alpha1
+kind: Deployment
+metadata:
+  name: demo
+spec:
+  targetRef:
+    kind: Agent
+    name: demo
+    tag: v1
+  runtimeRef:
+    kind: Runtime
+    name: external
+  runtimeConfig:
+    host: demo-agent

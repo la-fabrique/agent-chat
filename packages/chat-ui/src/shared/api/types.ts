@@ -1,0 +1,34 @@
+// Types of the contract between the web app and the chat API (packages/chat-api, /api routes). A reply streams as
+// AG-UI events, relayed unchanged from the agent, plus one custom event of the chat naming the conversation.
+
+/** AG-UI event of a reply; the types the web app does not show (tool calls, reasoning) are ignored. */
+export type RunEvent =
+    | { type: 'RUN_STARTED' | 'RUN_FINISHED' }
+    | { type: 'TEXT_MESSAGE_START' | 'TEXT_MESSAGE_END'; messageId: string }
+    | { type: 'TEXT_MESSAGE_CONTENT' | 'TEXT_MESSAGE_CHUNK'; messageId: string; delta: string }
+    | { type: 'RUN_ERROR'; code?: string; message: string }
+    | { type: 'CUSTOM'; name: string; value: unknown }
+    | { type: string };
+
+/** Value of the chat's custom event, sent once the agent started the run and the conversation is saved. */
+export type ConversationEvent = { conversationId: string; title: string };
+
+export type Me = { username: string; name?: string };
+
+/** Agent offered by the chat, named by its catalog identifier (GET /api/agents). */
+export type AgentChoice = { agent: string; name: string; description: string };
+
+/** A message of a conversation as the chat keeps it: text only. */
+export type StoredMessage = { id: string; role: 'user' | 'assistant'; text: string };
+
+/**
+ * Conversation of the list: its title (start of the first message, or the one the person gave), `updatedAt` the
+ * date of its last message; archived, it leaves the list.
+ */
+export type ConversationSummary = { id: string; agent: string; agentName: string; title: string; updatedAt: string; archived: boolean };
+
+/** Page of the list (GET /api/conversations): `nextPageToken`, absent on the last page, asks for the next one. */
+export type ConversationPage = { conversations: ConversationSummary[]; nextPageToken?: string };
+
+/** Page asked for: active or archived, its size (30 by default on the API side) and the token of the previous one. */
+export type PageRequest = { archived?: boolean; pageSize?: number; pageToken?: string };

@@ -1,0 +1,27 @@
+# Test override of compose.yml + compose.dev.yml: the scenario runner.
+#   docker compose -f compose.yml -f compose.dev.yml -f compose.test.yml …   (npm run stack:verify)
+services:
+  # The test profile keeps the runner out of `up`: started only by `compose run`, otherwise every start would
+  # play a full run.
+  test-agent:
+    build: packages/dev-test-agent
+    profiles: [test]
+    environment:
+      EPICS_DIR: /epics
+      AGENT_REGISTRY_URL: http://agentregistry:8080
+      AGENT_MOCK_URL: http://dev-agent-mock:8080
+      AGENT_MOCK_HOST: dev-agent-mock
+      CHAT_API_URL: http://chat-api:8400
+      OPENBAO_URL: http://openbao:8200
+      # The vault's administrator token, created when the development vault initializes.
+      OPENBAO_TOKEN: dev-agent-tokens-admin
+      OIDC_ISSUER: http://keycloak.memeo.local:8180/realms/agents
+      CHAT_URL: ${CHAT_URL:-http://localhost:5175}
+    volumes:
+      - ./design/epics:/epics:ro
+      - ./packages/dev-test-agent/reports:/app/reports
+    depends_on:
+      chat-api:
+        condition: service_healthy
+      dev-agent-mock:
+        condition: service_started

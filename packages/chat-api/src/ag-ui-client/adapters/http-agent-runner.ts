@@ -1,0 +1,85 @@
+// Agents reached through the AG-UI client (@ag-ui/client): one HTTP POST per run, events read from the response
+// stream. The agent's token is only sent to the origin where the catalog places the agent: any other address,
+// redirects included, is not called.
+import { HttpAgent, type RunAgentInput } from '@ag-ui/client';
+import { log } from '../../observability/index.ts';
+import { ChatError } from '../../shared/errors.ts';
+import type { AgentRunner } from '../application/ports.ts';
+import type { RunEvent } from '../domain/run.ts';
+
+type Observer<T> = { next(value: T): void; error(error: unknown): void; complete(): void };
+type Source<T> = { subscribe(observer: Observer<T>): { unsubscribe(): void } };
+
+export function createHttpAgentRunner(): AgentRunner {
+    return {
+        run(endpoint, input, bearer, signal) {
+            const agent = new HttpAgent({
+                url: endpoint.href,
+                headers: bearer ? { authorization: `Bearer ${bearer}` } : {},
+                fetch: guardedFetch(endpoint.origin, signal)
+            });
+            return eventsOf(agent.run(input as RunAgentInput), signal);
+        }
+    };
+}
+
+function guardedFetch(origin: string, signal: AbortSignal) {
+    return async (url: string, init: RequestInit): Promise<Response> => {
+        if (new URL(url).origin !== origin) throw new ChatError('agent_not_offered');
+        // The browser that leaves must cut the call to the agent, whatever signal the client sets on its own.
+        const signals = init.signal ? [init.signal, signal] : [signal];
+        try {
+            return await fetch(url, { ...init, redirect: 'error', signal: AbortSignal.any(signals) });
+        } catch (e) {
+            throw signal.aborted ? e : new ChatError('agent_unreachable');
+        }
+    };
+}
+
+/** The client hands out an Observable; the chat pulls events at the pace its own HTTP response is written. */
+async function* eventsOf(source: Source<unknown>, signal: AbortSignal): AsyncGenerator<RunEvent> {
+    const queue: RunEvent[] = [];
+    let ended = false;
+    let failure: { error: unknown } | undefined;
+    let wake: (() => void) | undefined;
+    const notify = () => {
+        wake?.();
+        wake = undefined;
+    };
+    const subscription = source.subscribe({
+        next: event => {
+            queue.push(event as RunEvent);
+            notify();
+        },
+        error: error => {
+            failure = { error };
+            ended = true;
+            notify();
+        },
+        complete: () => {
+            ended = true;
+            notify();
+        }
+    });
+    try {
+        while (true) {
+            const event = queue.shift();
+            if (event) yield event;
+            else if (ended) break;
+            else await new Promise<void>(resolve => (wake = resolve));
+        }
+        if (failure) throw signal.aborted ? failure.error : asChatError(failure.error);
+    } finally {
+        subscription.unsubscribe();
+    }
+}
+
+/**
+ * ChatError raised by the guarded fetch: kept; any other failure (HTTP status, unreadable stream): agent error. Its
+ * reason is technical and in no language of the person: logged, not shown.
+ */
+function asChatError(e: unknown): unknown {
+    if (e instanceof ChatError || (e instanceof Error && e.name === 'AbortError')) return e;
+    log('agent.run_failed', { reason: e instanceof Error ? e.message : String(e) });
+    return new ChatError('agent_error');
+}

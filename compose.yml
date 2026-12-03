@@ -1,0 +1,27 @@
+# The product's services only: the company's systems (agentregistry, Keycloak, OpenBao, database) are reached at the
+# addresses given in the environment. compose.dev.yml stands them in and wires them; compose.test.yml adds the tests.
+services:
+  chat-api:
+    build: packages/chat-api
+    image: ai-chat-chat-api:dev
+    environment:
+      - KEYCLOAK_ISSUER
+      - DATABASE_URL
+      - AGENT_REGISTRY_URL
+      - CHAT_API_CLIENT_SECRET
+      - OPENBAO_URL
+      # No OpenTelemetry collector in ai-chat.
+      - OTEL_SDK_DISABLED=true
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8400/health >/dev/null"]
+      start_period: 180s
+      start_interval: 2s
+      interval: 60s
+      timeout: 5s
+      retries: 3
+
+  chat-ui:
+    build: packages/chat-ui
+    image: ai-chat-chat-ui:dev
+    depends_on:
+      - chat-api

@@ -1,0 +1,171 @@
+# Development override of compose.yml: stands in for the company's systems (agentregistry, Keycloak, OpenBao, PostgreSQL),
+# wires the product to them and publishes its pages on localhost.
+#   docker compose -f compose.yml -f compose.dev.yml …   (npm run chat:up)
+services:
+  chat-api:
+    environment:
+      KEYCLOAK_ISSUER: http://keycloak.memeo.local:8180/realms/agents
+      DATABASE_URL: postgres://chat:chat@postgres:5432/chat
+      AGENT_REGISTRY_URL: http://agentregistry:8080
+      # Secret of the chat-api client in the development realm.
+      CHAT_API_CLIENT_SECRET: chat-api-dev-secret
+      OPENBAO_URL: http://openbao:8200
+    ports:
+      # Reached by the chat-ui development server (Vite /api proxy).
+      - "127.0.0.1:8400:8400"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      agentregistry:
+        condition: service_healthy
+      openbao:
+        condition: service_healthy
+
+  # http://localhost:5175: the only redirect URI accepted by the Keycloak "chat-ui" client.
+  chat-ui:
+    ports:
+      - "127.0.0.1:5175:80"
+    # The texts, mounted over those of the image: a language is added or a text fixed without a new build.
+    volumes:
+      - ./packages/chat-ui/public/locales:/usr/share/nginx/html/locales:ro
+
+  # Plays the AG-UI agents of the test scenarios, one address per agent: http://dev-agent-mock:8080/agents/<id>/ag-ui.
+  # Published for the browser tests, which configure it from the host.
+  dev-agent-mock:
+    build: packages/dev-agent-mock
+    image: ai-chat-dev-agent-mock:dev
+    ports:
+      - "127.0.0.1:8091:8080"
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://localhost:8080/health"]
+      start_period: 10s
+      start_interval: 1s
+      interval: 60s
+      timeout: 2s
+      retries: 3
+
+  # Lists the agents the chat offers. API on http://localhost:12121.
+  agentregistry:
+    build: packages/agent-registry
+    image: ai-chat-agent-registry:dev
+    environment:
+      AGENT_REGISTRY_DATABASE_URL: postgres://agentregistry:agentregistry@postgres:5432/agentregistry?sslmode=disable
+      AGENT_REGISTRY_SERVER_ADDRESS: ":8080"
+      AGENT_REGISTRY_ENABLE_REGISTRY_VALIDATION: "false"
+    ports:
+      - "127.0.0.1:12121:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "/agent-registry", "healthcheck", "localhost:8080"]
+      start_period: 30s
+      start_interval: 2s
+      interval: 60s
+      timeout: 2s
+      retries: 3
+
+  # Same issuer from the host and from the Compose network: keycloak.memeo.local points to 127.0.0.1 in the host's
+  # /etc/hosts and to this container inside Compose, so Keycloak also listens on 8180 in the container.
+  keycloak:
+    build: packages/iam-keycloak
+    image: ai-chat-keycloak:dev
+    # Themes are cached: a change to the "platform" theme needs a restart.
+    command: ["start", "--optimized", "--import-realm", "--http-enabled=true"]
+    environment:
+      # Bounded heap and C1 compilation only: enough for a developer's traffic.
+      JAVA_OPTS_KC_HEAP: -Xms64m -Xmx384m -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=20
+      JAVA_OPTS_APPEND: -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=64m -Xss512k
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HOSTNAME: http://keycloak.memeo.local:8180
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: keycloak
+      KC_HTTP_PORT: "8180"
+    volumes:
+      - ./packages/iam-keycloak/realm-agents.json:/opt/keycloak/data/import/realm-agents.json:ro
+      - ./packages/iam-keycloak/themes/platform:/opt/keycloak/themes/platform:ro
+    ports:
+      - "127.0.0.1:8180:8180"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      default:
+        aliases:
+          - keycloak.memeo.local
+    healthcheck:
+      # /health/ready answers UP while the realm is still being imported; the JWKS is served only once it is done.
+      # No curl in the image: hand-written HTTP request.
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/8180 && printf 'GET /realms/agents/protocol/openid-connect/certs HTTP/1.1\\r\\nHost: keycloak.memeo.local:8180\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"keys\"' <&3"]
+      start_period: 150s
+      start_interval: 2s
+      interval: 60s
+      timeout: 5s
+      retries: 3
+
+  # Holds the fixed tokens of the agents that require one. API on http://localhost:8200.
+  openbao:
+    image: openbao/openbao:2.7.3
+    # The image's entrypoint adds -config=/openbao/config.
+    command: ["server"]
+    environment:
+      BAO_PG_CONNECTION_URL: postgres://openbao:openbao@postgres:5432/openbao?sslmode=disable
+      # Development key only: the vault's content is thrown away with its in-memory database.
+      BAO_STATIC_SEAL_KEY: 6f70656e62616f2d6465762d7365616c2d6b65792d6f6e6c792d666f722d6465
+      BAO_ADDR: http://127.0.0.1:8200
+    volumes:
+      - ./packages/vault-openbao/openbao.hcl:/openbao/config/openbao.hcl:ro
+    ports:
+      - "127.0.0.1:8200:8200"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      # Its JWT auth reads Keycloak's discovery document while it initializes.
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bao", "status"]
+      start_period: 30s
+      start_interval: 1s
+      interval: 60s
+      timeout: 2s
+      retries: 3
+
+  # The single database engine: one database and one owner each for the chat, agentregistry, Keycloak and OpenBao,
+  # none reading another's. In memory: every start begins empty.
+  postgres:
+    image: postgres:17.6-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    command: ["postgres", "-c", "shared_buffers=32MB", "-c", "fsync=off", "-c", "synchronous_commit=off", "-c", "full_page_writes=off"]
+    configs:
+      - source: postgres-databases
+        target: /docker-entrypoint-initdb.d/databases.sql
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      # Over TCP: the temporary server that creates the databases listens on its socket only.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d openbao"]
+      start_period: 60s
+      start_interval: 1s
+      interval: 60s
+      timeout: 5s
+      retries: 3
+
+configs:
+  postgres-databases:
+    content: |
+      CREATE ROLE chat LOGIN PASSWORD 'chat';
+      CREATE DATABASE chat OWNER chat;
+      CREATE ROLE agentregistry LOGIN PASSWORD 'agentregistry';
+      CREATE DATABASE agentregistry OWNER agentregistry;
+      CREATE ROLE keycloak LOGIN PASSWORD 'keycloak';
+      CREATE DATABASE keycloak OWNER keycloak;
+      CREATE ROLE openbao LOGIN PASSWORD 'openbao';
+      CREATE DATABASE openbao OWNER openbao;
+      REVOKE CONNECT ON DATABASE chat, agentregistry, keycloak, openbao FROM PUBLIC;

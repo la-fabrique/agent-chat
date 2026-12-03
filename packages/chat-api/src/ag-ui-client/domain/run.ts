@@ -1,0 +1,54 @@
+// An AG-UI run as the chat relays it: input and events stay those of the protocol, so that the web app can consume
+// them with any AG-UI client. From the web app the chat only reads the thread and the person's last message; the
+// messages sent to the agent are the ones the chat keeps.
+
+export type RunMessage = { id: string; role: string; content?: unknown };
+
+export type RunInput = { threadId: string; runId: string; messages: RunMessage[]; [field: string]: unknown };
+
+export type RunEvent = { type: string; [field: string]: unknown };
+
+/** Text of the person's last message; empty when there is none, or when it carries no text. */
+export function lastUserText(input: RunInput): string {
+    return lastUserMessage(input)?.text ?? '';
+}
+
+/** The person's last message, as the web app sends it. */
+export function lastUserMessage(input: RunInput): { id: string; text: string } | undefined {
+    const last = input.messages.findLast(m => m.role === 'user');
+    return last && { id: last.id, text: textOf(last.content) };
+}
+
+function textOf(content: unknown): string {
+    if (typeof content === 'string') return content;
+    if (!Array.isArray(content)) return '';
+    return content.map(part => (isTextPart(part) ? part.text : '')).join('');
+}
+
+const isTextPart = (part: unknown): part is { type: 'text'; text: string } =>
+    typeof part === 'object' && part !== null && 'type' in part && part.type === 'text' && 'text' in part && typeof part.text === 'string';
+
+/**
+ * The agent sees its own thread, never the identifier chosen by the web app: a person who sends someone else's
+ * identifier cannot reach that person's thread at the agent.
+ */
+export const toThread = (input: RunInput, threadId: string, messages: RunMessage[]): RunInput => ({ ...input, threadId, messages });
+
+/** Event as the web app expects it: under the thread it asked for. */
+export const fromThread = (event: RunEvent, threadId: string): RunEvent => ('threadId' in event ? { ...event, threadId } : event);
+
+export const isRunStarted = (event: RunEvent): boolean => event.type === 'RUN_STARTED';
+
+/** Information of the chat itself, carried as an AG-UI custom event so that the stream stays pure AG-UI. */
+export const customEvent = (name: string, value: unknown): RunEvent => ({ type: 'CUSTOM', name, value });
+
+export const runError = (code: string, message: string): RunEvent => ({ type: 'RUN_ERROR', code, message });
+
+/** A piece of the agent's reply text, as it streams it. */
+export function textDelta(event: RunEvent): { messageId: string; delta: string } | undefined {
+    if (event.type !== 'TEXT_MESSAGE_CONTENT' && event.type !== 'TEXT_MESSAGE_CHUNK') return undefined;
+    const { messageId, delta } = event;
+    return typeof messageId === 'string' && typeof delta === 'string' ? { messageId, delta } : undefined;
+}
+
+export const isTextMessageEnd = (event: RunEvent): boolean => event.type === 'TEXT_MESSAGE_END';

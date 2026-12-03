@@ -1,0 +1,17 @@
+// In development, /api is relayed to the chat API (prefix kept), as nginx does in the image. The page signs in with
+// Keycloak directly.
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+
+const chatApi = { target: process.env.CHAT_API_URL ?? 'http://localhost:8400' };
+const api = { '/api': chatApi };
+
+export default defineConfig({
+    plugins: [react(), tailwindcss()],
+    // A single copy of React in the bundle, even when core-ui is linked locally (npm link).
+    resolve: { dedupe: ['react', 'react-dom'] },
+    // Same origin as the image (http://localhost:5175): the only sign-in return the Keycloak "chat-ui" client accepts.
+    server: { port: 5175, strictPort: true, proxy: api },
+    preview: { port: 5175, strictPort: true, proxy: api }
+});

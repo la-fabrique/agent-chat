@@ -1,0 +1,83 @@
+{
+    "appTitle": "Chat",
+    "shell": {
+        "navigation": "Navigation",
+        "otherApps": "Other apps",
+        "logout": "Sign out",
+        "breadcrumb": "Breadcrumb",
+        "toggleMenu": "Show or hide the menu",
+        "menuTitle": "Menu",
+        "menuDescription": "App navigation."
+    },
+    "session": {
+        "signingIn": "Signing in…",
+        "signInAgain": "Sign in again",
+        "expired": "session expired",
+        "unavailable": "Chat unavailable: {{reason}}",
+        "apiUnreachable": "Chat API unreachable"
+    },
+    "newConversation": "New conversation",
+    "conversationMenu": "Conversation menu",
+    "conversationMenuOf": "Menu of the conversation {{title}}",
+    "chat": {
+        "welcome": "What can I do for you?",
+        "noExchange": "No exchange yet.",
+        "loadingHistory": "Loading the history…",
+        "resend": "Resend",
+        "exchanges": "Exchanges",
+        "thread": "Conversation",
+        "archived": "· archived",
+        "streamLost": "reply interrupted: the reply stream was cut"
+    },
+    "agent": {
+        "label": "Agent",
+        "loading": "Loading the agents…",
+        "none": "No agent is available: you need one to write.",
+        "choose": "Choose an agent"
+    },
+    "composer": {
+        "writeTo": "Write to {{name}}…",
+        "chooseAgent": "Choose an agent to write",
+        "message": "Message",
+        "stop": "Stop",
+        "send": "Send",
+        "hint": "Enter to send, Shift+Enter for a new line. An agent's replies may contain mistakes."
+    },
+    "response": {
+        "copy": "Copy the reply",
+        "copyShort": "Copy",
+        "regenerate": "Regenerate the reply",
+        "regenerateShort": "Regenerate",
+        "writing": "Writing…"
+    },
+    "rename": {
+        "action": "Rename",
+        "title": "Rename the conversation",
+        "description": "Left empty, the title takes the start of your first message.",
+        "field": "Conversation title",
+        "cancel": "Cancel",
+        "close": "Close"
+    },
+    "archive": "Archive",
+    "unarchive": "Unarchive",
+    "conversations": {
+        "title": "My conversations",
+        "none": "No conversation.",
+        "noneArchived": "No archived conversation.",
+        "showMore": "Show more",
+        "loading": "Loading…",
+        "end": "No other conversation.",
+        "active": "Active conversations",
+        "archived": "Archived conversations",
+        "activeTab": "Active",
+        "archivedTab": "Archived",
+        "columns": {
+            "title": "Title",
+            "agent": "Agent",
+            "lastMessage": "Last message",
+            "actions": "Actions"
+        },
+        "today": "today {{time}}",
+        "yesterday": "yesterday {{time}}"
+    }
+}

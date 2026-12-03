@@ -1,0 +1,47 @@
+-- Chat database: each person's conversations and their messages, which the chat sends again to the agent on every run.
+-- Applied at every start, without effect when already in place.
+CREATE SCHEMA IF NOT EXISTS chat;
+
+CREATE TABLE IF NOT EXISTS chat.conversations (
+    id uuid PRIMARY KEY,
+    -- The person's username (preferred_username of the realm).
+    owner text NOT NULL,
+    -- Agent of the catalog, by its registry name.
+    agent text NOT NULL,
+    -- Name shown for the agent when the conversation started.
+    agent_name text NOT NULL,
+    -- The conversation's thread at the agent, known only to the chat.
+    context_id text NOT NULL,
+    -- Start of the person's first message, cut at 80 characters.
+    title text NOT NULL DEFAULT '',
+    -- Title given by the person, which replaces the previous one; null, the start of the first message comes back.
+    custom_title text,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    -- Archived: out of the list, nothing deleted; a new message puts it back in the list.
+    archived boolean NOT NULL DEFAULT false,
+    UNIQUE (owner, agent, context_id)
+);
+
+-- Database created by an earlier schema: the schema is replayed at every start and completes the table.
+ALTER TABLE chat.conversations ADD COLUMN IF NOT EXISTS archived boolean NOT NULL DEFAULT false;
+ALTER TABLE chat.conversations ADD COLUMN IF NOT EXISTS title text NOT NULL DEFAULT '';
+ALTER TABLE chat.conversations ADD COLUMN IF NOT EXISTS custom_title text;
+
+-- Each person's paged list, active or archived: cursor on (updated_at, id).
+DROP INDEX IF EXISTS chat.conversations_owner_updated_at;
+CREATE INDEX IF NOT EXISTS conversations_owner_list ON chat.conversations (owner, archived, updated_at DESC, id DESC);
+
+CREATE TABLE IF NOT EXISTS chat.messages (
+    conversation_id uuid NOT NULL REFERENCES chat.conversations (id) ON DELETE CASCADE,
+    -- Identifier given by the web app (the person's message) or the agent (its reply).
+    id text NOT NULL,
+    -- Order in which the chat wrote the messages.
+    position bigint GENERATED ALWAYS AS IDENTITY,
+    role text NOT NULL CHECK (role IN ('user', 'assistant')),
+    -- Text only: what the agent wrote, even when its reply was stopped or failed.
+    text text NOT NULL,
+    PRIMARY KEY (conversation_id, id)
+);
+
+CREATE INDEX IF NOT EXISTS messages_conversation_order ON chat.messages (conversation_id, position);

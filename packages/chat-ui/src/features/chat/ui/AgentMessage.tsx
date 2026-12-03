@@ -1,0 +1,76 @@
+// The agent's reply in the thread: its text, formatted, then what the agent said if the reply failed. A reply being
+// written shows an indicator. Below a finished reply: copy it, and ask again for the last one.
+import { MessagePrimitive, type TextMessagePartComponent } from '@assistant-ui/react';
+import { ErrorAlert } from 'core-ui/Feedback';
+import { Button } from 'core-ui/primitives/button';
+import { BotIcon, CheckIcon, CopyIcon, LoaderCircleIcon, RefreshCwIcon } from 'lucide-react';
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { Markdown } from '../../../shared/ui/Markdown.tsx';
+import type { ThreadItem } from '../model/thread-messages.ts';
+
+type Reply = Extract<ThreadItem, { role: 'assistant' }>;
+
+const ReplyText: TextMessagePartComponent = ({ text }) => (
+    <div className="flex flex-col gap-2" data-testid="reply">
+        <Markdown text={text} />
+    </div>
+);
+
+const PARTS = { Text: ReplyText };
+
+function Writing() {
+    const { t } = useTranslation();
+    return (
+        <span className="flex items-center gap-1.5 text-sm text-muted-foreground" data-testid="reply-writing" role="status">
+            <LoaderCircleIcon className="size-4 animate-spin" aria-hidden />
+            {t('response.writing')}
+        </span>
+    );
+}
+
+function ResponseActions({ text, onRegenerate }: { text: string; onRegenerate?: () => void }) {
+    const { t } = useTranslation();
+    const [copied, setCopied] = useState(false);
+    const copy = async () => {
+        await navigator.clipboard.writeText(text);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+    };
+    return (
+        <div className="flex gap-1" data-testid="response-actions">
+            <Button variant="ghost" size="icon-sm" aria-label={t('response.copy')} title={t('response.copyShort')} onClick={() => void copy()}>
+                {copied ? <CheckIcon /> : <CopyIcon />}
+            </Button>
+            {onRegenerate && (
+                <Button variant="ghost" size="icon-sm" aria-label={t('response.regenerate')} title={t('response.regenerateShort')} onClick={onRegenerate}>
+                    <RefreshCwIcon />
+                </Button>
+            )}
+        </div>
+    );
+}
+
+/** The agent's reply; `onRegenerate` is only given to the last one, once it is finished. */
+export function AgentMessage({ reply, onRegenerate }: { reply: Reply | undefined; onRegenerate?: () => void }) {
+    return (
+        <MessagePrimitive.Root className="group/message flex gap-3" data-testid="agent-message" data-running={reply?.running}>
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground" aria-hidden>
+                <BotIcon className="size-4" />
+            </span>
+            {/* items-start sizes each block to its content: without a cap, a long code line would widen the reply
+                past the column and scroll the whole thread horizontally. */}
+            <div className="flex min-w-0 flex-1 flex-col items-start gap-2 *:max-w-full">
+                <MessagePrimitive.Parts components={PARTS} />
+                {reply?.running && <Writing />}
+                {reply?.failure && <ErrorAlert data-testid="reply-failure">{reply.failure}</ErrorAlert>}
+                {reply && !reply.running && (
+                    // Shown on hover, except below the last reply, as in assistant chats.
+                    <div className={onRegenerate ? undefined : 'opacity-0 group-focus-within/message:opacity-100 group-hover/message:opacity-100'}>
+                        <ResponseActions text={reply.text} onRegenerate={onRegenerate} />
+                    </div>
+                )}
+            </div>
+        </MessagePrimitive.Root>
+    );
+}
