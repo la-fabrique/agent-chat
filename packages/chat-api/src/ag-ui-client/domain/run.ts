@@ -1,8 +1,10 @@
 // An AG-UI run as the chat relays it: input and events stay those of the protocol, so that the web app can consume
-// them with any AG-UI client. From the web app the chat only reads the thread and the person's last message; the
-// messages sent to the agent are the ones the chat keeps.
+// them with any AG-UI client. From the web app the chat only reads the thread and the person's last message or
+// answer; the messages sent to the agent are the ones the chat keeps.
 
-export type RunMessage = { id: string; role: string; content?: unknown };
+export type ToolCall = { id: string; type: 'function'; function: { name: string; arguments: string } };
+
+export type RunMessage = { id: string; role: string; content?: unknown; toolCalls?: ToolCall[]; toolCallId?: string };
 
 export type RunInput = { threadId: string; runId: string; messages: RunMessage[]; [field: string]: unknown };
 

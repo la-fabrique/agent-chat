@@ -1,0 +1,49 @@
+---
+status: accepted
+date: 2026-12-05
+elements: [chatApi, chatUi, aiAgent]
+supersedes: null
+superseded-by: null
+---
+# 0009. Agent asks the person through a frontend tool
+
+## Context
+
+Some agents must not act without the person's approval (booking leave, sending a message). The agent decides when
+to ask and which choices to offer; the chat shows the question, sends the answer back, and the agent goes on. The
+question waits for the answer, also after the person leaves, and stays in the conversation.
+
+AG-UI offers two ways to pause a run: interrupts (`RUN_FINISHED` with an `interrupt` outcome, answered by
+`resume`) and frontend tools (tools the client offers in `tools`, whose calls the client answers with a `tool`
+message in the next run). Docker Agent 1.170 implements interrupts only for its own tool approval (fixed choices:
+approve, approve in context, reject) and for MCP elicitations, and holds paused runs in memory. Frontend tools are
+implemented on the branch `feat/ag-ui-frontend-tools` of la-fabrique/docker-agent (upstream pull request
+docker/docker-agent#5122, open), which keeps a pending call across a restart.
+
+## Options considered
+
+1. **AG-UI interrupts.** + The agent's own approval policy decides. − Choices fixed by the agent runtime, or an
+   MCP server needed to word the question; a paused run is lost when the agent restarts.
+2. **A frontend tool `ask_person` offered by the chat API on every run.** + Any question with the choices the
+   agent words; the agent's instruction decides when to call it; the pending call survives restarts. − The tool's
+   name and schema are a contract of the chat; an agent that rejects frontend tools cannot be reached.
+
+## Decision
+
+Option 2. The chat API adds the tool `ask_person` (`question`, `choices`) to the `tools` of every run, whatever the
+browser sends. It stores the call with its question and choices in the history, and the answer as the result of
+the call. A run that answers a question carries that result and no new message; the chat API accepts only one of
+the offered choices, and only once. A message written while a question waits closes it: the agent tells the model
+the question got no answer. The Chat UI shows the question with its choices and sends the choice.
+
+The demo agent runs a Docker Agent image built from la-fabrique/docker-agent at commit `5490758`
+(`feat/ag-ui-frontend-tools`), until a Docker Agent release includes frontend tools.
+
+## Consequences
+
+- An agent must accept frontend tools in AG-UI; Docker Agent releases up to 1.170.1 reject them.
+- The Chat database stores tool calls and their results next to the messages; a waiting question survives a chat
+  API restart.
+- The demo agent's image is built locally from the fork until it is released upstream.
+- The model needs no new relationship: the question and the answer travel on the existing Chat UI → chat API →
+  AI agent links.

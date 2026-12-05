@@ -79,5 +79,10 @@
         },
         "today": "aujourd'hui {{time}}",
         "yesterday": "hier {{time}}"
+    },
+    "question": {
+        "answered": "Votre réponse : {{answer}}",
+        "notAnswered": "Sans réponse",
+        "choices": "Réponses à la question de l'agent"
     }
 }

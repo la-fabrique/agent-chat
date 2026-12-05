@@ -19,6 +19,24 @@ export const withSaved = (conversation: Conversation, messages: ChatMessage[]): 
 
 export const CONVERSATION_EVENT = 'conversation';
 
+/** The tool the chat offers the agent to ask Marie a question. */
+const ASK_PERSON = 'ask_person';
+
+/** The agent asks Marie a question: the chat keeps it, checked, and the conversation is read again once the run ends. */
+export const asksPerson = (event: RunEvent): boolean => event.type === 'TOOL_CALL_START' && 'toolCallName' in event && event.toolCallName === ASK_PERSON;
+
+/** A question waits for Marie until she answers it or writes a new message instead. */
+export function isWaiting(conversation: Conversation, questionId: string): boolean {
+    const index = conversation.messages.findIndex(m => m.id === questionId);
+    const question = conversation.messages[index]?.question;
+    return !!question && question.answer === undefined && !conversation.messages.slice(index + 1).some(m => m.role === 'user');
+}
+
+export function addAnswer(conversation: Conversation, questionId: string, choice: string): Conversation {
+    const messages = conversation.messages.map(m => (m.id === questionId && m.question ? { ...m, question: { ...m.question, answer: choice } } : m));
+    return { ...conversation, failure: undefined, messages };
+}
+
 export function addQuestion(conversation: Conversation, question: { id: string; text: string }): Conversation {
     return { ...conversation, failure: undefined, messages: [...conversation.messages, { ...question, role: 'user' }] };
 }

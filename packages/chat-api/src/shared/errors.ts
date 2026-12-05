@@ -10,6 +10,8 @@ export type ChatErrorCode =
     | 'unknown_conversation'
     | 'empty_message'
     | 'reply_in_progress'
+    | 'question_answered'
+    | 'not_a_choice'
     | 'invalid_run'
     | 'invalid_page'
     | 'not_signed_in'
@@ -23,6 +25,8 @@ const REASONS: Record<ChatErrorCode, { status: number; title: Record<Language, s
     unknown_conversation: { status: 404, title: { en: 'unknown conversation', fr: 'conversation inconnue' } },
     empty_message: { status: 400, title: { en: 'empty message', fr: 'message vide' } },
     reply_in_progress: { status: 409, title: { en: 'a reply is already being written', fr: 'une réponse est déjà en cours' } },
+    question_answered: { status: 409, title: { en: 'this question is already answered', fr: 'cette question a déjà une réponse' } },
+    not_a_choice: { status: 400, title: { en: 'this answer is not one of the choices', fr: 'cette réponse ne fait pas partie des choix' } },
     invalid_run: { status: 400, title: { en: 'invalid request', fr: 'requête invalide' } },
     invalid_page: { status: 400, title: { en: 'invalid page of the list', fr: 'page de la liste invalide' } },
     not_signed_in: { status: 401, title: { en: 'sign-in required', fr: 'connexion requise' } },

@@ -1,14 +1,17 @@
-// Conversation in progress: a message and the stream of its reply, a new reply to the last message, following the
+// Conversation in progress: a message or the answer to the agent's question and the stream of its reply, a new reply
+// to the last message, following the
 // reply again after a cut on the browser's side, stopping it, reopening a conversation from what the chat keeps. One
 // stream followed at a time: the one a more recent action replaces is left, its events ignored.
 import i18n from 'i18next';
 import { useCallback, useRef, useState } from 'react';
 import { ApiError, api } from '../../../shared/api/client.ts';
-import { followReply, runAgent, type StreamEnd, type StreamOptions } from '../../../shared/api/events.ts';
+import { answerQuestion, followReply, runAgent, type StreamEnd, type StreamOptions } from '../../../shared/api/events.ts';
 import type { ConversationSummary, RunEvent } from '../../../shared/api/types.ts';
 import {
+    addAnswer,
     addQuestion,
     applyEvent,
+    asksPerson,
     type Conversation,
     conversationEventOf,
     dropQuestion,
@@ -70,11 +73,13 @@ export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
         async (following: Following, open: (options: StreamOptions) => Promise<StreamEnd>): Promise<boolean> => {
             let received = false;
             let ended = false;
+            let asked = false;
             const onEvent = (event: RunEvent) => {
                 if (!owns(following)) return;
                 received = true;
                 setStreaming(true);
                 ended ||= endsRun(event);
+                asked ||= asksPerson(event);
                 const known = current.current.id;
                 update(c => applyEvent(c, event));
                 const saved = conversationEventOf(event);
@@ -91,9 +96,10 @@ export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
                     if (owns(following)) end = await followReply(current.current.threadId, options);
                     resumed = true;
                 }
-                // The run ended between the cut and its follow: the chat kept its reply.
+                // The run ended between the cut and its follow: the chat kept its reply. A question is shown as the
+                // chat kept it, with its choices.
                 const id = current.current.id;
-                if (resumed && end === 'none' && id && owns(following)) {
+                if (((resumed && end === 'none') || asked) && id && owns(following)) {
                     const saved = await api.messages(id);
                     if (owns(following)) update(c => withSaved(c, saved));
                 }
@@ -114,17 +120,41 @@ export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
         [onCreated, onSaved, owns, update]
     );
 
-    /** Asks the agent to reply to the last message of the conversation, once `prepare` has written it. */
-    const ask = useCallback(
-        async (agent: string, question: { id: string; text: string }, prepare: (c: Conversation) => Conversation) => {
+    /** Asks the agent to reply, once `prepare` has written what Marie sent: a message or an answer. */
+    const run = useCallback(
+        async (prepare: (c: Conversation) => Conversation, open: (options: StreamOptions) => Promise<StreamEnd>) => {
             const following = takeOver();
             setError(undefined);
             setUnsent(undefined);
             setStreaming(true);
             update(prepare);
-            await follow(following, options => runAgent(agent, current.current.threadId, question, options));
+            await follow(following, open);
         },
         [follow, takeOver, update]
+    );
+
+    const ask = useCallback(
+        (agent: string, question: { id: string; text: string }, prepare: (c: Conversation) => Conversation) =>
+            run(prepare, options => runAgent(agent, current.current.threadId, question, options)),
+        [run]
+    );
+
+    /** Refused, the conversation is shown again as the chat keeps it, with the question still waiting or answered. */
+    const answer = useCallback(
+        async (agent: string, questionId: string, choice: string) => {
+            try {
+                await run(
+                    c => addAnswer(c, questionId, choice),
+                    options => answerQuestion(agent, current.current.threadId, { questionId, choice }, options)
+                );
+            } catch (e) {
+                setError(messageOf(e));
+                const id = current.current.id;
+                const saved = id ? await api.messages(id).catch(() => undefined) : undefined;
+                if (saved) update(c => withSaved(c, saved));
+            }
+        },
+        [run, update]
     );
 
     /** Refused before the agent received it, the message leaves the conversation and Marie can send it again. */
@@ -214,5 +244,5 @@ export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
         update(newConversation);
     }, [update]);
 
-    return { conversation, streaming, loading, error, unsent, send, regenerate, stop, reopen, retitle, reset };
+    return { conversation, streaming, loading, error, unsent, send, answer, regenerate, stop, reopen, retitle, reset };
 }

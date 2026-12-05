@@ -1,5 +1,5 @@
 # The demo agent: a real agent on a real LLM, the developer's, to show the chat. Tests never use it.
-# Docs: https://docs.docker.com/ai/docker-agent/ (Docker Agent 1.168.1: configuration, flavors, providers).
+# Docs: https://docs.docker.com/ai/docker-agent/ (configuration, flavors, providers).
 #
 # Default: an Anthropic model, key in ANTHROPIC_API_KEY.
 # Flavor "openai": any endpoint compatible with OpenAI Chat Completions, at DEMO_AGENT_BASE_URL with the key in
@@ -11,6 +11,9 @@ agents:
     instruction: |
       You are a helpful assistant in a company chat. Answer briefly and kindly, in the language the person writes
       in, and use what was said earlier in the conversation.
+      Before an action that the person may regret (booking, sending, deleting), describe it and ask the person to
+      confirm with the ask_person tool, offering short choices such as "Confirm" and "Cancel"; act only on
+      "Confirm".
 
 models:
   llm:

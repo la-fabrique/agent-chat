@@ -6,6 +6,6 @@ with its own behaviour, described in [`src/scenarios.ts`](src/scenarios.ts).
 | Route | Purpose |
 |---|---|
 | `POST /agents/<id>/ag-ui` | AG-UI run: the only route the chat calls, as it would call a real agent |
-| `PUT /agents/<id>` | mock only: `{ "scenario": "reply" \| "slow" \| "fail" \| "cut", "token"?: "…" }`; with a token, a run without `Authorization: Bearer <token>` is refused |
-| `GET /agents/<id>/runs` | mock only: the runs received (thread, run, messages) and how each ended (`finished`, `stopped`, `failed`, `cut`) |
+| `PUT /agents/<id>` | mock only: `{ "scenario": "reply" \| "slow" \| "fail" \| "cut" \| "ask", "token"?: "…", "question"?: { "question": "…", "choices": ["…"] } }`; with a token, a run without `Authorization: Bearer <token>` is refused; `ask` calls the offered tool `ask_person` with `question`, and a run that brings its result gets the rest of the reply |
+| `GET /agents/<id>/runs` | mock only: the runs received (thread, run, messages, tools) and how each ended (`finished`, `stopped`, `failed`, `cut`) |
 | `GET /health` | mock only |

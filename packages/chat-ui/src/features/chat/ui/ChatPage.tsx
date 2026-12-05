@@ -119,6 +119,12 @@ export function ChatPage(props: {
         return chat.send(agent.agent, text);
     };
 
+    // Answering in an archived conversation puts it back in the list, as writing does.
+    const answer = (agentId: string, questionId: string, choice: string) => {
+        setArchived(false);
+        return chat.answer(agentId, questionId, choice);
+    };
+
     const stoppable = chat.streaming && !!conversation.id;
     const regenerable = !chat.streaming && !chat.loading && !!agent && !!lastQuestion(conversation);
     const error = chat.error ?? actions.error;
@@ -169,6 +175,7 @@ export function ChatPage(props: {
                     onSend={send}
                     onStop={stoppable ? () => void chat.stop() : undefined}
                     onRegenerate={regenerable && agent ? () => void chat.regenerate(agent.agent) : undefined}
+                    onAnswer={agent && !chat.loading ? (questionId, choice) => void answer(agent.agent, questionId, choice) : undefined}
                 />
             </section>
         </Shell>

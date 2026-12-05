@@ -1,9 +1,10 @@
 // Types of the contract between the web app and the chat API (packages/chat-api, /api routes). A reply streams as
 // AG-UI events, relayed unchanged from the agent, plus one custom event of the chat naming the conversation.
 
-/** AG-UI event of a reply; the types the web app does not show (tool calls, reasoning) are ignored. */
+/** AG-UI event of a reply; the types the web app does not show (reasoning, other tool events) are ignored. */
 export type RunEvent =
     | { type: 'RUN_STARTED' | 'RUN_FINISHED' }
+    | { type: 'TOOL_CALL_START'; toolCallId: string; toolCallName: string }
     | { type: 'TEXT_MESSAGE_START' | 'TEXT_MESSAGE_END'; messageId: string }
     | { type: 'TEXT_MESSAGE_CONTENT' | 'TEXT_MESSAGE_CHUNK'; messageId: string; delta: string }
     | { type: 'RUN_ERROR'; code?: string; message: string }
@@ -18,8 +19,11 @@ export type Me = { username: string; name?: string };
 /** Agent offered by the chat, named by its catalog identifier (GET /api/agents). */
 export type AgentChoice = { agent: string; name: string; description: string };
 
-/** A message of a conversation as the chat keeps it: text only. */
-export type StoredMessage = { id: string; role: 'user' | 'assistant'; text: string };
+/** A question of the agent: the choices it offers Marie, and her answer once given. */
+export type StoredQuestion = { choices: string[]; answer?: string };
+
+/** A message of a conversation as the chat keeps it: text, and for a question of the agent its choices. */
+export type StoredMessage = { id: string; role: 'user' | 'assistant'; text: string; question?: StoredQuestion };
 
 /**
  * Conversation of the list: its title (start of the first message, or the one the person gave), `updatedAt` the

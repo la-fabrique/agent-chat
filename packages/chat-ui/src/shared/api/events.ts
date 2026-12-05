@@ -1,5 +1,5 @@
-// Stream of an agent's reply, read by the AG-UI client: the run started by a message, or the reply in progress
-// followed again after a cut, from its start, without sending the message to the agent again. Requests go through the
+// Stream of an agent's reply, read by the AG-UI client: the run started by a message or by the answer to the agent's
+// question, or the reply in progress followed again after a cut, from its start, without sending the message to the agent again. Requests go through the
 // API client, for the person's token and the API's reasons of refusal.
 import { HttpAgent, type RunAgentInput } from '@ag-ui/client';
 import { ApiError, call, errorOf } from './client.ts';
@@ -25,6 +25,18 @@ export function runAgent(agent: string, conversationId: string, message: { id: s
     const url = `/api/agents/${encodeURIComponent(agent)}/ag-ui`;
     const input = runInput(conversationId, [{ id: message.id, role: 'user', content: message.text }]);
     return follow(new HttpAgent({ url, fetch: apiFetch(options.signal) }), input, options.onEvent);
+}
+
+/** The answer as a run of the agent: the result of the agent's call to ask Marie, and no new message. */
+export function answerQuestion(
+    agent: string,
+    conversationId: string,
+    answer: { questionId: string; choice: string },
+    options: StreamOptions
+): Promise<StreamEnd> {
+    const url = `/api/agents/${encodeURIComponent(agent)}/ag-ui`;
+    const result = { id: crypto.randomUUID(), role: 'tool' as const, toolCallId: answer.questionId, content: answer.choice };
+    return follow(new HttpAgent({ url, fetch: apiFetch(options.signal) }), runInput(conversationId, [result]), options.onEvent);
 }
 
 export function followReply(conversationId: string, options: StreamOptions): Promise<StreamEnd> {

@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { EventStream, type RunInput, runInputOf } from './ag-ui.ts';
-import { isScenarioName, SCENARIOS, type Scenario, type ScenarioName } from './scenarios.ts';
+import { bringsAnswer, EventStream, offersAskPerson, type Question, type RunInput, runInputOf } from './ag-ui.ts';
+import { isScenarioName, SCENARIOS, type ScenarioName, type Step } from './scenarios.ts';
 
 type Outcome = 'replying' | 'finished' | 'stopped' | 'failed' | 'cut';
 
@@ -13,6 +13,7 @@ interface Run extends RunInput {
 interface Agent {
     scenario: ScenarioName;
     token: string | undefined;
+    question: Question | undefined;
     runs: Run[];
 }
 
@@ -34,15 +35,22 @@ async function route(request: IncomingMessage, response: ServerResponse): Promis
 }
 
 function configure(id: string, body: unknown, response: ServerResponse): void {
-    const { scenario, token } = (typeof body === 'object' && body !== null ? body : {}) as Record<string, unknown>;
+    const { scenario, token, question } = (typeof body === 'object' && body !== null ? body : {}) as Record<string, unknown>;
     const name = String(scenario ?? 'reply');
     if (!isScenarioName(name)) {
         send(response, 400, { error: `unknown scenario "${name}"`, scenarios: Object.keys(SCENARIOS) });
         return;
     }
     // A new configuration forgets the previous runs: each test scenario starts from a clean agent.
-    agents.set(id, { scenario: name, token: typeof token === 'string' ? token : undefined, runs: [] });
+    agents.set(id, { scenario: name, token: typeof token === 'string' ? token : undefined, question: questionOf(question), runs: [] });
     send(response, 200, { agent: id, scenario: name });
+}
+
+function questionOf(body: unknown): Question | undefined {
+    if (typeof body !== 'object' || body === null) return undefined;
+    const { question, choices } = body as Record<string, unknown>;
+    if (typeof question !== 'string' || !Array.isArray(choices) || !choices.every(c => typeof c === 'string')) return undefined;
+    return { question, choices };
 }
 
 function sendRuns(id: string, response: ServerResponse): void {
@@ -65,16 +73,24 @@ async function run(id: string, request: IncomingMessage, response: ServerRespons
     if (input === undefined) return send(response, 400, { error: 'threadId, runId and messages are required' });
     const record: Run = { ...input, outcome: 'replying' };
     agent.runs.push(record);
-    await play(SCENARIOS[agent.scenario], new EventStream(response, input), response, record);
+    const scenario: { delayMs: number; steps: Step[]; afterAnswer?: Step[] } = SCENARIOS[agent.scenario];
+    const steps = bringsAnswer(input) ? (scenario.afterAnswer ?? scenario.steps) : scenario.steps;
+    await play({ delayMs: scenario.delayMs, steps, question: agent.question }, new EventStream(response, input), response, record);
 }
 
-async function play(scenario: Scenario, stream: EventStream, response: ServerResponse, record: Run): Promise<void> {
+// A model calls only the tools it is offered: without the application's tool, the agent asks nothing.
+async function play(
+    { delayMs, steps, question }: { delayMs: number; steps: Step[]; question: Question | undefined },
+    stream: EventStream,
+    response: ServerResponse,
+    record: Run
+): Promise<void> {
     // The caller closing the connection is how a reply is stopped in AG-UI.
     response.on('close', () => {
         if (record.outcome === 'replying') record.outcome = 'stopped';
     });
-    for (const step of scenario.steps) {
-        await sleep(scenario.delayMs);
+    for (const step of steps) {
+        await sleep(delayMs);
         if (record.outcome !== 'replying') return;
         if ('error' in step) {
             record.outcome = 'failed';
@@ -83,6 +99,10 @@ async function play(scenario: Scenario, stream: EventStream, response: ServerRes
         if ('cut' in step) {
             record.outcome = 'cut';
             return stream.cut();
+        }
+        if ('ask' in step) {
+            if (question && offersAskPerson(record)) stream.ask(question);
+            continue;
         }
         stream.text(step.text);
     }

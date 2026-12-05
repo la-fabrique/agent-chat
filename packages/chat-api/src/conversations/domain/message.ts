@@ -1,11 +1,17 @@
-// Messages of a conversation as the chat keeps them: the person's messages and the agent's replies, text only. The
-// agent receives them all on every run, so what the chat keeps is what the agent knows of the conversation.
+// Messages of a conversation as the chat keeps them: the person's messages, the agent's replies, text only, and the
+// questions the agent asked the person, with their choices and the answer. The agent receives them all on every run,
+// so what the chat keeps is what the agent knows of the conversation.
 import { ChatError } from '../../shared/errors.ts';
 
-export type ChatMessage = { id: string; role: 'user' | 'assistant'; text: string };
+/** A question of the agent: its text is the message's, its identifier the agent's call. */
+export type Question = { choices: string[]; answer?: string };
 
-/** The person's message that starts a run, and the conversation the agent receives with it. */
-export type Turn = { question: ChatMessage; history: ChatMessage[] };
+export type ChatMessage = { id: string; role: 'user' | 'assistant'; text: string; question?: Question };
+
+/** What starts a run, the person's message or their answer to a question, and the conversation the agent receives. */
+export type Turn =
+    | { kind: 'message'; message: ChatMessage; history: ChatMessage[] }
+    | { kind: 'answer'; questionId: string; choice: string; history: ChatMessage[] };
 
 /**
  * A message the chat does not know yet is a new one. The person's last message, sent again, asks for a new reply:
@@ -17,12 +23,29 @@ export function turnOf(stored: ChatMessage[], sent: { id: string; text: string }
     const index = stored.findIndex(m => m.id === sent.id);
     if (index === -1) {
         if (!sent.id || !sent.text.trim()) throw new ChatError('empty_message');
-        const question: ChatMessage = { id: sent.id, role: 'user', text: sent.text };
-        return { question, history: [...stored, question] };
+        const message: ChatMessage = { id: sent.id, role: 'user', text: sent.text };
+        return { kind: 'message', message, history: [...stored, message] };
     }
-    const question = stored[index];
-    if (question?.role !== 'user' || stored.findLastIndex(m => m.role === 'user') !== index) throw new ChatError('invalid_run');
-    return { question, history: [...stored.slice(0, index), { ...question, id: resentId }] };
+    const message = stored[index];
+    if (message?.role !== 'user' || stored.findLastIndex(m => m.role === 'user') !== index) throw new ChatError('invalid_run');
+    return { kind: 'message', message, history: [...stored.slice(0, index), { ...message, id: resentId }] };
+}
+
+/** A question waits for the person until they answer it or write a new message, which leaves it unanswered. */
+export function isWaiting(messages: ChatMessage[], index: number): boolean {
+    const question = messages[index]?.question;
+    return question !== undefined && question.answer === undefined && !messages.slice(index + 1).some(m => m.role === 'user');
+}
+
+/** The person answers a waiting question once, with one of its choices. */
+export function answerTurn(stored: ChatMessage[], answer: { toolCallId: string; choice: string }): Turn {
+    const index = stored.findIndex(m => m.id === answer.toolCallId && m.question);
+    const question = stored[index]?.question;
+    if (!question) throw new ChatError('invalid_run');
+    if (!isWaiting(stored, index)) throw new ChatError('question_answered');
+    if (!question.choices.includes(answer.choice)) throw new ChatError('not_a_choice');
+    const history = stored.map((m, i) => (i === index ? { ...m, question: { ...question, answer: answer.choice } } : m));
+    return { kind: 'answer', questionId: answer.toolCallId, choice: answer.choice, history };
 }
 
 /** Replies of one run, by message: an agent may write several text messages in a run. */

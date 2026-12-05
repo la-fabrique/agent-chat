@@ -28,6 +28,10 @@ export interface MessageStore {
     startTurn(conversationId: string, question: ChatMessage): Promise<void>;
     /** Adds the agent's reply, or replaces its text; never touches a message of the person. */
     saveReply(conversationId: string, reply: ChatMessage): Promise<void>;
+    /** Adds the agent's question; a question asked again keeps its first wording. */
+    saveQuestion(conversationId: string, question: ChatMessage): Promise<void>;
+    /** Records the person's answer to a question; ChatError question_answered when it already has one. */
+    saveAnswer(conversationId: string, questionId: string, choice: string): Promise<void>;
 }
 
 /** Token presented to an agent, as the agent declares it. */

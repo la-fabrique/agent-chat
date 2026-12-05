@@ -1,18 +1,39 @@
 import { randomUUID } from 'node:crypto';
 import type { ServerResponse } from 'node:http';
 
-// The subset of the AG-UI RunAgentInput the mock reads: who calls, and the conversation it sends.
+// The subset of the AG-UI RunAgentInput the mock reads: who calls, the conversation it sends, and the tools the
+// application offers the agent.
 export interface RunInput {
     threadId: string;
     runId: string;
     messages: unknown[];
+    tools: unknown[];
 }
+
+/** A question the agent asks the person through the application's tool. */
+export interface Question {
+    question: string;
+    choices: string[];
+}
+
+/** The application's tool through which the agent asks the person. */
+export const ASK_PERSON = 'ask_person';
 
 export function runInputOf(body: unknown): RunInput | undefined {
     if (typeof body !== 'object' || body === null) return undefined;
-    const { threadId, runId, messages } = body as Record<string, unknown>;
+    const { threadId, runId, messages, tools } = body as Record<string, unknown>;
     if (typeof threadId !== 'string' || typeof runId !== 'string' || !Array.isArray(messages)) return undefined;
-    return { threadId, runId, messages };
+    return { threadId, runId, messages, tools: Array.isArray(tools) ? tools : [] };
+}
+
+/** A run that brings the result of a tool call, rather than a new message of the person. */
+export function bringsAnswer(input: RunInput): boolean {
+    const last = input.messages.at(-1);
+    return typeof last === 'object' && last !== null && 'role' in last && last.role === 'tool';
+}
+
+export function offersAskPerson(input: RunInput): boolean {
+    return input.tools.some(tool => typeof tool === 'object' && tool !== null && 'name' in tool && tool.name === ASK_PERSON);
 }
 
 /** AG-UI events over Server-Sent Events, in the order a real agent sends them for one text reply. */
@@ -20,6 +41,7 @@ export class EventStream {
     readonly #response: ServerResponse;
     readonly #input: RunInput;
     #messageId: string | undefined;
+    readonly #pending: string[] = [];
 
     constructor(response: ServerResponse, input: RunInput) {
         this.#response = response;
@@ -36,9 +58,20 @@ export class EventStream {
         this.#send({ type: 'TEXT_MESSAGE_CONTENT', messageId: this.#messageId, delta });
     }
 
+    /** Calls the application's tool; the run then finishes, waiting for the person's answer in a later run. */
+    ask(question: Question): void {
+        this.#endMessage();
+        const toolCallId = `call_${randomUUID()}`;
+        this.#send({ type: 'TOOL_CALL_START', toolCallId, toolCallName: ASK_PERSON });
+        this.#send({ type: 'TOOL_CALL_ARGS', toolCallId, delta: JSON.stringify(question) });
+        this.#send({ type: 'TOOL_CALL_END', toolCallId });
+        this.#pending.push(toolCallId);
+    }
+
     finish(): void {
         this.#endMessage();
-        this.#send({ type: 'RUN_FINISHED', threadId: this.#input.threadId, runId: this.#input.runId });
+        const outcome = this.#pending.length > 0 ? { outcome: { type: 'success', pendingToolCallIds: this.#pending } } : {};
+        this.#send({ type: 'RUN_FINISHED', threadId: this.#input.threadId, runId: this.#input.runId, ...outcome });
         this.#response.end();
     }
 
