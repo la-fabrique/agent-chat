@@ -14,6 +14,7 @@
   protocole (ni AG-UI, ni agentregistry, ni Docker Agent). Le technique va dans `design/architecture/`.
 - Produits tiers (agentregistry, Docker Agent de l'agent de démo, Keycloak, OpenBao) : capacités natives d'abord, en citant la page de leur documentation ; version épinglée.
 - Systèmes extérieurs par standards seulement : agents par AG-UI, identité par OIDC, LLM de l'agent de démo par API compatible Anthropic (Messages) ou OpenAI (Chat Completions).
+- AG-UI au plus près de sa spec : événements et champs standards, relayés tels quels ; un besoin que la spec ne couvre pas passe par ses points d'extension (`CUSTOM`), jamais par un sens ajouté à un champ standard.
 - Backend en TypeScript (archétype `domain-service`), sauf là où une bibliothèque Go l'impose : le registre d'agents (archétype `go-service`).
 
 ## Architecture (`design/architecture/`)

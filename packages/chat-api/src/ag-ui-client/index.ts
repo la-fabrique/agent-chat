@@ -8,6 +8,7 @@ export { type AskCalls, type AskedQuestion, answerOf, askedQuestion, NO_ANSWER, 
 export {
     customEvent,
     fromThread,
+    isRunFinished,
     isRunStarted,
     isTextMessageEnd,
     lastUserMessage,
@@ -18,3 +19,4 @@ export {
     textDelta,
     toThread
 } from './domain/run.ts';
+export { isAbortError, isRunError, startedCall, type ToolCallEvent, toolCallEvent } from './domain/tool-calls.ts';

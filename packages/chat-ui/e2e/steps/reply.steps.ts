@@ -25,6 +25,12 @@ Then('the {string} agent writes a new reply to the same message', async ({ chat 
     expect(again?.id).not.toBe(first?.id);
 });
 
+Then('Marie can ask for a new reply to her last message', async ({ chat }) => {
+    const page = await chat.page('Marie');
+    await waitForResponseEnd(page);
+    await expect(page.getByRole('button', { name: 'Regenerate the reply' })).toBeEnabled();
+});
+
 Given('Marie has written to the {string} agent and its reply is being written', async ({ chat }, title: string) => {
     await chat.behave(title, 'slow');
     const page = await writeTo(chat, title, QUESTION);
@@ -40,6 +46,12 @@ Then('the agent stops writing', async ({ chat }) => {
     await waitForResponseEnd(page, 15_000);
     const title = [...chat.agents.keys()][0] ?? '';
     await expect.poll(async () => (await chat.runsOf(title)).at(-1)?.outcome).toBe('stopped');
+});
+
+Then('Marie does not see the reply as failed', async ({ chat }) => {
+    const page = await chat.page('Marie');
+    await waitForResponseEnd(page);
+    await expect(page.getByTestId('reply-failure')).toHaveCount(0);
 });
 
 Then('Marie can write again in the conversation', async ({ chat }) => {

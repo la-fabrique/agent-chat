@@ -1,5 +1,5 @@
-# C4 drift — whole model
+# Drift C4 — chatApi, chatUi
 
-Scope: every element of the model.
+Périmètre : Chat API, Chat UI.
 
-No drift.
+Aucun drift.

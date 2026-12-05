@@ -52,3 +52,12 @@ ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS answer text;
 ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS tool_call_id text;
 
 CREATE INDEX IF NOT EXISTS messages_conversation_order ON chat.messages (conversation_id, position);
+
+-- An action the agent ran itself, never sent back to it: the tool, what the agent sent it, what it got back once it came,
+-- whether the reply failed before the result, and whether it finished without one, which an agent need not send. Null
+-- on every other message; `tool_call_id` holds the agent's call.
+ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS tool text;
+ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS tool_input text;
+ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS tool_result text;
+ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS failed boolean NOT NULL DEFAULT false;
+ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS finished boolean NOT NULL DEFAULT false;

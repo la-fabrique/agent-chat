@@ -53,12 +53,18 @@ export function inMemoryMessages(): MessageStore {
             const messages = of(conversationId);
             const index = messages.findIndex(m => m.id === reply.id);
             if (index === -1) byConversation.set(conversationId, [...messages, reply]);
-            else if (messages[index]?.role === 'assistant' && !messages[index]?.question) messages[index] = reply;
+            else if (messages[index]?.role === 'assistant' && !messages[index]?.question && !messages[index]?.action) messages[index] = reply;
         },
         saveQuestion: async (conversationId, question) => {
             const messages = of(conversationId);
             if (messages.some(m => m.id === question.id)) throw new Error('duplicate key');
             byConversation.set(conversationId, [...messages, question]);
+        },
+        saveAction: async (conversationId, action) => {
+            const messages = of(conversationId);
+            const index = messages.findIndex(m => m.id === action.id);
+            if (index === -1) byConversation.set(conversationId, [...messages, action]);
+            else if (messages[index]?.action) messages[index] = action;
         },
         saveAnswer: async (conversationId, questionId, choice) => {
             const messages = of(conversationId);

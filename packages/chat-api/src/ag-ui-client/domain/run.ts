@@ -21,7 +21,8 @@ export function lastUserMessage(input: RunInput): { id: string; text: string } |
     return last && { id: last.id, text: textOf(last.content) };
 }
 
-function textOf(content: unknown): string {
+/** Text of a message or a tool result: plain, or the text of its parts. */
+export function textOf(content: unknown): string {
     if (typeof content === 'string') return content;
     if (!Array.isArray(content)) return '';
     return content.map(part => (isTextPart(part) ? part.text : '')).join('');
@@ -40,6 +41,8 @@ export const toThread = (input: RunInput, threadId: string, messages: RunMessage
 export const fromThread = (event: RunEvent, threadId: string): RunEvent => ('threadId' in event ? { ...event, threadId } : event);
 
 export const isRunStarted = (event: RunEvent): boolean => event.type === 'RUN_STARTED';
+
+export const isRunFinished = (event: RunEvent): boolean => event.type === 'RUN_FINISHED';
 
 /** Information of the chat itself, carried as an AG-UI custom event so that the stream stays pure AG-UI. */
 export const customEvent = (name: string, value: unknown): RunEvent => ({ type: 'CUSTOM', name, value });

@@ -1,6 +1,8 @@
 // Conversation shown, built from the AG-UI events of the replies or from the messages the chat keeps. A followed reply
 // starts again from its first event: each event rewrites the agent's message it names instead of adding to it twice.
-import type { ConversationEvent, RunEvent, StoredMessage } from '../../../shared/api/types.ts';
+// What the agent writes after a call, even in a message it began before, goes after the call, under an id the chat
+// derives the same way: the agent's message and call.
+import type { ConversationEvent, RunEvent, StoredAction, StoredMessage } from '../../../shared/api/types.ts';
 
 export type ChatMessage = StoredMessage;
 
@@ -10,7 +12,18 @@ export type ChatMessage = StoredMessage;
  * where the reply to what Marie last sent starts in `messages`, since the agent may have written after its question
  * before she answered it; unknown in a reopened conversation.
  */
-export type Conversation = { threadId: string; id?: string; title?: string; messages: ChatMessage[]; failure?: string; replyFrom?: number };
+export type Conversation = {
+    threadId: string;
+    id?: string;
+    title?: string;
+    messages: ChatMessage[];
+    failure?: string;
+    replyFrom?: number;
+    writing?: Writing;
+};
+
+/** In the run followed: the message each of the agent's messages goes on in, and the agent's last call. */
+type Writing = { open: Record<string, string>; after?: string };
 
 export const newConversation = (): Conversation => ({ threadId: crypto.randomUUID(), messages: [] });
 
@@ -76,16 +89,77 @@ export function conversationEventOf(event: RunEvent): ConversationEvent | undefi
 export function applyEvent(conversation: Conversation, event: RunEvent): Conversation {
     const saved = conversationEventOf(event);
     if (saved) return { ...conversation, id: saved.conversationId, title: saved.title };
-    if (event.type === 'TEXT_MESSAGE_START' && 'messageId' in event) return writeReply(conversation, event.messageId, () => '');
+    if (event.type === 'RUN_STARTED') return { ...conversation, writing: undefined };
+    if (event.type === 'TEXT_MESSAGE_START' && 'messageId' in event) return writeReply(conversation, event.messageId, '');
     if ((event.type === 'TEXT_MESSAGE_CONTENT' || event.type === 'TEXT_MESSAGE_CHUNK') && 'delta' in event)
-        return writeReply(conversation, event.messageId, text => text + event.delta);
+        return writeReply(conversation, event.messageId, event.delta);
+    if (event.type === 'TOOL_CALL_START' && 'toolCallId' in event && typeof event.toolCallId === 'string')
+        return followAction({ ...conversation, writing: { open: {}, after: event.toolCallId } }, event);
     if (event.type === 'RUN_ERROR' && 'message' in event) return { ...conversation, failure: event.message };
+    if (event.type === 'RUN_FINISHED') return finishActions(conversation);
+    return followAction(conversation, event);
+}
+
+/** Where the reply being written starts: after Marie's last message, or after her answer. */
+export function replyStart(conversation: Conversation): number {
+    return conversation.replyFrom ?? conversation.messages.findLastIndex(m => m.role === 'user') + 1;
+}
+
+// A followed reply starts again from its first event: the action is found by the agent's call within the reply, since
+// the chat keeps it under an identifier of its own. Shown under one of the web app's own, since an agent may number
+// its calls afresh on every run.
+function followAction(conversation: Conversation, event: RunEvent): Conversation {
+    if (!('toolCallId' in event) || typeof event.toolCallId !== 'string' || asksPerson(event)) return conversation;
+    const { toolCallId } = event;
+    const from = replyStart(conversation);
+    const index = conversation.messages.findIndex((m, i) => i >= from && m.action?.toolCallId === toolCallId);
+    if (event.type === 'TOOL_CALL_START' && 'toolCallName' in event) {
+        const started: ChatMessage = {
+            id: crypto.randomUUID(),
+            role: 'assistant',
+            text: '',
+            action: { toolCallId, tool: String(event.toolCallName), input: '' }
+        };
+        if (index < 0) return { ...conversation, messages: [...conversation.messages, started] };
+        return changeAction(conversation, index, action => ({ ...action, input: '' }));
+    }
+    if (index < 0) return conversation;
+    if (event.type === 'TOOL_CALL_ARGS' && 'delta' in event)
+        return changeAction(conversation, index, action => ({ ...action, input: action.input + event.delta }));
+    if (event.type === 'TOOL_CALL_RESULT' && 'content' in event)
+        return changeAction(conversation, index, action => ({ ...action, result: resultText(event.content) }));
     return conversation;
 }
 
-function writeReply(conversation: Conversation, messageId: string, write: (text: string) => string): Conversation {
+/** The reply finished: an action without a result is done all the same, since an agent need not stream one. */
+function finishActions(conversation: Conversation): Conversation {
+    const from = replyStart(conversation);
+    const messages = conversation.messages.map((m, i) =>
+        i >= from && m.action && m.action.result === undefined && !m.action.failed ? { ...m, action: { ...m.action, finished: true as const } } : m
+    );
+    return { ...conversation, messages };
+}
+
+function changeAction(conversation: Conversation, index: number, change: (action: StoredAction) => StoredAction): Conversation {
+    return { ...conversation, messages: conversation.messages.map((m, i) => (i === index && m.action ? { ...m, action: change(m.action) } : m)) };
+}
+
+/** A result is text, or parts whose text is kept. */
+function resultText(content: unknown): string {
+    if (typeof content === 'string') return content;
+    if (!Array.isArray(content)) return '';
+    return content.map(part => (typeof part === 'object' && part !== null && 'text' in part && typeof part.text === 'string' ? part.text : '')).join('');
+}
+
+/** Adds to the message the agent goes on in; first written in the run followed, it is rewritten from its start. */
+function writeReply(conversation: Conversation, messageId: string, delta: string): Conversation {
+    const { open = {}, after } = conversation.writing ?? {};
+    const goneOn = open[messageId];
+    const id = goneOn ?? (after ? `${messageId}~${after}` : messageId);
+    const writing = { open: { ...open, [messageId]: id }, after };
     const messages = conversation.messages;
-    const index = messages.findIndex(m => m.id === messageId);
-    if (index < 0) return { ...conversation, messages: [...messages, { id: messageId, role: 'assistant', text: write('') }] };
-    return { ...conversation, messages: messages.map((m, i) => (i === index ? { ...m, text: write(m.text) } : m)) };
+    const index = messages.findIndex(m => m.id === id);
+    if (index < 0) return { ...conversation, writing, messages: [...messages, { id, role: 'assistant', text: delta }] };
+    const text = (goneOn ? (messages[index]?.text ?? '') : '') + delta;
+    return { ...conversation, writing, messages: messages.map((m, i) => (i === index ? { ...m, text } : m)) };
 }

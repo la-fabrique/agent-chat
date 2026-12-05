@@ -5,11 +5,12 @@ import { AssistantRuntimeProvider, ComposerPrimitive, MessagePrimitive, ThreadPr
 import { cn } from 'cn';
 import { Button } from 'core-ui/primitives/button';
 import { ArrowUpIcon, SquareIcon } from 'lucide-react';
-import { type ReactNode, useMemo } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Conversation } from '../model/conversation.ts';
 import { threadItemsOf } from '../model/thread-messages.ts';
 import { type ChatRuntimeOptions, useChatRuntime } from '../model/useChatRuntime.ts';
+import type { OpenLines } from './ActionLines.tsx';
 import { AgentMessage } from './AgentMessage.tsx';
 
 function UserMessage() {
@@ -59,6 +60,29 @@ function Composer({ agentName, streaming, onStop }: { agentName?: string; stream
     );
 }
 
+const NONE_OPEN: ReadonlySet<string> = new Set();
+
+/**
+ * The action lines Marie opened in the conversation shown. The thread empties whenever another conversation is shown,
+ * or this one reopened: it then starts folded.
+ */
+function useOpenLines(empty: boolean): OpenLines {
+    const [open, setOpen] = useState(NONE_OPEN);
+    useEffect(() => {
+        if (empty) setOpen(NONE_OPEN);
+    }, [empty]);
+    const onOpenChange = useCallback(
+        (keys: string[], opened: boolean) =>
+            setOpen(previous => {
+                const next = new Set(previous);
+                for (const key of keys) opened ? next.add(key) : next.delete(key);
+                return next;
+            }),
+        []
+    );
+    return { open, onOpenChange };
+}
+
 export type ChatThreadProps = Omit<ChatRuntimeOptions, 'items'> & {
     conversation: Conversation;
     agentName?: string;
@@ -78,7 +102,12 @@ export function ChatThread({ conversation, agentName, welcome, notices, onStop, 
     const items = useMemo(() => threadItemsOf(conversation, options.streaming), [conversation, options.streaming]);
     const runtime = useChatRuntime({ ...options, items });
     const replies = useMemo(() => new Map(items.flatMap(item => (item.role === 'assistant' ? [[item.id, item] as const] : []))), [items]);
+    const continued = useMemo(
+        () => new Set(items.filter((item, i) => item.role === 'assistant' && items[i - 1]?.role === 'assistant').map(item => item.id)),
+        [items]
+    );
     const empty = items.length === 0;
+    const lines = useOpenLines(empty);
     return (
         <AssistantRuntimeProvider runtime={runtime}>
             <ThreadPrimitive.Root className={cn('flex min-h-0 flex-1 flex-col', empty && 'justify-center')}>
@@ -92,6 +121,8 @@ export function ChatThread({ conversation, agentName, welcome, notices, onStop, 
                                 ) : (
                                     <AgentMessage
                                         reply={replies.get(message.id)}
+                                        continued={continued.has(message.id)}
+                                        lines={lines}
                                         onRegenerate={replies.get(message.id)?.last ? onRegenerate : undefined}
                                         onAnswer={onAnswer}
                                     />

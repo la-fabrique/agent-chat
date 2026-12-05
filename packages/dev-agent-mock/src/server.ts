@@ -1,7 +1,7 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { bringsAnswer, EventStream, offersAskPerson, type Question, type RunInput, runInputOf } from './ag-ui.ts';
-import { isScenarioName, SCENARIOS, type ScenarioName, type Step } from './scenarios.ts';
+import { isScenarioName, SCENARIOS, type ScenarioName, type Step, TOOLS } from './scenarios.ts';
 
 type Outcome = 'replying' | 'finished' | 'stopped' | 'failed' | 'cut';
 
@@ -104,10 +104,19 @@ async function play(
             if (question && offersAskPerson(record)) stream.ask(question);
             continue;
         }
-        stream.text(step.text);
+        if ('text' in step) stream.text(step.text);
+        else act(step, stream);
     }
     record.outcome = 'finished';
     stream.finish();
+}
+
+function act(step: Exclude<Step, { text: string } | { error: string } | { cut: true } | { ask: true }>, stream: EventStream): void {
+    if ('wait' in step) return;
+    const tool = 'act' in step ? step.act : 'call' in step ? step.call : step.result;
+    if (!('inMessage' in step)) stream.endMessage();
+    if (!('result' in step)) stream.call(tool, TOOLS[tool].input);
+    if (!('call' in step)) stream.result(tool, TOOLS[tool].result);
 }
 
 function notFound(request: IncomingMessage, path: string, response: ServerResponse): void {
