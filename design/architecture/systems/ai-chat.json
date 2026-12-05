@@ -245,6 +245,40 @@
           "description": "Saves the reply"
         }
       ]
+    },
+    {
+      "type": "dynamic",
+      "key": "seeAgentActions",
+      "scope": "aiChat",
+      "title": "AI Chat - see an agent's actions",
+      "description": "The chat keeps each action the agent runs and shows it as a line, without sending it back to the agent.",
+      "steps": [
+        {
+          "from": "businessUser",
+          "to": "chatUi",
+          "description": "Writes to the agent"
+        },
+        {
+          "from": "chatUi",
+          "to": "chatApi",
+          "description": "Sends the message and follows its actions as they run"
+        },
+        {
+          "from": "chatApi",
+          "to": "aiAgent",
+          "description": "Runs the agent and streams its tool calls and results"
+        },
+        {
+          "from": "chatApi",
+          "to": "chatDb",
+          "description": "Saves each action with its input and result"
+        },
+        {
+          "from": "businessUser",
+          "to": "chatUi",
+          "description": "Opens an action to see its input and result"
+        }
+      ]
     }
   ]
 }
