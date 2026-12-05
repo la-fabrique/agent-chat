@@ -162,8 +162,13 @@ export class ScenarioWorld extends World {
         return this.reply;
     }
 
-    /** Writes, then returns once the agent has started its reply, keeping the connection open. */
-    async startWriting(person: string, title: string, text: string): Promise<void> {
+    /** The agent refuses the chat's calls: it asks for a token the chat does not have. */
+    async unreachable(title: string): Promise<void> {
+        await agentMock.behave(this.agentId(title), 'reply', randomUUID());
+    }
+
+    /** Writes, then returns once the agent is under way (by default, has started its reply), keeping the connection open. */
+    async startWriting(person: string, title: string, text: string, isUnderway = (event: ReplyEvent) => event.type === 'TEXT_MESSAGE_CONTENT'): Promise<void> {
         const conversationId = randomUUID();
         const connection = new AbortController();
         this.lastMessage = { id: randomUUID(), text };
@@ -171,7 +176,7 @@ export class ScenarioWorld extends World {
         const events = await (await this.chat(person)).write(this.agentId(title), conversationId, this.lastMessage, connection.signal);
         // Read by hand: leaving a for-await loop would close the connection.
         for (let next = await events.next(); !next.done; next = await events.next()) {
-            if (next.value.type === 'TEXT_MESSAGE_CONTENT') break;
+            if (isUnderway(next.value)) break;
         }
         this.writing = { conversationId, events, connection };
     }

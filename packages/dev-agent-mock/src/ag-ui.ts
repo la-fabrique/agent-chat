@@ -26,10 +26,13 @@ export function runInputOf(body: unknown): RunInput | undefined {
     return { threadId, runId, messages, tools: Array.isArray(tools) ? tools : [] };
 }
 
-/** A run that brings the result of a tool call, rather than a new message of the person. */
+/**
+ * A run that brings the result of a tool call, rather than a new message of the person. The result follows the call,
+ * so text the agent wrote after its call may come after it.
+ */
 export function bringsAnswer(input: RunInput): boolean {
-    const last = input.messages.at(-1);
-    return typeof last === 'object' && last !== null && 'role' in last && last.role === 'tool';
+    const roles = input.messages.map(m => (typeof m === 'object' && m !== null && 'role' in m ? m.role : undefined));
+    return roles.lastIndexOf('tool') > roles.lastIndexOf('user');
 }
 
 export function offersAskPerson(input: RunInput): boolean {

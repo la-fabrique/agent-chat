@@ -2,9 +2,10 @@
 
 /**
  * How the agent replies: in full, slowly enough to be stopped or left, with an error, cut off without a word, or by
- * asking the person a question through the chat's tool before it goes on.
+ * asking the person a question through the chat's tool before it goes on, or asking, writing on slowly, then failing once
+ * it has the answer.
  */
-export type Behaviour = 'reply' | 'slow' | 'fail' | 'cut' | 'ask';
+export type Behaviour = 'reply' | 'slow' | 'fail' | 'cut' | 'ask' | 'ask-then-write';
 
 /** The question the agent asks when it behaves as `ask`. */
 export type Question = { question: string; choices: string[] };
@@ -14,6 +15,8 @@ export const FULL_REPLY = 'Yes, all is well.';
 export const SLOW_REPLY = `Let me check${'.'.repeat(20)}`;
 /** What the agent writes once it has the person's answer. */
 export const AFTER_ANSWER = 'Done.';
+/** What the agent writes after its question when it behaves as `ask-then-write`. */
+export const AFTER_QUESTION = `I will book it once you confirm${'.'.repeat(20)}`;
 
 export type ReceivedMessage = { id: string; role: string; content?: string; toolCalls?: { id: string }[]; toolCallId?: string };
 export type AgentRun = {

@@ -31,3 +31,10 @@ Feature: See an agent's question
       Given the "Leave" agent has asked Marie "Book leave from Dec 12 to Dec 16?" with the choices "Confirm" and "Cancel"
       When Marie reopens that conversation
       Then Marie sees the question "Book leave from Dec 12 to Dec 16?" with the choices "Confirm" and "Cancel"
+
+    @e2e
+    Scenario: The question waits while the agent is still writing
+      Given the "Leave" agent asks "Book leave from Dec 12 to Dec 16?" with the choices "Confirm" and "Cancel", then writes on
+      And Marie has written "Book me the week of the 12th" to the "Leave" agent, which is still writing
+      When Marie reopens that conversation
+      Then Marie sees the question "Book leave from Dec 12 to Dec 16?" but cannot answer it until the agent has finished writing

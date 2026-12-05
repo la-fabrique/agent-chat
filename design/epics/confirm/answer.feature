@@ -21,6 +21,28 @@ Feature: Answer an agent's question
       Then the "Leave" agent receives the answer "Cancel"
       And the "Leave" agent goes on with its reply
 
+    @e2e
+    Scenario: The agent fails in the reply to Marie's answer
+      Given the "Leave" agent has asked Marie "Book leave from Dec 12 to Dec 16?" with the choices "Confirm" and "Cancel", then written on
+      When Marie answers "Confirm"
+      Then she sees that the agent failed in the reply to her answer
+
+  Rule: An answer the agent never received leaves the question waiting
+
+    @e2e
+    Scenario: Marie can answer again when the agent did not get her answer
+      Given the "Leave" agent has asked Marie "Book leave from Dec 12 to Dec 16?" with the choices "Confirm" and "Cancel"
+      And the "Leave" agent can no longer be reached
+      When Marie answers "Confirm"
+      Then Marie sees the question "Book leave from Dec 12 to Dec 16?" with the choices "Confirm" and "Cancel"
+
+  Rule: Once Marie has answered, the reply that follows cannot be asked again
+
+    @e2e
+    Scenario: No new reply once Marie has answered
+      Given Marie has answered "Confirm" to the question of the "Leave" agent
+      Then Marie cannot ask for a new reply to her last message
+
   Rule: Marie answers a question only once
 
     @e2e

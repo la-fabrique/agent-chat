@@ -25,6 +25,8 @@ question and her answer stay in the conversation.
 - The chat offers every agent a way to ask Marie a question
 - The agent's question appears in the conversation with the choices it offers
 - Marie's answer goes back to the agent, which goes on with its reply
+- An answer the agent never received leaves the question waiting
+- Once Marie has answered, the reply that follows cannot be asked again
 - A question waits for Marie's answer, also after she leaves
 - Marie answers a question only once
 - A question left unanswered is closed when Marie writes again

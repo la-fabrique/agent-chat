@@ -58,6 +58,11 @@ export class ChatWorld {
         return agentMock.behave(this.agentId(title), behaviour, undefined, question);
     }
 
+    /** The agent refuses the chat's calls: it asks for a token the chat does not have. */
+    unreachable(title: string): Promise<void> {
+        return agentMock.behave(this.agentId(title), 'reply', randomUUID());
+    }
+
     /** The runs the agent received, oldest first. */
     runsOf(title: string): Promise<AgentRun[]> {
         return agentMock.runs(this.agentId(title));
