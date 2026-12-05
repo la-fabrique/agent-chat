@@ -22,6 +22,8 @@ function actionIn(messages: StoredMessage[], label: string): StoredAction {
 const behaviours: [string, Behaviour][] = [
     ['the {quoted} agent reads the leave balance before it replies', 'act'],
     ['the {quoted} agent reads the leave balance slowly', 'act-slowly'],
+    ['the {quoted} agent reads the leave balance without telling what it got back, before it replies', 'act-no-result'],
+    ['the {quoted} agent reads the leave balance in the middle of a message it goes on with after', 'act-in-message'],
     ['the {quoted} agent fails while it reads the leave balance', 'act-fail'],
     ['the {quoted} agent reads the leave balance, the team calendar and the leave policy before it replies', 'act-three'],
     ['the {quoted} agent reads the leave balance, writes, then reads the team calendar', 'act-write-act'],
@@ -45,6 +47,13 @@ Given('the {quoted} agent has read the leave balance in its reply to Marie', asy
     assert.equal((await this.write('Marie', title, 'How many days of leave do I have left?')).text, AFTER_ACTIONS);
 });
 
+// The agent numbers its calls afresh on every run: both actions come under the same call id.
+Given('the {quoted} agent has read the leave balance in each of its two replies to Marie', async function (this: ScenarioWorld, title: string) {
+    await this.behave(title, 'act');
+    assert.equal((await this.write('Marie', title, 'How many days of leave do I have left?')).text, AFTER_ACTIONS);
+    assert.equal((await this.writeIn('Marie', this.conversation, 'And next year?')).text, AFTER_ACTIONS);
+});
+
 // Once the call is relayed, the chat has kept its action: it saves each event before it reads the next one.
 async function writeUntilAction(this: ScenarioWorld, text: string, title: string): Promise<void> {
     await this.startWriting('Marie', title, text, event => event.type === 'TOOL_CALL_END');
@@ -59,18 +68,31 @@ async function open(this: ScenarioWorld, label: string): Promise<void> {
 Given('Marie has opened the action {quoted}', open);
 When('Marie opens the action {quoted}', open);
 
+/** The actions of the tool, one per reply, in the order of the replies. */
+const actionsOf = (messages: StoredMessage[], label: string) => messages.filter(m => m.action?.tool === toolOf(label));
+
+When('Marie opens the action {quoted} of the first reply', async function (this: ScenarioWorld, label: string) {
+    this.reopened = await stored(this);
+    const [first, second] = actionsOf(this.reopened, label);
+    assert.ok(first && second, `two actions "${label}" expected: ${JSON.stringify(this.reopened)}`);
+    assert.equal(first.action?.toolCallId, second.action?.toolCallId, 'the agent was to use the same call id in both replies');
+    assert.notEqual(first.id, second.id);
+});
+
 Then('Marie sees the action {quoted} done, before the reply of the {quoted} agent', async function (this: ScenarioWorld, label: string, _title: string) {
     const messages = await stored(this);
-    assert.equal(actionIn(messages, label).failed, undefined);
-    assert.ok(actionIn(messages, label).result !== undefined, `the action "${label}" has no result`);
+    assert.ok(isDone(actionIn(messages, label)), `the action "${label}" is not done: ${JSON.stringify(messages)}`);
     const action = messages.findIndex(m => m.action?.tool === toolOf(label));
     const reply = messages.findIndex(m => m.text === AFTER_ACTIONS);
     assert.ok(action !== -1 && action < reply, `the action does not come before the reply: ${JSON.stringify(messages)}`);
 });
 
+/** With its result, or without one in a reply that finished: an agent need not stream it. */
+const isDone = (action: StoredAction) => (action.result !== undefined || action.finished === true) && !action.failed;
+
 Then('Marie sees the action {quoted} done', async function (this: ScenarioWorld, label: string) {
     const action = actionIn(await stored(this), label);
-    assert.ok(action.result !== undefined && !action.failed, `the action "${label}" is not done: ${JSON.stringify(action)}`);
+    assert.ok(isDone(action), `the action "${label}" is not done: ${JSON.stringify(action)}`);
 });
 
 Then('Marie sees no action in the conversation', async function (this: ScenarioWorld) {
@@ -82,7 +104,7 @@ Then('Marie sees no action in the conversation', async function (this: ScenarioW
 
 Then('Marie sees the action {quoted} running', async function (this: ScenarioWorld, label: string) {
     const action = actionIn(await stored(this), label);
-    assert.ok(action.result === undefined && !action.failed, `the action "${label}" is not running: ${JSON.stringify(action)}`);
+    assert.ok(action.result === undefined && !action.failed && !action.finished, `the action "${label}" is not running: ${JSON.stringify(action)}`);
 });
 
 Then('Marie sees the action {quoted} that did not work', async function (this: ScenarioWorld, label: string) {
@@ -96,6 +118,7 @@ Then('Marie sees the action {quoted} interrupted', async function (this: Scenari
     const action = actionIn(await stored(this), label);
     assert.equal(action.result, undefined);
     assert.equal(action.failed, undefined);
+    assert.equal(action.finished, undefined);
 });
 
 Then(
@@ -138,6 +161,12 @@ Then('she still sees what the agent sent for {quoted} once the line reads {quote
         await new Promise(resolve => setTimeout(resolve, 250));
     }
     assert.fail('the next action never joined the line');
+});
+
+Then('the action {quoted} of the second reply is folded', async function (this: ScenarioWorld, label: string) {
+    const second = actionsOf(await stored(this), label)[1]?.action;
+    assert.ok(second, `no second action "${label}"`);
+    assert.deepEqual(Object.keys(second).sort(), ['input', 'result', 'tool', 'toolCallId']);
 });
 
 // The chat keeps no open action: a reopened conversation shows each one as it was first shown.

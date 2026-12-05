@@ -24,6 +24,15 @@ Then('the {quoted} agent writes a new reply to the same message', async function
     assert.equal(kept[0]?.id, this.lastMessage?.id);
 });
 
+Then('Marie can ask for a new reply to her last message', async function (this: ScenarioWorld) {
+    assert.ok(this.lastMessage);
+    const reply = await this.resend('Marie', this.lastMessage, this.conversation);
+    assert.ok(
+        reply.events.some(e => e.type === 'RUN_STARTED'),
+        `the new reply was refused: ${reply.error}`
+    );
+});
+
 Then('the conversation keeps only the new reply to that message', async function (this: ScenarioWorld) {
     const messages = await (await this.chat('Marie')).messages(this.conversation);
     assert.deepEqual(

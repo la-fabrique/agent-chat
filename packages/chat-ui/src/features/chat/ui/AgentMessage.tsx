@@ -1,7 +1,8 @@
 // The agent's reply in the thread: its text, formatted, then what the agent said if the reply failed. A reply being
-// written shows an indicator. Below a finished reply: copy it, and ask again for the last one. Below a question of the
-// agent: its choices, or Marie's answer. The actions it runs take a block of their own, which shows only them. A block
-// that follows another of the agent's goes on from it, without the agent's avatar.
+// written shows an indicator. Below a finished reply: copy its text, and ask again for the last one, even when it
+// failed before any text or ended on an action. Below a question of the agent: its choices, or Marie's answer. The
+// actions it runs take a block of their own, which shows only them. A block that follows another of the agent's goes
+// on from it, without the agent's avatar.
 import { MessagePrimitive, type TextMessagePartComponent } from '@assistant-ui/react';
 import { cn } from 'cn';
 import { ErrorAlert } from 'core-ui/Feedback';
@@ -44,9 +45,11 @@ function ResponseActions({ text, onRegenerate }: { text: string; onRegenerate?: 
     };
     return (
         <div className="flex gap-1" data-testid="response-actions">
-            <Button variant="ghost" size="icon-sm" aria-label={t('response.copy')} title={t('response.copyShort')} onClick={() => void copy()}>
-                {copied ? <CheckIcon /> : <CopyIcon />}
-            </Button>
+            {text && (
+                <Button variant="ghost" size="icon-sm" aria-label={t('response.copy')} title={t('response.copyShort')} onClick={() => void copy()}>
+                    {copied ? <CheckIcon /> : <CopyIcon />}
+                </Button>
+            )}
             {onRegenerate && (
                 <Button variant="ghost" size="icon-sm" aria-label={t('response.regenerate')} title={t('response.regenerateShort')} onClick={onRegenerate}>
                     <RefreshCwIcon />
@@ -85,6 +88,7 @@ export function AgentMessage({
                     <>
                         <ActionLines actions={reply.actions} {...lines} />
                         {reply.failure && <ErrorAlert data-testid="reply-failure">{reply.failure}</ErrorAlert>}
+                        {onRegenerate && <ResponseActions text="" onRegenerate={onRegenerate} />}
                     </>
                 ) : (
                     <Reply reply={reply} onRegenerate={onRegenerate} onAnswer={onAnswer} />
@@ -109,7 +113,7 @@ function Reply({
             {reply?.running && <Writing />}
             {reply?.failure && <ErrorAlert data-testid="reply-failure">{reply.failure}</ErrorAlert>}
             {reply?.question && <QuestionChoices question={reply.question} onAnswer={onAnswer && (choice => onAnswer(reply.id, choice))} />}
-            {reply && !reply.running && !reply.question && reply.text && (
+            {reply && !reply.running && !reply.question && (reply.text || onRegenerate) && (
                 // Shown on hover, except below the last reply, as in assistant chats.
                 <div className={onRegenerate ? undefined : 'opacity-0 group-focus-within/message:opacity-100 group-hover/message:opacity-100'}>
                     <ResponseActions text={reply.text} onRegenerate={onRegenerate} />

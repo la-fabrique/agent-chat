@@ -1,7 +1,8 @@
 /**
  * One step of a reply: a piece of text, an agent error, the connection closed without a word, a call to the
  * application's tool that asks the person the question the test configured, or one of the agent's own tools: called
- * with its result at once (`act`), called only (`call`) and given its result later (`result`). `wait` lets a step's
+ * with its result at once (`act`), called only (`call`) and given its result later (`result`). `inMessage`: called
+ * in the middle of the message being written, which goes on after the result, as AG-UI allows. `wait` lets a step's
  * delay go by, so that an action stays under way.
  */
 export type Step =
@@ -9,7 +10,7 @@ export type Step =
     | { error: string }
     | { cut: true }
     | { ask: true }
-    | { act: ToolName }
+    | { act: ToolName; inMessage?: true }
     | { call: ToolName }
     | { result: ToolName }
     | { wait: true };
@@ -59,6 +60,9 @@ export const SCENARIOS = {
     },
     act: { delayMs: 50, steps: [{ act: 'read_leave_balance' }, ANSWER] },
     'act-slowly': { delayMs: 250, steps: [...SLOW_ACTION('read_leave_balance'), ANSWER] },
+    // AG-UI does not require a tool's result in the stream: the action ends with the reply.
+    'act-no-result': { delayMs: 50, steps: [{ call: 'read_leave_balance' }, ANSWER] },
+    'act-in-message': { delayMs: 50, steps: [{ text: 'Let me check. ' }, { act: 'read_leave_balance', inMessage: true }, ANSWER] },
     'act-fail': { delayMs: 50, steps: [{ call: 'read_leave_balance' }, { error: 'The leave service is down' }] },
     'act-three': {
         delayMs: 50,

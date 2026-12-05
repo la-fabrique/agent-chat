@@ -14,6 +14,8 @@ export type Behaviour =
     | 'ask-then-write'
     | 'act'
     | 'act-slowly'
+    | 'act-no-result'
+    | 'act-in-message'
     | 'act-fail'
     | 'act-three'
     | 'act-write-act'

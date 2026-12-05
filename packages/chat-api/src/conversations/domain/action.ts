@@ -31,5 +31,12 @@ export function followAction(actions: RunActions, step: ActionStep, newId: () =>
 
 /** The reply failed: the actions still without a result did not work. */
 export function failUnfinished(actions: RunActions): ActionMessage[] {
-    return [...actions.values()].filter(m => m.action.result === undefined).map(m => ({ ...m, action: { ...m.action, failed: true } }));
+    return withoutResult(actions).map(m => ({ ...m, action: { ...m.action, failed: true } }));
 }
+
+/** The reply finished: an action without a result is done all the same, since an agent need not stream one. */
+export function finishUnfinished(actions: RunActions): ActionMessage[] {
+    return withoutResult(actions).map(m => ({ ...m, action: { ...m.action, finished: true } }));
+}
+
+const withoutResult = (actions: RunActions): ActionMessage[] => [...actions.values()].filter(m => m.action.result === undefined);

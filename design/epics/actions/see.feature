@@ -14,6 +14,12 @@ Feature: See the agent's actions
       When Marie writes "How many days of leave do I have left?" to the "Leave" agent
       Then Marie sees the action "Read leave balance" done, before the reply of the "Leave" agent
 
+    @e2e
+    Scenario: What the agent writes after an action comes after it, even in a message it began before
+      Given the "Leave" agent reads the leave balance in the middle of a message it goes on with after
+      When Marie writes "How many days of leave do I have left?" to the "Leave" agent
+      Then Marie sees the action "Read leave balance" done, before the reply of the "Leave" agent
+
     Scenario: An agent that runs no action replies as usual
       When Marie writes "How many days of leave do I have left?" to the "Leave" agent
       Then the "Leave" agent replies in a new conversation
@@ -26,6 +32,12 @@ Feature: See the agent's actions
       Given the "Leave" agent reads the leave balance slowly
       When Marie writes "How many days of leave do I have left?" to the "Leave" agent, which runs an action
       Then Marie sees the action "Read leave balance" running
+
+    @e2e
+    Scenario: An action whose result the agent does not tell is done once the reply ends
+      Given the "Leave" agent reads the leave balance without telling what it got back, before it replies
+      When Marie writes "How many days of leave do I have left?" to the "Leave" agent
+      Then Marie sees the action "Read leave balance" done, before the reply of the "Leave" agent
 
     @e2e
     Scenario: An action the agent could not finish did not work

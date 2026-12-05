@@ -11,9 +11,9 @@ export type Question = { toolCallId: string; choices: string[]; answer?: string 
 
 /**
  * An action the agent ran itself: the tool, what the agent sent it, what it got back. `failed`: the reply failed before
- * the result came.
+ * the result came. `finished`: the reply finished without a result, which an agent need not stream.
  */
-export type Action = { toolCallId: string; tool: string; input: string; result?: string; failed?: true };
+export type Action = { toolCallId: string; tool: string; input: string; result?: string; failed?: true; finished?: true };
 
 export type ChatMessage = { id: string; role: 'user' | 'assistant'; text: string; question?: Question; action?: Action };
 
@@ -75,11 +75,29 @@ export function answerTurn(stored: ChatMessage[], answer: { toolCallId: string; 
     return { kind: 'answer', questionId: answer.toolCallId, choice: answer.choice, history };
 }
 
-/** Replies of one run, by message: an agent may write several text messages in a run. */
-export type Replies = Map<string, string>;
+/**
+ * Replies of one run: an agent may write several text messages in a run, and go on with one after an action or a
+ * question, which the protocol allows. `texts` by the chat's message; `open`: the chat's message each of the agent's
+ * messages goes on in; `after`: the agent's last call.
+ */
+export type Replies = { texts: Map<string, string>; open: Map<string, string>; after?: string };
 
+export const newReplies = (): Replies => ({ texts: new Map(), open: new Map() });
+
+/**
+ * What the agent writes after a call goes in a message of its own, after the call, even when it goes on with a message
+ * it began before. Its id derives from the agent's message and call, so that the web app following the run, which
+ * derives it the same way, finds it again.
+ */
 export function addToReply(replies: Replies, messageId: string, delta: string): void {
-    replies.set(messageId, (replies.get(messageId) ?? '') + delta);
+    const id = replies.open.get(messageId) ?? (replies.after ? `${messageId}~${replies.after}` : messageId);
+    replies.open.set(messageId, id);
+    replies.texts.set(id, (replies.texts.get(id) ?? '') + delta);
 }
 
-export const repliesOf = (replies: Replies): ChatMessage[] => [...replies].map(([id, text]) => ({ id, role: 'assistant', text }));
+export function breakReplies(replies: Replies, toolCallId: string): void {
+    replies.open.clear();
+    replies.after = toolCallId;
+}
+
+export const repliesOf = (replies: Replies): ChatMessage[] => [...replies.texts].map(([id, text]) => ({ id, role: 'assistant', text }));

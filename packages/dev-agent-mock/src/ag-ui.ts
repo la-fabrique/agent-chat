@@ -46,6 +46,7 @@ export class EventStream {
     #messageId: string | undefined;
     readonly #pending: string[] = [];
     readonly #calls = new Map<string, string>();
+    #callCount = 0;
 
     constructor(response: ServerResponse, input: RunInput) {
         this.#response = response;
@@ -64,7 +65,7 @@ export class EventStream {
 
     /** Calls the application's tool; the run then finishes, waiting for the person's answer in a later run. */
     ask(question: Question): void {
-        this.#endMessage();
+        this.endMessage();
         const toolCallId = `call_${randomUUID()}`;
         this.#send({ type: 'TOOL_CALL_START', toolCallId, toolCallName: ASK_PERSON });
         this.#send({ type: 'TOOL_CALL_ARGS', toolCallId, delta: JSON.stringify(question) });
@@ -72,10 +73,12 @@ export class EventStream {
         this.#pending.push(toolCallId);
     }
 
-    /** Calls one of the agent's own tools; its result comes with `result`. */
+    /**
+     * Calls one of the agent's own tools; its result comes with `result`. Calls are numbered afresh on every run, as
+     * some agents do: the same call id comes back in each reply.
+     */
     call(tool: string, input: string): void {
-        this.#endMessage();
-        const toolCallId = `call_${randomUUID()}`;
+        const toolCallId = `call_${++this.#callCount}`;
         this.#calls.set(tool, toolCallId);
         this.#send({ type: 'TOOL_CALL_START', toolCallId, toolCallName: tool });
         this.#send({ type: 'TOOL_CALL_ARGS', toolCallId, delta: input });
@@ -89,14 +92,14 @@ export class EventStream {
     }
 
     finish(): void {
-        this.#endMessage();
+        this.endMessage();
         const outcome = this.#pending.length > 0 ? { outcome: { type: 'success', pendingToolCallIds: this.#pending } } : {};
         this.#send({ type: 'RUN_FINISHED', threadId: this.#input.threadId, runId: this.#input.runId, ...outcome });
         this.#response.end();
     }
 
     fail(message: string): void {
-        this.#endMessage();
+        this.endMessage();
         this.#send({ type: 'RUN_ERROR', message, code: 'run_failed', runId: this.#input.runId });
         this.#response.end();
     }
@@ -106,7 +109,7 @@ export class EventStream {
         this.#response.destroy();
     }
 
-    #endMessage(): void {
+    endMessage(): void {
         if (this.#messageId !== undefined) this.#send({ type: 'TEXT_MESSAGE_END', messageId: this.#messageId });
         this.#messageId = undefined;
     }

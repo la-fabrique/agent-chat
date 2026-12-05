@@ -25,6 +25,12 @@ Then('the {string} agent writes a new reply to the same message', async ({ chat 
     expect(again?.id).not.toBe(first?.id);
 });
 
+Then('Marie can ask for a new reply to her last message', async ({ chat }) => {
+    const page = await chat.page('Marie');
+    await waitForResponseEnd(page);
+    await expect(page.getByRole('button', { name: 'Regenerate the reply' })).toBeEnabled();
+});
+
 Given('Marie has written to the {string} agent and its reply is being written', async ({ chat }, title: string) => {
     await chat.behave(title, 'slow');
     const page = await writeTo(chat, title, QUESTION);

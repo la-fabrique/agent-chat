@@ -1,7 +1,7 @@
 // Chat browser steps: the actions the agent runs while it replies, their lines in the conversation, opened or folded.
 import { expect, type Locator, type Page } from '@playwright/test';
 import { AFTER_ACTIONS, type Behaviour } from '../../../dev-test-agent/steps/clients/agent-mock.ts';
-import { lastAgentMessage, waitForResponseEnd } from '../chat-page.ts';
+import { lastAgentMessage, sendText, waitForResponseEnd } from '../chat-page.ts';
 import { type ChatWorld, Given, Then, When } from './fixtures.ts';
 import { writeTo } from './write.steps.ts';
 
@@ -12,6 +12,8 @@ const toggle = (line: Locator) => line.getByRole('button').first();
 const behaviours: [string, Behaviour][] = [
     ['the {string} agent reads the leave balance before it replies', 'act'],
     ['the {string} agent reads the leave balance slowly', 'act-slowly'],
+    ['the {string} agent reads the leave balance without telling what it got back, before it replies', 'act-no-result'],
+    ['the {string} agent reads the leave balance in the middle of a message it goes on with after', 'act-in-message'],
     ['the {string} agent fails while it reads the leave balance', 'act-fail'],
     ['the {string} agent reads the leave balance, the team calendar and the leave policy before it replies', 'act-three'],
     ['the {string} agent reads the leave balance, then the team calendar, slowly', 'act-twice-slowly']
@@ -36,6 +38,16 @@ Given('the {string} agent has read the leave balance in its reply to Marie', asy
     await expect(page.getByTestId('reply').filter({ hasText: AFTER_ACTIONS })).toBeVisible();
 });
 
+// The agent numbers its calls afresh on every run: both actions come under the same call id.
+Given('the {string} agent has read the leave balance in each of its two replies to Marie', async ({ chat }, title: string) => {
+    await chat.behave(title, 'act');
+    const page = await writeTo(chat, title, 'How many days of leave do I have left?');
+    await sendText(page, 'And next year?');
+    await waitForResponseEnd(page);
+    await expect(page.getByTestId('reply').filter({ hasText: AFTER_ACTIONS })).toHaveCount(2);
+    await expect(page.getByTestId('action')).toHaveCount(2);
+});
+
 async function writeUntilAction(chat: ChatWorld, text: string, title: string): Promise<void> {
     const page = await writeTo(chat, title, text);
     await expect(page.getByTestId('action').first()).toBeVisible();
@@ -52,6 +64,18 @@ async function open(chat: ChatWorld, label: string): Promise<void> {
     await toggle(line).click();
     await expect(toggle(line)).toHaveAttribute('aria-expanded', 'true');
 }
+When('Marie opens the action {string} of the first reply', async ({ chat }, label: string) => {
+    const line = actionLine(await chat.page('Marie'), label).first();
+    await toggle(line).click();
+    await expect(toggle(line)).toHaveAttribute('aria-expanded', 'true');
+});
+
+Then('the action {string} of the second reply is folded', async ({ chat }, label: string) => {
+    const line = actionLine(await chat.page('Marie'), label).nth(1);
+    await expect(toggle(line)).toHaveAttribute('aria-expanded', 'false');
+    await expect(line.locator('pre')).toHaveCount(0);
+});
+
 Given('Marie has opened the action {string}', async ({ chat }, label: string) => {
     await open(chat, label);
 });

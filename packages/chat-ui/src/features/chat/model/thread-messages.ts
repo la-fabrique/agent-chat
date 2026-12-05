@@ -9,8 +9,10 @@ import { type Conversation, isWaiting, replyStart } from './conversation.ts';
 export type ThreadQuestion = { choices: string[]; answer?: string; waiting: boolean };
 
 /**
- * Without a result, an action runs while its reply is written, did not work once the reply failed, and was
- * interrupted otherwise. `key`: the agent's call, the same while the reply is followed and once the chat kept it.
+ * Without a result, an action runs while its reply is written, is done once the reply finished, did not work once it
+ * failed, and was interrupted otherwise. `key`: the agent's call and how many times the conversation met it before,
+ * since an agent may number its calls afresh on every run; the same while the reply is followed and once the chat
+ * kept it.
  */
 export type ActionState = 'running' | 'done' | 'failed' | 'interrupted';
 export type ThreadAction = { key: string; tool: string; input: string; result?: string; state: ActionState };
@@ -62,15 +64,18 @@ export function threadItemsOf(conversation: Conversation, streaming: boolean): T
 function withActionsInRows(conversation: Conversation, streaming: boolean): Shown[] {
     const from = replyStart(conversation);
     const shown: Shown[] = [];
+    const met = new Map<string, number>();
     conversation.messages.forEach((message, index) => {
         if (!message.action) {
             shown.push(message);
             return;
         }
-        const { toolCallId, tool, input, result, failed } = message.action;
+        const { toolCallId, tool, input, result, failed, finished } = message.action;
+        const times = met.get(toolCallId) ?? 0;
+        met.set(toolCallId, times + 1);
         const unfinished: ActionState = index < from ? 'interrupted' : conversation.failure ? 'failed' : streaming ? 'running' : 'interrupted';
-        const state: ActionState = result !== undefined ? 'done' : failed ? 'failed' : unfinished;
-        const action: ThreadAction = { key: toolCallId, tool, input, state, ...(result !== undefined ? { result } : {}) };
+        const state: ActionState = result !== undefined || finished ? 'done' : failed ? 'failed' : unfinished;
+        const action: ThreadAction = { key: `${toolCallId}#${times}`, tool, input, state, ...(result !== undefined ? { result } : {}) };
         const previous = shown.at(-1);
         if (previous && 'actions' in previous) previous.actions.push(action);
         else shown.push({ id: message.id, role: 'assistant', text: '', actions: [action] });

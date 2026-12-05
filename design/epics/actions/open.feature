@@ -18,6 +18,12 @@ Feature: Open an action
       When Marie opens the action "Read leave balance"
       Then she sees that the agent sent '{"employee":"marie"}' and got back '{"days_left":12}'
 
+    @e2e
+    Scenario: Marie opens the action of one reply only
+      Given the "Leave" agent has read the leave balance in each of its two replies to Marie
+      When Marie opens the action "Read leave balance" of the first reply
+      Then the action "Read leave balance" of the second reply is folded
+
   Rule: An action Marie opened stays open while the reply goes on
 
     @e2e

@@ -21,4 +21,14 @@ export function toolCallEvent(event: RunEvent): ToolCallEvent | undefined {
     return undefined;
 }
 
+/** The call a TOOL_CALL_START opens, an action as well as a question to the person. */
+export const startedCall = (event: RunEvent): string | undefined =>
+    event.type === 'TOOL_CALL_START' && typeof event.toolCallId === 'string' ? event.toolCallId : undefined;
+
 export const isRunError = (event: RunEvent): boolean => event.type === 'RUN_ERROR';
+
+/**
+ * The error the AG-UI client (@ag-ui/client) ends the stream with once its request is aborted: the protocol gives
+ * `code` no vocabulary, so any other error, even one that comes after a stop, is the agent's own.
+ */
+export const isAbortError = (event: RunEvent): boolean => isRunError(event) && event.code === 'abort';

@@ -26,10 +26,10 @@ export type AgentChoice = { agent: string; name: string; description: string };
 export type StoredQuestion = { choices: string[]; answer?: string };
 
 /**
- * An action the agent ran itself: the tool, what it sent it, what it got back once it came, and whether the reply
- * failed before the result.
+ * An action the agent ran itself: the tool, what it sent it, what it got back once it came, whether the reply failed
+ * before the result, and whether it finished without one, which an agent need not send.
  */
-export type StoredAction = { toolCallId: string; tool: string; input: string; result?: string; failed?: true };
+export type StoredAction = { toolCallId: string; tool: string; input: string; result?: string; failed?: true; finished?: true };
 
 /** A message of a conversation as the chat keeps it: text, for a question of the agent its choices, or an action. */
 export type StoredMessage = { id: string; role: 'user' | 'assistant'; text: string; question?: StoredQuestion; action?: StoredAction };

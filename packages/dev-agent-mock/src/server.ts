@@ -114,6 +114,7 @@ async function play(
 function act(step: Exclude<Step, { text: string } | { error: string } | { cut: true } | { ask: true }>, stream: EventStream): void {
     if ('wait' in step) return;
     const tool = 'act' in step ? step.act : 'call' in step ? step.call : step.result;
+    if (!('inMessage' in step)) stream.endMessage();
     if (!('result' in step)) stream.call(tool, TOOLS[tool].input);
     if (!('call' in step)) stream.result(tool, TOOLS[tool].result);
 }

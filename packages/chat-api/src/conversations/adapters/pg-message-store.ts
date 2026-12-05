@@ -16,9 +16,10 @@ type Row = {
     tool_input: string | null;
     tool_result: string | null;
     failed: boolean;
+    finished: boolean;
 };
 
-const COLUMNS = 'id, role, text, choices, answer, tool_call_id, tool, tool_input, tool_result, failed';
+const COLUMNS = 'id, role, text, choices, answer, tool_call_id, tool, tool_input, tool_result, failed, finished';
 
 function fromRow(row: Row): ChatMessage {
     const { id, role, text, choices, answer, tool_call_id } = row;
@@ -29,10 +30,11 @@ function fromRow(row: Row): ChatMessage {
     return { id, role, text, question: answer === null ? { toolCallId, choices } : { toolCallId, choices, answer } };
 }
 
-function actionOf({ tool_call_id, tool_input, tool_result, failed }: Row, tool: string): Action {
+function actionOf({ tool_call_id, tool_input, tool_result, failed, finished }: Row, tool: string): Action {
     const action: Action = { toolCallId: tool_call_id ?? '', tool, input: tool_input ?? '' };
     if (tool_result !== null) action.result = tool_result;
     if (failed) action.failed = true;
+    if (finished) action.finished = true;
     return action;
 }
 
@@ -73,12 +75,12 @@ export function createPgMessageStore(pool: Pick<pg.Pool, 'query'>): MessageStore
         },
         async saveAction(conversationId, { id, action }) {
             await pool.query(
-                `INSERT INTO chat.messages (conversation_id, id, role, text, tool_call_id, tool, tool_input, tool_result, failed)
-                 VALUES ($1, $2, 'assistant', '', $3, $4, $5, $6, $7)
+                `INSERT INTO chat.messages (conversation_id, id, role, text, tool_call_id, tool, tool_input, tool_result, failed, finished)
+                 VALUES ($1, $2, 'assistant', '', $3, $4, $5, $6, $7, $8)
                  ON CONFLICT (conversation_id, id) DO UPDATE
-                 SET tool_input = EXCLUDED.tool_input, tool_result = EXCLUDED.tool_result, failed = EXCLUDED.failed
+                 SET tool_input = EXCLUDED.tool_input, tool_result = EXCLUDED.tool_result, failed = EXCLUDED.failed, finished = EXCLUDED.finished
                  WHERE chat.messages.tool IS NOT NULL`,
-                [conversationId, id, action.toolCallId, action.tool, action.input, action.result ?? null, action.failed ?? false]
+                [conversationId, id, action.toolCallId, action.tool, action.input, action.result ?? null, action.failed ?? false, action.finished ?? false]
             );
         },
         async saveAnswer(conversationId, questionId, choice) {

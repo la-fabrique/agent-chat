@@ -42,6 +42,8 @@ export const fromThread = (event: RunEvent, threadId: string): RunEvent => ('thr
 
 export const isRunStarted = (event: RunEvent): boolean => event.type === 'RUN_STARTED';
 
+export const isRunFinished = (event: RunEvent): boolean => event.type === 'RUN_FINISHED';
+
 /** Information of the chat itself, carried as an AG-UI custom event so that the stream stays pure AG-UI. */
 export const customEvent = (name: string, value: unknown): RunEvent => ({ type: 'CUSTOM', name, value });
 

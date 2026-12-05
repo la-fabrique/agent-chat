@@ -13,7 +13,7 @@ const catalog = { list: async () => [leave], find: async () => leave };
 const marie = { person: { username: 'marie' } };
 
 /** How the agent ends the action it runs after its first words. */
-type Ending = 'result' | 'fail' | 'hold' | 'agent error';
+type Ending = 'result' | 'no result' | 'fail' | 'hold' | 'agent error' | 'agent error once stopped' | 'around one message';
 
 /** Agent that writes, reads the leave balance, then writes again; held, it waits for the stop. */
 function actingAgent() {
@@ -24,6 +24,19 @@ function actingAgent() {
             received.push(input);
             const end = ending;
             return (async function* (): AsyncGenerator<RunEvent> {
+                if (end === 'around one message') {
+                    // The protocol lets an agent run an action in the middle of a message it writes.
+                    yield { type: 'RUN_STARTED', threadId: input.threadId, runId: input.runId };
+                    yield { type: 'TEXT_MESSAGE_START', messageId: 'm1', role: 'assistant' };
+                    yield { type: 'TEXT_MESSAGE_CONTENT', messageId: 'm1', delta: 'Let me check. ' };
+                    yield { type: 'TOOL_CALL_START', toolCallId: 'call_1', toolCallName: 'read_leave_balance' };
+                    yield { type: 'TOOL_CALL_END', toolCallId: 'call_1' };
+                    yield { type: 'TOOL_CALL_RESULT', messageId: 'r1', toolCallId: 'call_1', content: '{"days_left":12}' };
+                    yield { type: 'TEXT_MESSAGE_CONTENT', messageId: 'm1', delta: 'Twelve days' };
+                    yield { type: 'TEXT_MESSAGE_END', messageId: 'm1' };
+                    yield { type: 'RUN_FINISHED', threadId: input.threadId, runId: input.runId };
+                    return;
+                }
                 const text = (messageId: string, delta: string): RunEvent[] => [
                     { type: 'TEXT_MESSAGE_START', messageId, role: 'assistant' },
                     { type: 'TEXT_MESSAGE_CONTENT', messageId, delta },
@@ -35,10 +48,10 @@ function actingAgent() {
                 yield { type: 'TOOL_CALL_ARGS', toolCallId: 'call_1', delta: '{"employee"' };
                 yield { type: 'TOOL_CALL_ARGS', toolCallId: 'call_1', delta: ':"marie"}' };
                 yield { type: 'TOOL_CALL_END', toolCallId: 'call_1' };
-                if (end === 'hold') {
+                if (end === 'hold' || end === 'agent error once stopped') {
                     await new Promise<void>(resolve => signal.addEventListener('abort', () => resolve()));
-                    // As the AG-UI client does, the stop ends the stream on an error event.
-                    yield { type: 'RUN_ERROR', message: 'aborted', code: 'abort' };
+                    // As the AG-UI client does, the stop ends the stream on an error event, unless the agent's comes first.
+                    yield end === 'hold' ? { type: 'RUN_ERROR', message: 'aborted', code: 'abort' } : { type: 'RUN_ERROR', message: 'The tool broke' };
                     return;
                 }
                 if (end === 'fail') throw new ChatError('agent_error');
@@ -46,7 +59,7 @@ function actingAgent() {
                     yield { type: 'RUN_ERROR', message: 'The tool broke' };
                     return;
                 }
-                yield { type: 'TOOL_CALL_RESULT', messageId: 'r1', toolCallId: 'call_1', content: '{"days_left":12}' };
+                if (end === 'result') yield { type: 'TOOL_CALL_RESULT', messageId: 'r1', toolCallId: 'call_1', content: '{"days_left":12}' };
                 yield* text('m2', 'Twelve days');
                 yield { type: 'RUN_FINISHED', threadId: input.threadId, runId: input.runId };
             })();
@@ -78,6 +91,10 @@ describe('actions of the agent', () => {
         for await (const _ of events);
     };
     const history = (id: string) => chat.conversations.history(marie, id);
+    // Read by hand: breaking out of a for-await would close the stream before the rest is read.
+    const readUntil = async (events: AsyncGenerator<RunEvent>, type: string) => {
+        for (let next = await events.next(); !next.done && next.value.type !== type; next = await events.next());
+    };
 
     it('keeps the action where it happened, with what the agent sent and got back', async () => {
         const id = randomUUID();
@@ -86,6 +103,15 @@ describe('actions of the agent', () => {
         assert.deepEqual(shown, ['user: How many days?', 'assistant: Let me check. ', 'action: read_leave_balance', 'assistant: Twelve days']);
         const action = (await history(id)).find(m => m.action)?.action;
         assert.deepEqual(action, { toolCallId: 'call_1', tool: 'read_leave_balance', input: '{"employee":"marie"}', result: '{"days_left":12}' });
+    });
+    it('keeps what the agent wrote after an action after it, even within one message', async () => {
+        agent.endWith('around one message');
+        const id = randomUUID();
+        await drain(await start(id, 'How many days?'));
+        const shown = (await history(id)).map(m => (m.action ? `action: ${m.action.tool}` : `${m.role}: ${m.text}`));
+        assert.deepEqual(shown, ['user: How many days?', 'assistant: Let me check. ', 'action: read_leave_balance', 'assistant: Twelve days']);
+        // Derived the same way by the web app, which finds it again when it follows the reply anew.
+        assert.equal((await history(id)).at(-1)?.id, 'm1~call_1');
     });
     it('never sends the action back to the agent', async () => {
         const id = randomUUID();
@@ -105,11 +131,30 @@ describe('actions of the agent', () => {
             assert.deepEqual(action, { toolCallId: 'call_1', tool: 'read_leave_balance', input: '{"employee":"marie"}', failed: true }, ending);
         }
     });
+    it('keeps the action without result as finished when the reply finishes', async () => {
+        agent.endWith('no result');
+        const id = randomUUID();
+        await drain(await start(id, 'How many days?'));
+        const action = (await history(id)).find(m => m.action)?.action;
+        assert.deepEqual(action, { toolCallId: 'call_1', tool: 'read_leave_balance', input: '{"employee":"marie"}', finished: true });
+    });
+    it("relays and keeps the agent's own failure even when it comes once the reply is stopped", async () => {
+        agent.endWith('agent error once stopped');
+        const id = randomUUID();
+        const events = await start(id, 'How many days?');
+        await readUntil(events, 'TOOL_CALL_END');
+        await chat.runs.stop(marie, id);
+        const rest = [];
+        for await (const event of events) rest.push(event.type);
+        assert.ok(rest.includes('RUN_ERROR'), "the agent's failure is not relayed");
+        const action = (await history(id)).find(m => m.action)?.action;
+        assert.deepEqual(action, { toolCallId: 'call_1', tool: 'read_leave_balance', input: '{"employee":"marie"}', failed: true });
+    });
     it('keeps the action stopped with the reply, neither done nor failed, and relays no failure', async () => {
         agent.endWith('hold');
         const id = randomUUID();
         const events = await start(id, 'How many days?');
-        for await (const event of events) if (event.type === 'TOOL_CALL_END') break;
+        await readUntil(events, 'TOOL_CALL_END');
         await chat.runs.stop(marie, id);
         const rest = [];
         for await (const event of events) rest.push(event.type);
