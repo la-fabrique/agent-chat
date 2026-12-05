@@ -96,7 +96,7 @@ packages: [workshop-api, workshop-ui]
      qui ne passent pas), dis lesquels et propose de les compléter d'abord.
    L'humain tranche ; ne crée l'épique nouvelle qu'après sa réponse.
 3. Relève ce qui cadre déjà le besoin : ADR de `design/architecture/decisions/`, glossaire
-   (section « Glossary » de `design/architecture/overview.md`), scénarios existants des autres
+   (`design/glossary.md`), scénarios existants des autres
    épiques et phrases de steps de `packages/dev-test-agent/steps/`.
 4. Si le besoin est flou, pose les questions une par une (qui, pour faire quoi, ce qui est hors
    périmètre). Ce qui reste ouvert va dans « Open questions », pas dans une hypothèse silencieuse.

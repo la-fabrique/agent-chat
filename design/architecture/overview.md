@@ -1,7 +1,10 @@
 # Architecture overview
 
-AI Chat: Marie, signed in with her own account, chats with the company's AI agents. Scope: `design/vision.md`.
-Diagrams: [context](workspace.html#chatContext), [containers](workspace.html#chatContainers).
+AI Chat: Marie, signed in with her own account, chats with the company's AI agents. Scope: `design/vision.md`.  
+
+**Diagrams**  
+  - [context](workspace.html#chatContext)
+  - [containers](workspace.html#chatContainers)
 
 ## Principles
 
@@ -13,28 +16,17 @@ Diagrams: [context](workspace.html#chatContext), [containers](workspace.html#cha
   ([ADR 3](decisions/0003-history-kept-by-the-chat-api.md)).
 - Each agent declares how the chat API authenticates to it: a Keycloak token (`oidc`), a fixed token read from
   OpenBao (`static`), or no token at all ([ADR 4](decisions/0004-per-agent-authentication.md),
-  [ADR 5](decisions/0005-openbao-for-agent-tokens.md)).
+  [ADR 5](decisions/0005-openbao-for-agent-tokens.md)). Each Keycloak token carries only the audience it is
+  meant for ([ADR 8](decisions/0008-audience-restricted-tokens-through-client-scopes.md)).
 - People sign in through Keycloak; the chat API checks their token on every request.
 - One PostgreSQL engine, one database per service
   ([ADR 6](decisions/0006-one-shared-postgresql-engine.md)).
-
-## Walkthrough: Marie asks the "Leave" agent how many days she has left
-
-See the [chat with an agent](workspace.html#chatWithAgent) view. The "Leave" agent is declared `static`.
-
-```
- Marie     Chat UI     Chat API      Chat DB   Agent registry  Keycloak  OpenBao   "Leave" agent
-   │ "days    │            │             │            │            │         │            │
-   │  left?"  │            │             │            │            │         │            │
-   │─────────▶│─ message ─▶│─ save, ────▶│            │            │         │            │
-   │          │            │  history    │            │            │         │            │
-   │          │            │─ address, auth mode ────▶│            │         │            │
-   │          │            │─ service account token ──────────────▶│         │            │
-   │          │            │─ fixed token of "Leave" ────────────────────────▶│            │
-   │          │            │─ AG-UI run: history + token ─────────────────────────────────▶│
-   │◀─────────│◀── SSE ────│◀─ SSE events ────────────────────────────────────────────────│
-   │          │            │─ save reply▶│            │            │         │            │
-```
+- An agent's run goes on when the browser drops; only a stop ends it
+  ([ADR 7](decisions/0007-agent-run-detached-from-the-browser.md)).
+- An agent asks the person through the `ask_person` frontend tool; the answer comes back in the next run
+  ([ADR 9](decisions/0009-agent-asks-the-person-through-a-frontend-tool.md)).
+- The chat shows the agent's actions in the conversation without sending them back to it
+  ([ADR 11](decisions/0011-agent-actions-end-with-the-reply.md)).
 
 ## Hypotheses to confirm
 
@@ -65,32 +57,3 @@ None for now.
 - **P4.** The chat API's errors are problem details (RFC 9457) whose `type` points to
   `https://la-fabrique.github.io/agent-chat/problems/<code>`, a page that does not exist yet. To publish one page per
   error code on the public website before the API has clients other than the chat UI.
-
-## Glossary
-
-The words used across the vision, the roadmap, the epics and the architecture. Use them as written.
-
-### People
-
-| Term          | Meaning                                                                         |
-| :------------ | :------------------------------------------------------------------------------ |
-| Business user | Employee who chats with the company's agents, with their own account (Marie).   |
-
-### Products
-
-| Term           | Meaning                                                                    |
-| :------------- | :------------------------------------------------------------------------- |
-| Chat           | The company's web chat, where a person talks with an agent.                |
-| Agent          | An AI agent the chat offers, reached at the address the registry gives.    |
-| Agent registry | Lists the agents available in the chat and how to reach them.              |
-
-### Design
-
-| Term          | Meaning                                                                                     |
-| :------------ | :------------------------------------------------------------------------------------------ |
-| Epic          | A set of scenarios around one need, in `design/epics/<epic>/`, with its sheet.              |
-| Milestone     | A demo in the roadmap, reached when all its epics are `done`.                               |
-| Journey       | A demo that crosses several products.                                                       |
-| Business rule | A rule an epic enforces; each one is a `Rule:` in the features.                             |
-| Open question | A point the epic leaves undecided.                                                          |
-| Out of scope  | What a vision, an epic or a decision deliberately leaves out.                               |
