@@ -12,11 +12,21 @@ paths:
 | `workspace.json` | modèle C4 au format du plugin `c4-architecture` (skill `c4-design`) |
 | `workspace.html` | diagrammes rendus depuis `workspace.json`, jamais édités à la main |
 | `decisions/00nn-title.md` | un ADR par fichier, écrit et remplacé avec le skill `c4-adr` |
-| `overview.md` | synthèse, hypothèses, hors périmètre, risques acceptés, points ouverts, glossaire |
+| `overview.md` | synthèse, hypothèses, hors périmètre, risques acceptés, points ouverts |
 
 - Le modèle s'écrit et se rend avec le skill `c4-design` : après chaque modification, `validate --json`, `inspect`, puis `render` vers `workspace.html`. Les deux fichiers se commitent ensemble.
 - Pas de `$schema` dans `workspace.json` (le chemin du plugin change à chaque mise à jour).
 - Une décision prise en modélisant (choix d'un container, d'une technologie, d'une relation) donne un ADR dans la même tâche, écrit avec le skill `c4-adr` ; ses risques et questions vont dans `overview.md` (Rn, Pn…).
+
+## `overview.md` à jour
+
+Dans la même tâche que l'ADR ou le modèle qui change :
+
+- ADR accepté : une ligne de « Principles » le résume et le lie (ou un risque, un point ouvert) ; ADR remplacé : la ligne lie son remplaçant et dit ce qu'il décide.
+- Risque levé ou point ouvert tranché : l'entrée se retire.
+- Un diagramme va dans `workspace.json` (vue, skill `c4-design`), lié depuis « Diagrams » ; jamais dessiné en texte.
+
+`npm run check:overview` vérifie ce qui se vérifie (ADR acceptés liés, aucun ADR remplacé lié, vues et fichiers liés existants, aucun diagramme en texte) ; le hook Stop le lance quand `design/architecture/` change, le CI à chaque PR.
 
 ## Descriptions du modèle
 

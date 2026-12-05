@@ -6,7 +6,7 @@
 #                                                 included) then browser proofs, epic by epic
 #   scripts/stack-verify.sh <epic>… <options>     targeted run, @slow included; cucumber-js options (--tags, --name…)
 #   scripts/stack-verify.sh --failed              reruns the scenarios that failed last time (reports/rerun.txt)
-#   scripts/stack-verify.sh --check               dependencies and npm run check only, without the stack
+#   scripts/stack-verify.sh --check               dependencies, npm run check and check:overview only, without the stack
 #   scripts/stack-verify.sh --ci                  continuous integration: full run, @slow run and browser proofs
 #                                                 on one stack, without npm run check (its own --check job)
 # spec:status counts the full run, the @slow run and the epics played whole (one report per epic, the most recent
@@ -92,6 +92,9 @@ if [ "$mode" != ci ]; then
 
   echo "==> Vérifications d'architecture et tests unitaires (npm run check)"
   npm run --silent check
+
+  echo "==> Vue d'ensemble de l'architecture (npm run check:overview)"
+  npm run --silent check:overview
 fi
 [ "$mode" = check ] && exit 0
 
