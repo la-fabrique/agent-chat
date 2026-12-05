@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { After, defineParameterType, setDefaultTimeout, setWorldConstructor, World } from '@cucumber/cucumber';
-import { AgentMock, type AgentRun, type Behaviour } from './clients/agent-mock.ts';
+import { AgentMock, type AgentRun, type Behaviour, type Question } from './clients/agent-mock.ts';
 import { AgentRegistry, type DeclaredAgent } from './clients/agent-registry.ts';
 import { AgentTokens } from './clients/agent-tokens.ts';
 import { type AgentChoice, ChatApi, ChatRefusal, type ReplyEvent, type StoredMessage, type UserMessage } from './clients/chat-api.ts';
@@ -96,9 +96,9 @@ export class ScenarioWorld extends World {
         if (fixedToken === 'stored') await agentTokens.store(name, token);
     }
 
-    async behave(title: string, behaviour: Behaviour): Promise<void> {
+    async behave(title: string, behaviour: Behaviour, question?: Question): Promise<void> {
         const name = this.agentId(title);
-        await agentMock.behave(name, behaviour, this.fixedTokens.get(name));
+        await agentMock.behave(name, behaviour, this.fixedTokens.get(name), question);
     }
 
     /** The runs the agent received, oldest first. */
@@ -141,9 +141,20 @@ export class ScenarioWorld extends World {
     private async send(person: string, title: string, message: UserMessage, conversationId: string): Promise<Reply> {
         this.lastMessage = message;
         this.started(conversationId, title);
+        const chat = await this.chat(person);
+        return this.readOrRefusal(() => chat.write(this.agentId(title), conversationId, message));
+    }
+
+    /** Answers the question of the conversation's agent and reads the rest of the reply. */
+    async answer(person: string, conversationId: string, questionId: string, choice: string): Promise<Reply> {
+        const chat = await this.chat(person);
+        return this.readOrRefusal(() => chat.answer(this.agentId(this.agentOfConversation(conversationId)), conversationId, questionId, choice));
+    }
+
+    /** A refusal of the chat becomes the reply's error. */
+    private async readOrRefusal(run: () => Promise<AsyncIterable<ReplyEvent>>): Promise<Reply> {
         try {
-            const chat = await this.chat(person);
-            this.reply = await readReply(await chat.write(this.agentId(title), conversationId, message));
+            this.reply = await readReply(await run());
         } catch (e) {
             if (!(e instanceof ChatRefusal)) throw e;
             this.reply = { events: [], text: '', error: e.code };
@@ -151,8 +162,13 @@ export class ScenarioWorld extends World {
         return this.reply;
     }
 
-    /** Writes, then returns once the agent has started its reply, keeping the connection open. */
-    async startWriting(person: string, title: string, text: string): Promise<void> {
+    /** The agent refuses the chat's calls: it asks for a token the chat does not have. */
+    async unreachable(title: string): Promise<void> {
+        await agentMock.behave(this.agentId(title), 'reply', randomUUID());
+    }
+
+    /** Writes, then returns once the agent is under way (by default, has started its reply), keeping the connection open. */
+    async startWriting(person: string, title: string, text: string, isUnderway = (event: ReplyEvent) => event.type === 'TEXT_MESSAGE_CONTENT'): Promise<void> {
         const conversationId = randomUUID();
         const connection = new AbortController();
         this.lastMessage = { id: randomUUID(), text };
@@ -160,7 +176,7 @@ export class ScenarioWorld extends World {
         const events = await (await this.chat(person)).write(this.agentId(title), conversationId, this.lastMessage, connection.signal);
         // Read by hand: leaving a for-await loop would close the connection.
         for (let next = await events.next(); !next.done; next = await events.next()) {
-            if (next.value.type === 'TEXT_MESSAGE_CONTENT') break;
+            if (isUnderway(next.value)) break;
         }
         this.writing = { conversationId, events, connection };
     }

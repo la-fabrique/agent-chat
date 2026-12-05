@@ -5,7 +5,7 @@
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { test as base, createBdd } from 'playwright-bdd';
-import { AgentMock, type AgentRun, type Behaviour } from '../../../dev-test-agent/steps/clients/agent-mock.ts';
+import { AgentMock, type AgentRun, type Behaviour, type Question } from '../../../dev-test-agent/steps/clients/agent-mock.ts';
 import { AgentRegistry } from '../../../dev-test-agent/steps/clients/agent-registry.ts';
 import { BASE_URL, recordResponses, signIn } from '../chat-page.ts';
 
@@ -54,8 +54,13 @@ export class ChatWorld {
         await agentMock.behave(name, 'reply');
     }
 
-    behave(title: string, behaviour: Behaviour): Promise<void> {
-        return agentMock.behave(this.agentId(title), behaviour);
+    behave(title: string, behaviour: Behaviour, question?: Question): Promise<void> {
+        return agentMock.behave(this.agentId(title), behaviour, undefined, question);
+    }
+
+    /** The agent refuses the chat's calls: it asks for a token the chat does not have. */
+    unreachable(title: string): Promise<void> {
+        return agentMock.behave(this.agentId(title), 'reply', randomUUID());
     }
 
     /** The runs the agent received, oldest first. */

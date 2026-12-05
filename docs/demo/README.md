@@ -8,4 +8,4 @@ Demo walkthroughs, one file per scenario, to play in order (skill `write-demo`).
 
 ## Scenarios
 
-None yet.
+1. [Confirm an agent's action](01-confirm-an-agents-action.md)

@@ -49,3 +49,17 @@ Hypotheses to resolve: none.
 Epics:
 
 - Chat with an agent
+
+### C2. Marie confirms what an agent is about to do
+
+Demo: Marie asks the "Leave" agent to book her leave; the agent asks her to confirm in the conversation, she
+clicks "Confirm", and the agent books it. She finds the question and her answer when she reopens the
+conversation.
+
+Requires: nothing.
+
+Hypotheses to resolve: none.
+
+Epics:
+
+- Confirm an agent's action

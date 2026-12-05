@@ -9,7 +9,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 import type { ConversationSummary } from '../../../shared/api/types.ts';
 import { useConversationActions } from '../../../shared/model/useConversationActions.ts';
-import { lastQuestion } from '../model/conversation.ts';
+import { canAskAgain } from '../model/conversation.ts';
 import { useAgent } from '../model/useAgent.ts';
 import { type Unsent, useConversation } from '../model/useConversation.ts';
 import { AgentPicker } from './AgentPicker.tsx';
@@ -119,8 +119,14 @@ export function ChatPage(props: {
         return chat.send(agent.agent, text);
     };
 
+    // Answering in an archived conversation puts it back in the list, as writing does.
+    const answer = (agentId: string, questionId: string, choice: string) => {
+        setArchived(false);
+        return chat.answer(agentId, questionId, choice);
+    };
+
     const stoppable = chat.streaming && !!conversation.id;
-    const regenerable = !chat.streaming && !chat.loading && !!agent && !!lastQuestion(conversation);
+    const regenerable = !chat.streaming && !chat.loading && !!agent && canAskAgain(conversation);
     const error = chat.error ?? actions.error;
 
     const header = (
@@ -169,6 +175,7 @@ export function ChatPage(props: {
                     onSend={send}
                     onStop={stoppable ? () => void chat.stop() : undefined}
                     onRegenerate={regenerable && agent ? () => void chat.regenerate(agent.agent) : undefined}
+                    onAnswer={agent && !chat.loading && !chat.streaming ? (questionId, choice) => void answer(agent.agent, questionId, choice) : undefined}
                 />
             </section>
         </Shell>

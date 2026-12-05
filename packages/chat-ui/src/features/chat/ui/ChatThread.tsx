@@ -69,9 +69,11 @@ export type ChatThreadProps = Omit<ChatRuntimeOptions, 'items'> & {
     onStop?: () => void;
     /** Asks again for the last reply; absent when it cannot be. */
     onRegenerate?: () => void;
+    /** Answers a question of the agent; absent when no answer can be sent. */
+    onAnswer?: (questionId: string, choice: string) => void;
 };
 
-export function ChatThread({ conversation, agentName, welcome, notices, onStop, onRegenerate, ...options }: ChatThreadProps) {
+export function ChatThread({ conversation, agentName, welcome, notices, onStop, onRegenerate, onAnswer, ...options }: ChatThreadProps) {
     const { t } = useTranslation();
     const items = useMemo(() => threadItemsOf(conversation, options.streaming), [conversation, options.streaming]);
     const runtime = useChatRuntime({ ...options, items });
@@ -88,7 +90,11 @@ export function ChatThread({ conversation, agentName, welcome, notices, onStop, 
                                 message.role === 'user' ? (
                                     <UserMessage />
                                 ) : (
-                                    <AgentMessage reply={replies.get(message.id)} onRegenerate={replies.get(message.id)?.last ? onRegenerate : undefined} />
+                                    <AgentMessage
+                                        reply={replies.get(message.id)}
+                                        onRegenerate={replies.get(message.id)?.last ? onRegenerate : undefined}
+                                        onAnswer={onAnswer}
+                                    />
                                 )
                             }
                         </ThreadPrimitive.Messages>

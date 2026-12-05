@@ -4,7 +4,7 @@ import type { AgentCatalog } from '../../agent-catalog/index.ts';
 import { ChatError } from '../../shared/errors.ts';
 import { type Conversation, customTitleOf, isConversationId, isOwnedBy } from '../domain/conversation.ts';
 import { type ConversationPage, type ListRequest, listQueryOf, pageOf } from '../domain/conversation-page.ts';
-import type { ChatMessage } from '../domain/message.ts';
+import { type ShownMessage, shownMessage } from '../domain/message.ts';
 import type { ConversationStore, MessageStore } from './ports.ts';
 
 type CallerLike = { person: { username: string } };
@@ -34,9 +34,9 @@ export function createConversations<S extends CallerLike>(deps: { catalog: Agent
     }
 
     /** The conversation's messages and the agent's replies, a stopped or failed reply with what it had written. */
-    async function history(caller: S, conversationId: string): Promise<ChatMessage[]> {
+    async function history(caller: S, conversationId: string): Promise<ShownMessage[]> {
         await owned(caller, conversationId);
-        return messages.list(conversationId);
+        return (await messages.list(conversationId)).map(shownMessage);
     }
 
     /** Takes the conversation out of the list, or puts it back; nothing is deleted. */

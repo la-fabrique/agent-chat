@@ -2,7 +2,7 @@
 // a later session.
 import { expect } from '@playwright/test';
 import { FULL_REPLY } from '../../../dev-test-agent/steps/clients/agent-mock.ts';
-import { agentMessages, lastAgentMessage, sidebarItem, signIn, signOut, userMessages, waitForResponseEnd } from '../chat-page.ts';
+import { agentMessages, lastAgentMessage, sidebarItem, signIn, signOut, startConversation, userMessages, waitForResponseEnd } from '../chat-page.ts';
 import { Given, Then, When } from './fixtures.ts';
 import { haveConversation, QUESTION, writeTo } from './write.steps.ts';
 
@@ -59,6 +59,8 @@ Given('Marie had a conversation with the {string} agent in an earlier session', 
 
 When('Marie reopens that conversation', async ({ chat }) => {
     const page = await chat.page('Marie');
+    // Still shown, the conversation is left first: reopened, it is read again from what the chat keeps.
+    if (page.url().endsWith(`/conversations/${chat.conversation}`)) await startConversation(page);
     await sidebarItem(page, chat.conversation).click();
     await expect(page).toHaveURL(new RegExp(`/conversations/${chat.conversation}$`));
 });

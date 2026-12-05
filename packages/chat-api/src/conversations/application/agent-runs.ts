@@ -1,25 +1,36 @@
 // Chatting with an agent over AG-UI, relayed by the chat. The web app's thread is the conversation of the list; the
 // agent gets a thread of its own, known only to the chat, and the messages the chat keeps, never those the browser
 // sends. The run goes on without the browser: its reply is saved as it is written, and only a stop ends it early.
+// A run starts with the person's message, or with their answer to the question the agent asked in an earlier run.
 // Nothing is saved before the agent starts the run: an agent that cannot be reached leaves no conversation behind.
+// An answer is the exception: it is recorded before the agent gets it, so that it is given once, and taken back if
+// the agent never starts the run.
 // Every run checks that the agent is still in the catalog: suspended or removed, it is not reached.
 import {
     type AgUiClient,
+    type AskCalls,
+    type AskedQuestion,
+    answerOf,
+    askedQuestion,
     customEvent,
     fromThread,
     isRunStarted,
     isTextMessageEnd,
     lastUserMessage,
+    NO_ANSWER,
+    questionMessages,
     type RunEvent,
     type RunInput,
+    type RunMessage,
     runError,
     textDelta,
-    toThread
+    toThread,
+    withChatTools
 } from '../../ag-ui-client/index.ts';
 import type { AgentCatalog, CatalogAgent } from '../../agent-catalog/index.ts';
 import { ChatError } from '../../shared/errors.ts';
 import { type Conversation, isConversationId, isOwnedBy, shownTitle, titleOf } from '../domain/conversation.ts';
-import { addToReply, type Replies, repliesOf, type Turn, turnOf } from '../domain/message.ts';
+import { addToReply, answerTurn, type ChatMessage, isWaiting, type QuestionMessage, type Replies, repliesOf, type Turn, turnOf } from '../domain/message.ts';
 import { createLiveRuns, type LiveRun } from './live-runs.ts';
 import type { Clock, ConversationStore, IdGenerator, MessageStore, TokenSource } from './ports.ts';
 
@@ -27,7 +38,7 @@ type CallerLike = { person: { username: string } };
 
 export type RunRequest = { agent: string; input: RunInput };
 
-/** The run as it reaches the agent: the web app's thread, the agent's own one, and the person's message. */
+/** The run as it reaches the agent: the web app's thread, the agent's own one, and the person's message or answer. */
 type Run = { owner: string; entry: CatalogAgent; threadId: string; agentThreadId: string; turn: Turn };
 
 /** The reply is saved at most this often while it is written, and always when a message or the run ends. */
@@ -58,23 +69,25 @@ export function createAgentRuns<S extends CallerLike>(deps: {
     /** Starts the run and follows it; the events go on whether this connection stays or not. */
     async function run(caller: S, request: RunRequest): Promise<AsyncGenerator<RunEvent>> {
         const { threadId } = request.input;
-        const sent = lastUserMessage(request.input);
-        if (!isConversationId(threadId) || !sent) throw new ChatError('invalid_run');
+        if (!isConversationId(threadId)) throw new ChatError('invalid_run');
         const owner = caller.person.username;
         const current = live.reserve(threadId, owner);
+        let answered: Run | undefined;
         try {
             const conversation = await known(owner, threadId, request.agent);
             const entry = await catalog.find(request.agent);
-            const turn = turnOf(conversation ? await messages.list(conversation.id) : [], sent, ids.next());
+            const turn = turnFor(conversation ? await messages.list(conversation.id) : [], request.input, ids.next());
             const agentThreadId = conversation?.contextId ?? ids.next();
-            const input = toThread(
-                request.input,
-                agentThreadId,
-                turn.history.map(m => ({ id: m.id, role: m.role, content: m.text }))
-            );
+            const sent: Run = { owner, entry, threadId, agentThreadId, turn };
+            if (turn.kind === 'answer') {
+                await messages.saveAnswer(threadId, turn.questionId, turn.choice);
+                answered = sent;
+            }
+            const input = withChatTools(toThread(request.input, agentThreadId, toAgentMessages(turn.history)));
             const events = await agUi.run(entry.agUiUrl, input, () => tokens.agentToken(entry), current.signal);
-            void relay({ owner, entry, threadId, agentThreadId, turn }, events, current);
+            void relay(sent, events, current);
         } catch (e) {
+            if (answered) await withdraw(answered).catch(() => undefined);
             live.release(threadId);
             throw e;
         }
@@ -84,6 +97,7 @@ export function createAgentRuns<S extends CallerLike>(deps: {
     /** Reads the agent's run to its end, whoever follows it, saving the conversation and the reply on the way. */
     async function relay(sent: Run, events: AsyncIterable<RunEvent>, current: LiveRun<RunEvent>): Promise<void> {
         const replies: Replies = new Map();
+        const calls: AskCalls = new Map();
         let conversationId: string | undefined;
         let savedAt = 0;
         const save = async () => {
@@ -102,10 +116,16 @@ export function createAgentRuns<S extends CallerLike>(deps: {
                 const text = textDelta(event);
                 if (text) addToReply(replies, text.messageId, text.delta);
                 if (isTextMessageEnd(event) || (text && clock.now().getTime() - savedAt >= SAVE_INTERVAL_MS)) await save();
+                const asked = askedQuestion(calls, event);
+                if (asked && conversationId) {
+                    await save();
+                    await messages.saveQuestion(conversationId, questionOf(ids.next(), asked));
+                }
             }
         } catch (e) {
             if (!current.signal.aborted) current.push(runError(...failureOf(e)));
         } finally {
+            if (!conversationId) await withdraw(sent).catch(() => undefined);
             await save().catch((e: unknown) => current.push(runError(...failureOf(e))));
             live.release(sent.threadId);
         }
@@ -120,13 +140,18 @@ export function createAgentRuns<S extends CallerLike>(deps: {
             agent: entry.agent,
             agentName: entry.name,
             contextId: agentThreadId,
-            title: titleOf(turn.question.text),
+            title: turn.kind === 'message' ? titleOf(turn.message.text) : '',
             createdAt: now,
             updatedAt: now,
             archived: false
         });
-        await messages.startTurn(conversation.id, turn.question);
+        if (turn.kind === 'message') await messages.startTurn(conversation.id, turn.message);
         return conversation;
+    }
+
+    /** The agent never started the run: the answer it did not get leaves the question waiting again. */
+    async function withdraw({ threadId, turn }: Run): Promise<void> {
+        if (turn.kind === 'answer') await messages.withdrawAnswer(threadId, turn.questionId);
     }
 
     /** The run in progress, from its start; undefined when the conversation has none. */
@@ -151,6 +176,34 @@ export function createAgentRuns<S extends CallerLike>(deps: {
 
     return { run, follow, stop };
 }
+
+/** The web app's last message says what starts the run: an answer to a question, or the person's message. */
+function turnFor(stored: ChatMessage[], input: RunInput, resentId: string): Turn {
+    const answer = answerOf(input);
+    if (answer) return answerTurn(stored, answer);
+    const sent = lastUserMessage(input);
+    if (!sent) throw new ChatError('invalid_run');
+    return turnOf(stored, sent, resentId);
+}
+
+/** A question the person left for a new message gets a result all the same: no call stays without one. */
+const toAgentMessages = (history: ChatMessage[]): RunMessage[] =>
+    history.flatMap((m, index) =>
+        m.question
+            ? questionMessages(
+                  m.id,
+                  { toolCallId: m.question.toolCallId, question: m.text, choices: m.question.choices },
+                  m.question.answer ?? (isWaiting(history, index) ? undefined : NO_ANSWER)
+              )
+            : [{ id: m.id, role: m.role, content: m.text }]
+    );
+
+const questionOf = (id: string, asked: AskedQuestion): QuestionMessage => ({
+    id,
+    role: 'assistant',
+    text: asked.question,
+    question: { toolCallId: asked.toolCallId, choices: asked.choices }
+});
 
 function failureOf(e: unknown): [code: string, message: string] {
     const error = e instanceof ChatError ? e : new ChatError('agent_error');

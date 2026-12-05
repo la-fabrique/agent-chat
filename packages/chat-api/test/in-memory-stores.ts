@@ -3,6 +3,7 @@ import type { ConversationStore, MessageStore } from '../src/conversations/appli
 import type { Conversation } from '../src/conversations/domain/conversation.ts';
 import { comesAfter, newestFirst } from '../src/conversations/domain/conversation-page.ts';
 import type { ChatMessage } from '../src/conversations/domain/message.ts';
+import { ChatError } from '../src/shared/errors.ts';
 
 export function inMemoryConversations(): ConversationStore {
     const rows = new Map<string, Conversation>();
@@ -52,7 +53,27 @@ export function inMemoryMessages(): MessageStore {
             const messages = of(conversationId);
             const index = messages.findIndex(m => m.id === reply.id);
             if (index === -1) byConversation.set(conversationId, [...messages, reply]);
-            else if (messages[index]?.role === 'assistant') messages[index] = reply;
+            else if (messages[index]?.role === 'assistant' && !messages[index]?.question) messages[index] = reply;
+        },
+        saveQuestion: async (conversationId, question) => {
+            const messages = of(conversationId);
+            if (messages.some(m => m.id === question.id)) throw new Error('duplicate key');
+            byConversation.set(conversationId, [...messages, question]);
+        },
+        saveAnswer: async (conversationId, questionId, choice) => {
+            const messages = of(conversationId);
+            const index = messages.findIndex(m => m.id === questionId && m.question && m.question.answer === undefined);
+            const asked = messages[index];
+            if (!asked?.question) throw new ChatError('question_answered');
+            messages[index] = { ...asked, question: { ...asked.question, answer: choice } };
+        },
+        withdrawAnswer: async (conversationId, questionId) => {
+            const messages = of(conversationId);
+            const index = messages.findIndex(m => m.id === questionId && m.question);
+            const asked = messages[index];
+            if (!asked?.question) return;
+            const { answer: _answer, ...question } = asked.question;
+            messages[index] = { ...asked, question };
         }
     };
 }

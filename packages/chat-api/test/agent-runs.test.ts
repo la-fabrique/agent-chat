@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, it } from 'node:test';
-import type { AgUiClient, RunEvent, RunInput } from '../src/ag-ui-client/index.ts';
+import { type AgUiClient, NO_ANSWER, type RunEvent, type RunInput } from '../src/ag-ui-client/index.ts';
 import type { CatalogAgent } from '../src/agent-catalog/index.ts';
 import { createAgentRuns } from '../src/conversations/application/agent-runs.ts';
 import { createConversations } from '../src/conversations/application/conversations.ts';
@@ -14,7 +14,10 @@ const marie = { person: { username: 'marie' } };
 const jean = { person: { username: 'jean' } };
 
 /** How the agent behaves on its next run. */
-type Script = { reply: string[]; holdMidReply?: boolean; failBeforeStart?: boolean; failMidReply?: boolean };
+type Script = { reply: string[]; holdMidReply?: boolean; failBeforeStart?: boolean; failMidReply?: boolean; ask?: Ask };
+
+/** The question the agent asks after its reply, through the chat's tool. */
+type Ask = { toolCallId: string; args: string };
 
 /** Agent that writes its reply piece by piece; held mid-reply, it waits to be let go or stopped. */
 function scriptedAgent() {
@@ -24,7 +27,7 @@ function scriptedAgent() {
     const agUi: AgUiClient = {
         run: async (_endpoint, input, _credentials, signal) => {
             received.push(input);
-            const { reply, holdMidReply, failBeforeStart, failMidReply } = script;
+            const { reply, holdMidReply, failBeforeStart, failMidReply, ask } = script;
             return (async function* (): AsyncGenerator<RunEvent> {
                 if (failBeforeStart) throw new ChatError('agent_unreachable');
                 const messageId = randomUUID();
@@ -40,6 +43,12 @@ function scriptedAgent() {
                 if (failMidReply) throw new ChatError('agent_error');
                 for (const delta of rest) yield { type: 'TEXT_MESSAGE_CONTENT', messageId, delta };
                 yield { type: 'TEXT_MESSAGE_END', messageId };
+                if (ask) {
+                    yield { type: 'TOOL_CALL_START', toolCallId: ask.toolCallId, toolCallName: 'ask_person' };
+                    yield { type: 'TOOL_CALL_ARGS', toolCallId: ask.toolCallId, delta: ask.args.slice(0, 10) };
+                    yield { type: 'TOOL_CALL_ARGS', toolCallId: ask.toolCallId, delta: ask.args.slice(10) };
+                    yield { type: 'TOOL_CALL_END', toolCallId: ask.toolCallId };
+                }
                 yield { type: 'RUN_FINISHED', threadId: input.threadId, runId: input.runId };
             })();
         }
@@ -182,5 +191,135 @@ describe('agent runs', () => {
             ['agent_unreachable']
         );
         assert.equal((await chat.conversations.list(marie, { archived: false })).conversations.length, 0);
+    });
+
+    describe('questions of the agent', () => {
+        const booking = { question: 'Book leave from Dec 12 to Dec 16?', choices: ['Confirm', 'Cancel'] };
+        const askBooking = (toolCallId = 'call_1') => agent.next({ reply: ['Let me check. '], ask: { toolCallId, args: JSON.stringify(booking) } });
+        /** The web app names the question by the id the chat gave it. */
+        const questionId = async (id: string) => (await chat.conversations.history(marie, id)).findLast(m => m.question)?.id ?? 'none';
+        const answer = async (id: string, choice: string, toolCallId?: string) =>
+            chat.runs.run(marie, {
+                agent: 'leave',
+                input: {
+                    threadId: id,
+                    runId: randomUUID(),
+                    messages: [{ id: randomUUID(), role: 'tool', toolCallId: toolCallId ?? (await questionId(id)), content: choice }]
+                }
+            });
+        const asked = async (id: string) => {
+            askBooking();
+            await drain(await start(marie, id, [message('Book me the week of the 12th')]));
+            agent.next({ reply: ['Booked'] });
+        };
+
+        it('offers the agent its tool to ask the person, whatever the browser sends', async () => {
+            await chat.runs.run(marie, {
+                agent: 'leave',
+                input: { threadId: randomUUID(), runId: randomUUID(), messages: [message('Hi')], tools: [{ name: 'forged' }] }
+            });
+            assert.deepEqual(
+                ((agent.received[0]?.tools ?? []) as { name: string }[]).map(t => t.name),
+                ['ask_person']
+            );
+        });
+        it('keeps the question with its choices in the conversation', async () => {
+            const id = randomUUID();
+            await asked(id);
+            const history = await chat.conversations.history(marie, id);
+            const question = history.at(-1);
+            assert.deepEqual(question && { ...question, id: '' }, {
+                id: '',
+                role: 'assistant',
+                text: booking.question,
+                question: { choices: booking.choices }
+            });
+            assert.notEqual(question?.id, 'call_1');
+        });
+        it('sends the answer to the agent without a new message, and keeps it with the question', async () => {
+            const id = randomUUID();
+            await asked(id);
+            const question = await questionId(id);
+            await drain(await answer(id, 'Confirm'));
+            const sent = agent.received[1]?.messages ?? [];
+            assert.deepEqual(sent.at(-1), { id: `${question}-result`, role: 'tool', toolCallId: 'call_1', content: 'Confirm' });
+            assert.equal(sent.at(-2)?.toolCalls?.[0]?.function.name, 'ask_person');
+            assert.equal(sent.at(-2)?.toolCalls?.[0]?.id, 'call_1');
+            const history = await chat.conversations.history(marie, id);
+            assert.deepEqual(history.at(-2)?.question, { choices: booking.choices, answer: 'Confirm' });
+            assert.equal(history.at(-1)?.text, 'Booked');
+        });
+        it('refuses a second answer and an answer outside the choices', async () => {
+            const id = randomUUID();
+            await asked(id);
+            await assert.rejects(answer(id, 'Maybe'), { code: 'not_a_choice' });
+            await drain(await answer(id, 'Confirm'));
+            await assert.rejects(answer(id, 'Cancel'), { code: 'question_answered' });
+            await assert.rejects(answer(id, 'Confirm', 'call_unknown'), { code: 'invalid_run' });
+        });
+        it('closes a question left for a new message, and tells the agent it got no answer', async () => {
+            const id = randomUUID();
+            await asked(id);
+            await drain(await start(marie, id, [message('Actually, the week of the 19th')]));
+            const sent = agent.received[1]?.messages ?? [];
+            assert.deepEqual(
+                sent.slice(-2).map(m => m.content),
+                [NO_ANSWER, 'Actually, the week of the 19th']
+            );
+            await assert.rejects(answer(id, 'Confirm'), { code: 'question_answered' });
+        });
+        it('keeps a second question whose call has the id of an earlier one', async () => {
+            const id = randomUUID();
+            await asked(id);
+            await drain(await answer(id, 'Confirm'));
+            agent.next({
+                reply: ['One more thing. '],
+                ask: { toolCallId: 'call_1', args: JSON.stringify({ question: 'Delete the old request?', choices: ['Yes', 'No'] }) }
+            });
+            await drain(await start(marie, id, [message('And the old request?')]));
+            const questions = (await chat.conversations.history(marie, id)).filter(m => m.question);
+            assert.deepEqual(
+                questions.map(q => [q.text, q.question?.answer]),
+                [
+                    [booking.question, 'Confirm'],
+                    ['Delete the old request?', undefined]
+                ]
+            );
+            agent.next({ reply: ['Deleted'] });
+            await drain(await answer(id, 'Yes'));
+            assert.deepEqual(agent.received.at(-1)?.messages.at(-1), { id: `${questions[1]?.id}-result`, role: 'tool', toolCallId: 'call_1', content: 'Yes' });
+        });
+        it('leaves the question waiting when the agent never gets the answer', async () => {
+            const id = randomUUID();
+            await asked(id);
+            agent.next({ reply: [], failBeforeStart: true });
+            const events = await drain(await answer(id, 'Confirm'));
+            assert.deepEqual(
+                events.map(e => e.code),
+                ['agent_unreachable']
+            );
+            assert.equal((await chat.conversations.history(marie, id)).findLast(m => m.question)?.question?.answer, undefined);
+            agent.next({ reply: ['Booked'] });
+            await drain(await answer(id, 'Confirm'));
+            assert.equal((await chat.conversations.history(marie, id)).findLast(m => m.question)?.question?.answer, 'Confirm');
+        });
+        it('refuses a new reply to the message once the person answered a question after it', async () => {
+            const id = randomUUID();
+            const sent = message('Book me the week of the 12th');
+            askBooking();
+            await drain(await start(marie, id, [sent]));
+            agent.next({ reply: ['Booked'] });
+            await drain(await answer(id, 'Confirm'));
+            await assert.rejects(start(marie, id, [sent]), { code: 'invalid_run' });
+        });
+        it('asks nothing when the call does not carry a question with choices', async () => {
+            const id = randomUUID();
+            agent.next({ reply: ['Hmm'], ask: { toolCallId: 'call_1', args: '{"question":"Sure?","choices":["Yes"]}' } });
+            await drain(await start(marie, id, [message('Book me the week of the 12th')]));
+            assert.equal(
+                (await chat.conversations.history(marie, id)).some(m => m.question),
+                false
+            );
+        });
     });
 });

@@ -1,10 +1,12 @@
 // The chat's API as its web app uses it, for one signed-in person: agents offered, a message and the stream of its
-// reply (AG-UI over SSE), the reply in progress, conversations and their messages.
+// reply (AG-UI over SSE), the answer to an agent's question, the reply in progress, conversations and their messages.
 import { randomUUID } from 'node:crypto';
 
 export type AgentChoice = { agent: string; name: string; description: string };
 export type ConversationSummary = { id: string; agent: string; title: string; archived: boolean };
-export type StoredMessage = { id: string; role: 'user' | 'assistant'; text: string };
+/** A question of the agent: its text is the message's; the answer, once Marie gave it. */
+export type StoredQuestion = { choices: string[]; answer?: string };
+export type StoredMessage = { id: string; role: 'user' | 'assistant'; text: string; question?: StoredQuestion };
 export type UserMessage = { id: string; text: string };
 export type ReplyEvent = { type: string; delta?: string; code?: string; name?: string; value?: { conversationId?: string } };
 
@@ -32,16 +34,17 @@ export class ChatApi {
     }
 
     /** Sends the message and returns the stream of the reply; the signal closes the connection, as a browser leaving. */
-    async write(agent: string, conversationId: string, message: UserMessage, signal?: AbortSignal): Promise<AsyncGenerator<ReplyEvent>> {
-        const input = {
-            threadId: conversationId,
-            runId: randomUUID(),
-            messages: [{ id: message.id, role: 'user', content: message.text }],
-            state: {},
-            tools: [],
-            context: [],
-            forwardedProps: {}
-        };
+    write(agent: string, conversationId: string, message: UserMessage, signal?: AbortSignal): Promise<AsyncGenerator<ReplyEvent>> {
+        return this.run(agent, conversationId, { id: message.id, role: 'user', content: message.text }, signal);
+    }
+
+    /** Answers the agent's question, named by the chat's id, with no new message; returns the stream of the reply. */
+    answer(agent: string, conversationId: string, questionId: string, choice: string): Promise<AsyncGenerator<ReplyEvent>> {
+        return this.run(agent, conversationId, { id: randomUUID(), role: 'tool', toolCallId: questionId, content: choice });
+    }
+
+    private async run(agent: string, conversationId: string, message: object, signal?: AbortSignal): Promise<AsyncGenerator<ReplyEvent>> {
+        const input = { threadId: conversationId, runId: randomUUID(), messages: [message], state: {}, tools: [], context: [], forwardedProps: {} };
         const response = await this.send('POST', `/api/agents/${agent}/ag-ui`, input, signal);
         return eventsOf(response);
     }

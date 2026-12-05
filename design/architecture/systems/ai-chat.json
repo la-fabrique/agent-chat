@@ -191,6 +191,60 @@
           "description": "Saves the reply"
         }
       ]
+    },
+    {
+      "type": "dynamic",
+      "key": "confirmAgentAction",
+      "scope": "aiChat",
+      "title": "AI Chat - confirm an agent's action",
+      "description": "The agent asks the person through the frontend tool ask_person offered on every run; the answer goes back as the tool call's result in a second run. A message written while a question waits closes it unanswered.",
+      "steps": [
+        {
+          "from": "businessUser",
+          "to": "chatUi",
+          "description": "Writes to the agent"
+        },
+        {
+          "from": "chatUi",
+          "to": "chatApi",
+          "description": "Sends the message"
+        },
+        {
+          "from": "chatApi",
+          "to": "aiAgent",
+          "description": "Runs the agent with the tool ask_person and streams its call"
+        },
+        {
+          "from": "chatApi",
+          "to": "chatDb",
+          "description": "Saves the call with its question and choices"
+        },
+        {
+          "from": "businessUser",
+          "to": "chatUi",
+          "description": "Picks one of the choices"
+        },
+        {
+          "from": "chatUi",
+          "to": "chatApi",
+          "description": "Sends the choice"
+        },
+        {
+          "from": "chatApi",
+          "to": "chatDb",
+          "description": "Checks the choice was offered and not yet answered, saves it as the call's result"
+        },
+        {
+          "from": "chatApi",
+          "to": "aiAgent",
+          "description": "Runs the agent again with the result and streams its reply"
+        },
+        {
+          "from": "chatApi",
+          "to": "chatDb",
+          "description": "Saves the reply"
+        }
+      ]
     }
   ]
 }

@@ -28,7 +28,7 @@ AI Chat: a signed-in person chats with the company's AI agents, listed in agentr
 | Command | Effect |
 |---|---|
 | `npm run chat:up` | the chat on http://localhost:5175, with Keycloak, OpenBao, the chat database and agentregistry (http://localhost:12121) |
-| `npm run demo-agent:up` | `chat:up`, plus the demo agent: a real agent on your LLM, given its token in OpenBao and declared in agentregistry. Anthropic by default (`ANTHROPIC_API_KEY`, in the environment or in `.env`; model `DEMO_AGENT_MODEL`, default `claude-haiku-5-5`); any endpoint compatible with OpenAI Chat Completions with `DEMO_AGENT_LLM=openai`, `DEMO_AGENT_BASE_URL`, `DEMO_AGENT_API_KEY` and `DEMO_AGENT_MODEL` |
+| `npm run demo-agent:up` | `chat:up`, plus the demo agent: a real agent on your LLM, given its token in OpenBao and declared in agentregistry. Anthropic by default (`ANTHROPIC_API_KEY`, in the environment or in `.env`; model `DEMO_AGENT_MODEL`, default `claude-haiku-5-5`); any endpoint compatible with OpenAI Chat Completions with `DEMO_AGENT_LLM=openai`, `DEMO_AGENT_BASE_URL`, `DEMO_AGENT_API_KEY` and `DEMO_AGENT_MODEL`. The first run builds the Docker Agent image from la-fabrique/docker-agent at a pinned commit (AG-UI frontend tools, which the agent's questions need): a few minutes |
 | `npm run stack:down` | stops the stack (the demo agent too, as an orphan) |
 | `npm run stack:verify -- <milestone\|epic>` | closes a spec run: `check`, then epic by epic every API scenario (`@slow` included) and every browser proof; counted by `spec:status`, one report per epic |
 | `npm run stack:verify -- <epic> --name "<scenario>"` | targeted run during work (cucumber-js options), like `stack:verify:failed`: not counted by `spec:status` |
@@ -47,7 +47,7 @@ Four files, loaded on top of each other, so that nothing simulated or test-only 
 | `compose.yml` | The product's services only; the company's systems are reached at addresses from the environment | everything |
 | `compose.dev.yml` | Stand-ins for the company's systems (agentregistry, Keycloak, OpenBao, chat database), the agent mock, their wiring, ports on localhost | `chat:up`, tests |
 | `compose.test.yml` | Scenario runner (`test-agent`) | `stack:verify` |
-| `compose.demo.yml` | The demo agent (Docker Agent); tests never use it | `demo-agent:up` |
+| `compose.demo.yml` | The demo agent (Docker Agent built from la-fabrique/docker-agent with AG-UI frontend tools); tests never use it | `demo-agent:up` |
 
 ## Images and releases
 

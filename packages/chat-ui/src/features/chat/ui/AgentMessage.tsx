@@ -1,5 +1,6 @@
 // The agent's reply in the thread: its text, formatted, then what the agent said if the reply failed. A reply being
-// written shows an indicator. Below a finished reply: copy it, and ask again for the last one.
+// written shows an indicator. Below a finished reply: copy it, and ask again for the last one. Below a question of the
+// agent: its choices, or Marie's answer.
 import { MessagePrimitive, type TextMessagePartComponent } from '@assistant-ui/react';
 import { ErrorAlert } from 'core-ui/Feedback';
 import { Button } from 'core-ui/primitives/button';
@@ -8,6 +9,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Markdown } from '../../../shared/ui/Markdown.tsx';
 import type { ThreadItem } from '../model/thread-messages.ts';
+import { QuestionChoices } from './QuestionChoices.tsx';
 
 type Reply = Extract<ThreadItem, { role: 'assistant' }>;
 
@@ -52,7 +54,15 @@ function ResponseActions({ text, onRegenerate }: { text: string; onRegenerate?: 
 }
 
 /** The agent's reply; `onRegenerate` is only given to the last one, once it is finished. */
-export function AgentMessage({ reply, onRegenerate }: { reply: Reply | undefined; onRegenerate?: () => void }) {
+export function AgentMessage({
+    reply,
+    onRegenerate,
+    onAnswer
+}: {
+    reply: Reply | undefined;
+    onRegenerate?: () => void;
+    onAnswer?: (questionId: string, choice: string) => void;
+}) {
     return (
         <MessagePrimitive.Root className="group/message flex gap-3" data-testid="agent-message" data-running={reply?.running}>
             <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground" aria-hidden>
@@ -64,7 +74,8 @@ export function AgentMessage({ reply, onRegenerate }: { reply: Reply | undefined
                 <MessagePrimitive.Parts components={PARTS} />
                 {reply?.running && <Writing />}
                 {reply?.failure && <ErrorAlert data-testid="reply-failure">{reply.failure}</ErrorAlert>}
-                {reply && !reply.running && (
+                {reply?.question && <QuestionChoices question={reply.question} onAnswer={onAnswer && (choice => onAnswer(reply.id, choice))} />}
+                {reply && !reply.running && !reply.question && (
                     // Shown on hover, except below the last reply, as in assistant chats.
                     <div className={onRegenerate ? undefined : 'opacity-0 group-focus-within/message:opacity-100 group-hover/message:opacity-100'}>
                         <ResponseActions text={reply.text} onRegenerate={onRegenerate} />

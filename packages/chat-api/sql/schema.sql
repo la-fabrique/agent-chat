@@ -44,4 +44,11 @@ CREATE TABLE IF NOT EXISTS chat.messages (
     PRIMARY KEY (conversation_id, id)
 );
 
+-- A question of the agent: a message of the agent with the choices it offers, under an identifier of the chat; the
+-- agent's call, which an agent may number afresh on every run; the person's answer, one of the choices, once given.
+-- Null on every other message.
+ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS choices jsonb;
+ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS answer text;
+ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS tool_call_id text;
+
 CREATE INDEX IF NOT EXISTS messages_conversation_order ON chat.messages (conversation_id, position);
