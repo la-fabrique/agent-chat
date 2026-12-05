@@ -35,6 +35,8 @@ Epics:
 - <Exact name of the epic>
 ```
 
+The words used here are defined in the [glossary](glossary.md).
+
 ## Chat
 
 ### C1. Marie chats with the company's agents

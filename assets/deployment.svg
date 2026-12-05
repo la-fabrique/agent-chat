@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="560" viewBox="0 0 1100 560" role="img" aria-labelledby="t d">
+  <title id="t">Agent Chat deployment</title>
+  <desc id="d">Agent Chat ships two images: chat-ui, served by nginx, relays /api/ to chat-api. The chat API reaches the company's own systems: the agent registry for the agents on offer, the agents over AG-UI, PostgreSQL for the conversations and OpenBao for the fixed agent tokens. The browser signs people in with Keycloak, which also holds the chat API's own account.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1a242e"/><stop offset="1" stop-color="#2d3c4b"/>
+    </linearGradient>
+    <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#a9b6c2"/>
+    </marker>
+    <marker id="y" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#f5c36e"/>
+    </marker>
+    <marker id="t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#6fcec9"/>
+    </marker>
+  </defs>
+  <rect width="1100" height="560" rx="24" fill="url(#bg)"/>
+  <g font-family="Inter,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+    <text x="550" y="48" text-anchor="middle" font-size="24" font-weight="700" fill="#ffffff">Two images, plugged into your own systems</text>
+
+    <!-- browser -->
+    <rect x="40" y="190" width="130" height="90" rx="14" fill="#223040" stroke="#34475a" stroke-width="2"/>
+    <text x="105" y="230" text-anchor="middle" font-size="17" font-weight="700" fill="#ffffff">Browser</text>
+    <text x="105" y="254" text-anchor="middle" font-size="13" fill="#a9b6c2">people</text>
+
+    <!-- agent chat -->
+    <rect x="210" y="96" width="510" height="270" rx="20" fill="#6fcec9" fill-opacity="0.04" stroke="#6fcec9" stroke-opacity="0.7" stroke-width="2" stroke-dasharray="8 6"/>
+    <text x="230" y="126" font-size="14" font-weight="700" fill="#6fcec9" letter-spacing="1.5">AGENT CHAT · TWO IMAGES</text>
+
+    <rect x="240" y="180" width="180" height="110" rx="14" fill="#223040" stroke="#3c9b96" stroke-width="2"/>
+    <text x="330" y="222" text-anchor="middle" font-size="18" font-weight="700" fill="#ffffff">chat-ui</text>
+    <text x="330" y="246" text-anchor="middle" font-size="13" fill="#a9b6c2">nginx · the web app</text>
+
+    <rect x="510" y="180" width="180" height="110" rx="14" fill="#223040" stroke="#f5c36e" stroke-width="2"/>
+    <text x="600" y="222" text-anchor="middle" font-size="18" font-weight="700" fill="#ffffff">chat-api</text>
+    <text x="600" y="246" text-anchor="middle" font-size="13" fill="#a9b6c2">AG-UI client, history</text>
+
+    <line x1="170" y1="235" x2="236" y2="235" stroke="#a9b6c2" stroke-width="2" marker-end="url(#a)"/>
+    <line x1="420" y1="235" x2="506" y2="235" stroke="#a9b6c2" stroke-width="2" marker-end="url(#a)"/>
+    <text x="463" y="224" text-anchor="middle" font-size="13" fill="#a9b6c2" font-family="'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace">/api/</text>
+
+    <!-- your systems -->
+    <text x="925" y="96" text-anchor="middle" font-size="14" font-weight="700" fill="#f5c36e" letter-spacing="1.5">YOUR SYSTEMS</text>
+    <rect x="800" y="112" width="250" height="64" rx="12" fill="#223040" stroke="#34475a" stroke-width="2"/>
+    <text x="820" y="140" font-size="16" font-weight="700" fill="#ffffff">Agent registry</text>
+    <text x="820" y="161" font-size="13" fill="#a9b6c2">the agents on offer</text>
+    <rect x="800" y="190" width="250" height="64" rx="12" fill="#223040" stroke="#f5c36e" stroke-opacity="0.8" stroke-width="2"/>
+    <text x="820" y="218" font-size="16" font-weight="700" fill="#ffffff">The agents</text>
+    <text x="820" y="239" font-size="13" fill="#a9b6c2">run by their teams</text>
+    <rect x="800" y="268" width="250" height="64" rx="12" fill="#223040" stroke="#34475a" stroke-width="2"/>
+    <text x="820" y="296" font-size="16" font-weight="700" fill="#ffffff">PostgreSQL</text>
+    <text x="820" y="317" font-size="13" fill="#a9b6c2">conversations</text>
+    <rect x="800" y="346" width="250" height="64" rx="12" fill="#223040" stroke="#34475a" stroke-width="2"/>
+    <text x="820" y="374" font-size="16" font-weight="700" fill="#ffffff">OpenBao</text>
+    <text x="820" y="395" font-size="13" fill="#a9b6c2">fixed agent tokens</text>
+
+    <line x1="690" y1="210" x2="796" y2="146" stroke="#a9b6c2" stroke-width="2" marker-end="url(#a)"/>
+    <line x1="690" y1="225" x2="796" y2="222" stroke="#f5c36e" stroke-width="2.5" marker-end="url(#y)"/>
+    <rect x="708" y="212" width="70" height="24" rx="12" fill="#f5c36e"/>
+    <text x="743" y="229" text-anchor="middle" font-size="13" font-weight="800" fill="#2d3c4b">AG-UI</text>
+    <line x1="690" y1="250" x2="796" y2="300" stroke="#a9b6c2" stroke-width="2" marker-end="url(#a)"/>
+    <line x1="690" y1="270" x2="796" y2="374" stroke="#a9b6c2" stroke-width="2" marker-end="url(#a)"/>
+
+    <!-- keycloak -->
+    <rect x="330" y="420" width="270" height="90" rx="14" fill="#223040" stroke="#34475a" stroke-width="2"/>
+    <text x="465" y="458" text-anchor="middle" font-size="17" font-weight="700" fill="#ffffff">Keycloak</text>
+    <text x="465" y="482" text-anchor="middle" font-size="13" fill="#a9b6c2">people, the chat API's own account</text>
+
+    <path d="M105 280 L105 465 L326 465" fill="none" stroke="#a9b6c2" stroke-width="2" stroke-dasharray="4 4" marker-end="url(#a)"/>
+    <text x="120" y="455" font-size="13" fill="#a9b6c2">sign in</text>
+    <path d="M600 290 L600 380 L540 380 L540 416" fill="none" stroke="#a9b6c2" stroke-width="2" marker-end="url(#a)"/>
+    <text x="612" y="350" font-size="13" fill="#a9b6c2">its own token</text>
+  </g>
+</svg>

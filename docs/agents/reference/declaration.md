@@ -1,0 +1,103 @@
+# Agent declaration
+
+What the agent registry holds about your agent, and when Agent Chat offers it. The registry is our build of
+[agentregistry](https://github.com/agentregistry-dev/agentregistry): see [deployment](../../deployment.md#agent-registry).
+How to send these documents: [declare your agent](../how-to/declare.md).
+
+Three documents, in one YAML file:
+
+```yaml
+apiVersion: ar.dev/v1alpha1
+kind: Runtime                    # once per registry: agents that run outside it
+metadata:
+  name: external
+spec:
+  type: External
+---
+apiVersion: ar.dev/v1alpha1
+kind: Agent                      # who your agent is
+metadata:
+  name: leave
+  tag: v1
+  annotations:
+    ai-build.dev/auth: static
+spec:
+  title: Leave
+  description: Your days of leave, from the HR policy.
+  source:
+    endpoints:
+      - protocol: AGUI
+        port: 8080
+        path: /ag-ui
+---
+apiVersion: ar.dev/v1alpha1
+kind: Deployment                 # where it answers
+metadata:
+  name: leave
+spec:
+  targetRef:
+    kind: Agent
+    name: leave
+    tag: v1
+  runtimeRef:
+    kind: Runtime
+    name: external
+  runtimeConfig:
+    host: leave.hr.internal
+```
+
+## Agent
+
+| Field | |
+|---|---|
+| `metadata.name` | Your agent's identifier: its key in the vault (`agent-tokens/<name>`) and in the chat's address (`/?agent=<name>` opens a new conversation with it) |
+| `metadata.tag` | Version of the declaration; the deployment targets one |
+| `metadata.annotations` | Your agent's [auth mode](#auth-modes) |
+| `spec.title` | The name people read in the list of agents |
+| `spec.description` | The line people read under it |
+| `spec.source.endpoints` | One endpoint with `protocol: AGUI`, its `port` and `path` |
+
+## Deployment
+
+| Field | |
+|---|---|
+| `spec.targetRef` | The `Agent` and its `tag` |
+| `spec.runtimeRef` | The `External` runtime |
+| `spec.runtimeConfig.host` | The host where your agent answers, as Agent Chat's API reaches it |
+
+The address Agent Chat calls is `http://<host>:<port><path>`, here `http://leave.hr.internal:8080/ag-ui`.
+
+## Auth modes
+
+| `ai-build.dev/auth` | `ai-build.dev/audience` | Agent Chat sends | Set up |
+|---|---|---|---|
+| absent | absent | no token | nothing |
+| `static` | absent | a fixed token, read from the vault on every run | [fixed token](../how-to/fixed-token.md) |
+| `oidc` | the audience your agent expects | an OpenID Connect token of Agent Chat, for that audience | [OpenID Connect](../how-to/oidc.md) |
+
+## When Agent Chat offers your agent
+
+On every page of the list and on every run, Agent Chat asks the registry. Your agent is offered while:
+
+- the `Agent` declares an `AGUI` endpoint;
+- a `Deployment` targets it and is ready (`Ready=True`);
+- its annotations are valid.
+
+There is no delay: a declared agent shows up on the next refresh of the list; a removed deployment stops the next run.
+
+## Refusals
+
+The registry answers `200` and lists each document with its `status`: check that none is `failed`.
+
+| `error` | Fix |
+|---|---|
+| `prepare: ai-build.dev/auth: oidc requires ai-build.dev/audience` | add the audience |
+| `prepare: ai-build.dev/audience is only allowed with ai-build.dev/auth: oidc` | remove the audience, or switch to `oidc` |
+| `prepare: ai-build.dev/auth must be oidc or static, got "…"` | fix the mode, or remove the annotation |
+
+A deployment the registry accepts can still be not ready. Its `status.conditions` say why:
+
+| Reason | Fix |
+|---|---|
+| `MissingHost` | add `spec.runtimeConfig.host` |
+| `NoEndpoint` | give the agent's endpoint a `port` |

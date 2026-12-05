@@ -29,6 +29,7 @@
     "worktree:merge": ".claude/skills/merge-worktree/scripts/worktree-merge.sh",
     "check": "node scripts/architecture/check.mjs",
     "check:changed": "node scripts/architecture/check.mjs --changed",
+    "check:overview": "node scripts/architecture/check-overview.mjs",
     "fix": "scripts/fix.sh",
     "adr:compact": "node .claude/skills/compact-adrs/scripts/adr-compact.mjs",
     "architecture:baseline": "node scripts/architecture/check.mjs --update-baseline",

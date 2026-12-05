@@ -3,13 +3,7 @@
 Agent Chat ships as two images. Everything else is the company's own systems, which the chat reaches at the
 addresses you give it.
 
-```
-browser ──▶ chat-ui (nginx) ──/api/──▶ chat-api ──▶ agent registry   (the agents on offer)
-   │                                      ├──────▶ the agents         (AG-UI)
-   │                                      ├──────▶ PostgreSQL         (conversations)
-   │                                      ├──────▶ OpenBao            (fixed agent tokens)
-   └──────────────▶ Keycloak ◀────────────┘                           (people and the chat API's own account)
-```
+![chat-ui relays /api/ to chat-api, which reaches the agent registry, the agents over AG-UI, PostgreSQL and OpenBao; people and the chat API sign in with Keycloak](../assets/deployment.svg)
 
 ## Images
 
@@ -103,6 +97,8 @@ Upstream agentregistry does not yet accept AG-UI endpoints. `packages/agent-regi
 fork that does, with an `External` runtime that starts nothing and turns `spec.runtimeConfig.host` into the
 endpoint address: build it as is, or start from it with your own runtime. `packages/demo-agent/registry.yaml` is an
 example of an agent declared this way.
+
+Declaring an agent, its auth modes and what it receives: [the agent docs](README.md).
 
 ## Releasing
 

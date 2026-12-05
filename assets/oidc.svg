@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="440" viewBox="0 0 1000 440" role="img" aria-labelledby="t d">
+  <title id="t">OpenID Connect</title>
+  <desc id="d">Agent Chat asks Keycloak for a token with client credentials and scope hr-leave, and gets a token with azp chat-api and aud hr-leave. It calls the gateway with Authorization: Bearer and the token. The gateway checks iss and aud, then passes the request to the agent leave.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1a242e"/><stop offset="1" stop-color="#2d3c4b"/>
+    </linearGradient>
+    <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#a9b6c2"/>
+    </marker>
+    <marker id="y" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#f5c36e"/>
+    </marker>
+    <marker id="t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#6fcec9"/>
+    </marker>
+  </defs>
+  <rect width="1000" height="440" rx="24" fill="url(#bg)"/>
+  <g font-family="Inter,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+    <text x="500" y="48" text-anchor="middle" font-size="24" font-weight="700" fill="#ffffff">A token from your identity provider, for your agent</text>
+
+    <rect x="50" y="170" width="200" height="100" rx="14" fill="#223040" stroke="#3c9b96" stroke-width="2"/>
+    <text x="150" y="215" text-anchor="middle" font-size="18" font-weight="700" fill="#ffffff">Agent Chat</text>
+    <text x="150" y="240" text-anchor="middle" font-size="13" fill="#a9b6c2">its own account</text>
+
+    <rect x="560" y="80" width="200" height="90" rx="14" fill="#223040" stroke="#34475a" stroke-width="2"/>
+    <text x="660" y="120" text-anchor="middle" font-size="18" font-weight="700" fill="#ffffff">Keycloak</text>
+    <text x="660" y="144" text-anchor="middle" font-size="13" fill="#a9b6c2">identity provider</text>
+
+    <rect x="560" y="300" width="160" height="90" rx="14" fill="#223040" stroke="#6fcec9" stroke-width="2"/>
+    <text x="640" y="338" text-anchor="middle" font-size="18" font-weight="700" fill="#ffffff">Gateway</text>
+    <text x="640" y="362" text-anchor="middle" font-size="13" fill="#a9b6c2">checks iss, aud</text>
+
+    <rect x="780" y="300" width="180" height="90" rx="14" fill="#223040" stroke="#f5c36e" stroke-width="2"/>
+    <text x="870" y="350" text-anchor="middle" font-size="18" font-weight="700" fill="#ffffff">agent "leave"</text>
+
+    <!-- 1: token request and answer -->
+    <path d="M200 170 L200 110 L556 110" fill="none" stroke="#a9b6c2" stroke-width="2" marker-end="url(#a)"/>
+    <circle cx="232" cy="92" r="12" fill="#6fcec9"/>
+    <text x="232" y="97" text-anchor="middle" font-size="13" font-weight="800" fill="#2d3c4b">1</text>
+    <text x="254" y="97" font-size="13" fill="#ffffff" font-family="'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace">client credentials, scope=hr-leave</text>
+    <path d="M556 145 L230 145 L230 166" fill="none" stroke="#6fcec9" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#t)"/>
+    <text x="254" y="166" font-size="13" fill="#6fcec9" font-family="'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace">token: azp=chat-api, aud=hr-leave</text>
+
+    <!-- 2: call through the gateway -->
+    <path d="M150 270 L150 345 L556 345" fill="none" stroke="#f5c36e" stroke-width="2.5" marker-end="url(#y)"/>
+    <circle cx="182" cy="327" r="12" fill="#6fcec9"/>
+    <text x="182" y="332" text-anchor="middle" font-size="13" font-weight="800" fill="#2d3c4b">2</text>
+    <text x="204" y="332" font-size="13" fill="#ffffff" font-family="'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace">Authorization: Bearer &lt;token&gt;</text>
+    <line x1="720" y1="345" x2="776" y2="345" stroke="#f5c36e" stroke-width="2.5" marker-end="url(#y)"/>
+  </g>
+</svg>

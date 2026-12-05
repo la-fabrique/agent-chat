@@ -26,6 +26,11 @@ if ! out=$(node "$root/scripts/architecture/check.mjs" --changed 2>&1); then
     failures+="Vérifications d'architecture (npm run check:changed) :"$'\n'"$(echo "$out" | only_failures | head -n 120)"$'\n'
 fi
 
+# The overview only drifts when a decision, the model or the overview itself changes.
+if echo "$changed" | grep -qE '^design/architecture/(overview\.md|decisions/|workspace\.json|systems/)'; then
+    out=$(node "$root/scripts/architecture/check-overview.mjs" 2>&1) || failures+="$out"$'\n'"Règle : .claude/rules/c4-docs.md, « overview.md à jour »."$'\n'
+fi
+
 # core-ui: grep only, and only on the changed sources of the web apps that use it, so most stops cost nothing.
 ui_sources=$(echo "$changed" | grep -E '^packages/[^/]+/src/.+\.(ts|tsx|css)$')
 if [ -n "$ui_sources" ]; then

@@ -1,5 +1,5 @@
 # The demo agent: a real agent on a real LLM, the developer's, to show the chat. Tests never use it.
-# Docs: https://docs.docker.com/ai/docker-agent/ (configuration, flavors, providers).
+# Docs: https://docker.github.io/docker-agent/ (configuration, flavors, providers).
 #
 # Default: an Anthropic model, key in ANTHROPIC_API_KEY.
 # Flavor "openai": any endpoint compatible with OpenAI Chat Completions, at DEMO_AGENT_BASE_URL with the key in
