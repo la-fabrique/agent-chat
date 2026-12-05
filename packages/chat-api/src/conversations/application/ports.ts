@@ -4,7 +4,7 @@
 import type { CatalogAgent } from '../../agent-catalog/index.ts';
 import type { Conversation } from '../domain/conversation.ts';
 import type { ListQuery } from '../domain/conversation-page.ts';
-import type { ChatMessage } from '../domain/message.ts';
+import type { ChatMessage, QuestionMessage } from '../domain/message.ts';
 
 export interface ConversationStore {
     /**
@@ -26,12 +26,14 @@ export interface MessageStore {
     list(conversationId: string): Promise<ChatMessage[]>;
     /** Adds the person's message if it is new, and removes every message written after it. */
     startTurn(conversationId: string, question: ChatMessage): Promise<void>;
-    /** Adds the agent's reply, or replaces its text; never touches a message of the person. */
+    /** Adds the agent's reply, or replaces its text; never touches a message of the person or a question. */
     saveReply(conversationId: string, reply: ChatMessage): Promise<void>;
-    /** Adds the agent's question; a question asked again keeps its first wording. */
-    saveQuestion(conversationId: string, question: ChatMessage): Promise<void>;
+    /** Adds the agent's question, under an identifier of the chat. */
+    saveQuestion(conversationId: string, question: QuestionMessage): Promise<void>;
     /** Records the person's answer to a question; ChatError question_answered when it already has one. */
     saveAnswer(conversationId: string, questionId: string, choice: string): Promise<void>;
+    /** Takes back the answer of a run the agent never started: the question waits again. */
+    withdrawAnswer(conversationId: string, questionId: string): Promise<void>;
 }
 
 /** Token presented to an agent, as the agent declares it. */

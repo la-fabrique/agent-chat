@@ -38,7 +38,7 @@ export class ChatApi {
         return this.run(agent, conversationId, { id: message.id, role: 'user', content: message.text }, signal);
     }
 
-    /** Answers the agent's question: the result of its call, and no new message; returns the stream of the reply. */
+    /** Answers the agent's question, named by the chat's id, with no new message; returns the stream of the reply. */
     answer(agent: string, conversationId: string, questionId: string, choice: string): Promise<AsyncGenerator<ReplyEvent>> {
         return this.run(agent, conversationId, { id: randomUUID(), role: 'tool', toolCallId: questionId, content: choice });
     }

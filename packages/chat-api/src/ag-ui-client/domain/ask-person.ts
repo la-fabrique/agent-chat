@@ -62,17 +62,20 @@ function questionOf(toolCallId: string, args: string): AskedQuestion | undefined
     return { toolCallId, question, choices };
 }
 
-/** The answer the web app sends: the result of a call, as the last message of its run. */
+/** The answer the web app sends: a tool result, as the last message of its run, that names the question by the chat's id. */
 export function answerOf(input: RunInput): { toolCallId: string; choice: string } | undefined {
     const last = input.messages.at(-1);
     if (last?.role !== 'tool' || typeof last.toolCallId !== 'string' || typeof last.content !== 'string') return undefined;
     return { toolCallId: last.toolCallId, choice: last.content };
 }
 
-/** The question as the agent sees it again in the history: its call, then its result when it has one. */
-export function questionMessages(asked: AskedQuestion, result: string | undefined): RunMessage[] {
+/**
+ * The question as the agent sees it again in the history, under the chat's message id: its call, then its result when
+ * it has one.
+ */
+export function questionMessages(id: string, asked: AskedQuestion, result: string | undefined): RunMessage[] {
     const call: RunMessage = {
-        id: asked.toolCallId,
+        id,
         role: 'assistant',
         toolCalls: [
             {
@@ -83,5 +86,5 @@ export function questionMessages(asked: AskedQuestion, result: string | undefine
         ]
     };
     if (result === undefined) return [call];
-    return [call, { id: `${asked.toolCallId}-result`, role: 'tool', toolCallId: asked.toolCallId, content: result }];
+    return [call, { id: `${id}-result`, role: 'tool', toolCallId: asked.toolCallId, content: result }];
 }

@@ -15,7 +15,7 @@ export const SLOW_REPLY = `Let me check${'.'.repeat(20)}`;
 /** What the agent writes once it has the person's answer. */
 export const AFTER_ANSWER = 'Done.';
 
-export type ReceivedMessage = { id: string; role: string; content?: string; toolCallId?: string };
+export type ReceivedMessage = { id: string; role: string; content?: string; toolCalls?: { id: string }[]; toolCallId?: string };
 export type AgentRun = {
     threadId: string;
     messages: ReceivedMessage[];

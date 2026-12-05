@@ -3,21 +3,36 @@
 // so what the chat keeps is what the agent knows of the conversation.
 import { ChatError } from '../../shared/errors.ts';
 
-/** A question of the agent: its text is the message's, its identifier the agent's call. */
-export type Question = { choices: string[]; answer?: string };
+/**
+ * A question of the agent: its text is the message's, its identifier the chat's. `toolCallId` is the agent's call,
+ * which the agent may number afresh on every run, so it never identifies the question.
+ */
+export type Question = { toolCallId: string; choices: string[]; answer?: string };
 
 export type ChatMessage = { id: string; role: 'user' | 'assistant'; text: string; question?: Question };
+
+export type QuestionMessage = ChatMessage & { question: Question };
 
 /** What starts a run, the person's message or their answer to a question, and the conversation the agent receives. */
 export type Turn =
     | { kind: 'message'; message: ChatMessage; history: ChatMessage[] }
     | { kind: 'answer'; questionId: string; choice: string; history: ChatMessage[] };
 
+/** The question and its answer as the person sees them: the agent's call stays between the chat and the agent. */
+export type ShownMessage = Omit<ChatMessage, 'question'> & { question?: Omit<Question, 'toolCallId'> };
+
+export const shownMessage = ({ question, ...message }: ChatMessage): ShownMessage => {
+    if (!question) return message;
+    const { toolCallId: _call, ...shown } = question;
+    return { ...message, question: shown };
+};
+
 /**
  * A message the chat does not know yet is a new one. The person's last message, sent again, asks for a new reply:
  * the replies that followed it go away, and the agent gets the message under `resentId`, because an agent that keeps
  * its own history takes a message id it already answered as history, with nothing new to answer. Any other known
- * message would rewrite the past, which the chat refuses.
+ * message would rewrite the past, which the chat refuses, as would a new reply once the person answered a question
+ * after their message: the agent may already have acted on that answer.
  */
 export function turnOf(stored: ChatMessage[], sent: { id: string; text: string }, resentId: string): Turn {
     const index = stored.findIndex(m => m.id === sent.id);
@@ -28,6 +43,7 @@ export function turnOf(stored: ChatMessage[], sent: { id: string; text: string }
     }
     const message = stored[index];
     if (message?.role !== 'user' || stored.findLastIndex(m => m.role === 'user') !== index) throw new ChatError('invalid_run');
+    if (stored.slice(index + 1).some(m => m.question?.answer !== undefined)) throw new ChatError('invalid_run');
     return { kind: 'message', message, history: [...stored.slice(0, index), { ...message, id: resentId }] };
 }
 
@@ -37,7 +53,7 @@ export function isWaiting(messages: ChatMessage[], index: number): boolean {
     return question !== undefined && question.answer === undefined && !messages.slice(index + 1).some(m => m.role === 'user');
 }
 
-/** The person answers a waiting question once, with one of its choices. */
+/** The person answers a waiting question once, with one of its choices; the web app names the question by its id. */
 export function answerTurn(stored: ChatMessage[], answer: { toolCallId: string; choice: string }): Turn {
     const index = stored.findIndex(m => m.id === answer.toolCallId && m.question);
     const question = stored[index]?.question;

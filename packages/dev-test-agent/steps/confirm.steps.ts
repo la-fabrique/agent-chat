@@ -99,7 +99,9 @@ Then('she is told the answer is not one of the choices', function (this: Scenari
 Then('the {quoted} agent is told Marie did not answer its question', async function (this: ScenarioWorld, title: string) {
     const asked = await questionOf(this);
     const messages = (await this.runsOf(title)).at(-1)?.messages ?? [];
-    const result = messages.find(m => m.role === 'tool' && m.toolCallId === asked.id);
+    // The agent knows the question by its own call, carried by the message the chat keeps the question under.
+    const call = messages.find(m => m.id === asked.id)?.toolCalls?.[0]?.id;
+    const result = messages.find(m => m.role === 'tool' && m.toolCallId === call);
     assert.ok(result, 'the agent got no result for its question');
     assert.ok(!asked.question?.choices.includes(result.content ?? ''), 'the agent got a choice as the result');
     assert.equal(messages.at(-1)?.role, 'user');

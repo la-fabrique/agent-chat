@@ -27,7 +27,7 @@ export function runAgent(agent: string, conversationId: string, message: { id: s
     return follow(new HttpAgent({ url, fetch: apiFetch(options.signal) }), input, options.onEvent);
 }
 
-/** The answer as a run of the agent: the result of the agent's call to ask Marie, and no new message. */
+/** The answer as a run of the agent: a tool result naming the question by the chat's id, and no new message. */
 export function answerQuestion(
     agent: string,
     conversationId: string,

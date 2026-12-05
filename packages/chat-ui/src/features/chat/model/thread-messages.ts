@@ -15,14 +15,16 @@ export type ThreadItem =
 const PENDING_REPLY = 'pending-reply';
 
 export function threadItemsOf(conversation: Conversation, streaming: boolean): ThreadItem[] {
-    const { messages, failure } = conversation;
+    const { messages, failure, replyFrom } = conversation;
     const sent = messages.at(-1);
-    const waitingForReply = (sent?.role === 'user' || sent?.question?.answer !== undefined) && (streaming || !!failure);
+    const replied =
+        replyFrom === undefined ? sent?.role !== 'user' && sent?.question?.answer === undefined : messages.slice(replyFrom).some(m => m.role === 'assistant');
+    const waitingForReply = !replied && (streaming || !!failure);
     const shown = waitingForReply ? [...messages, { id: PENDING_REPLY, role: 'assistant' as const, text: '' }] : messages;
     return shown.map((message, i): ThreadItem => {
         if (message.role === 'user') return { id: message.id, role: 'user', text: message.text };
         const last = i === shown.length - 1;
-        const question = message.question && { ...message.question, waiting: !streaming && isWaiting(conversation, message.id) };
+        const question = message.question && { ...message.question, waiting: isWaiting(conversation, message.id) };
         return {
             id: message.id,
             role: 'assistant',

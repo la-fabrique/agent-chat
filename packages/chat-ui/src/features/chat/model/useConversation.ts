@@ -59,6 +59,13 @@ export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
         setConversation(current.current);
     }, []);
 
+    /** The conversation as the chat keeps it, when it can be read. */
+    const showSaved = useCallback(async () => {
+        const id = current.current.id;
+        const saved = id ? await api.messages(id).catch(() => undefined) : undefined;
+        if (saved) update(c => withSaved(c, saved));
+    }, [update]);
+
     const takeOver = useCallback((): Following => {
         active.current?.controller.abort();
         const following = { controller: new AbortController(), stopped: false };
@@ -139,7 +146,10 @@ export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
         [run]
     );
 
-    /** Refused, the conversation is shown again as the chat keeps it, with the question still waiting or answered. */
+    /**
+     * Refused or failed, the conversation is shown again as the chat keeps it: an agent that never got the answer
+     * leaves the question waiting.
+     */
     const answer = useCallback(
         async (agent: string, questionId: string, choice: string) => {
             try {
@@ -147,14 +157,13 @@ export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
                     c => addAnswer(c, questionId, choice),
                     options => answerQuestion(agent, current.current.threadId, { questionId, choice }, options)
                 );
+                if (current.current.failure) await showSaved();
             } catch (e) {
                 setError(messageOf(e));
-                const id = current.current.id;
-                const saved = id ? await api.messages(id).catch(() => undefined) : undefined;
-                if (saved) update(c => withSaved(c, saved));
+                await showSaved();
             }
         },
-        [run, update]
+        [run, showSaved]
     );
 
     /** Refused before the agent received it, the message leaves the conversation and Marie can send it again. */
@@ -184,12 +193,10 @@ export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
                 await ask(agent, question, forgetLastReplies);
             } catch (e) {
                 setError(messageOf(e));
-                const id = current.current.id;
-                const saved = id ? await api.messages(id).catch(() => undefined) : undefined;
-                if (saved) update(c => withSaved(c, saved));
+                await showSaved();
             }
         },
-        [ask, update]
+        [ask, showSaved]
     );
 
     /** Resolves once the reply is stopped; what the agent had written stays shown. */
