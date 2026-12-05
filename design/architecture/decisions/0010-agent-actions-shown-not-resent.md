@@ -1,9 +1,9 @@
 ---
-status: accepted
+status: superseded
 date: 2026-12-05
 elements: [chatApi, chatDb, chatUi, aiAgent]
 supersedes: null
-superseded-by: null
+superseded-by: "0011"
 ---
 # 0010. Agent's actions kept and shown, not sent back to the agent
 
