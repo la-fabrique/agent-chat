@@ -3,24 +3,43 @@
 import type pg from 'pg';
 import { ChatError } from '../../shared/errors.ts';
 import type { MessageStore } from '../application/ports.ts';
-import type { ChatMessage } from '../domain/message.ts';
+import type { Action, ChatMessage } from '../domain/message.ts';
 
-type Row = { id: string; role: ChatMessage['role']; text: string; choices: string[] | null; answer: string | null; tool_call_id: string | null };
+type Row = {
+    id: string;
+    role: ChatMessage['role'];
+    text: string;
+    choices: string[] | null;
+    answer: string | null;
+    tool_call_id: string | null;
+    tool: string | null;
+    tool_input: string | null;
+    tool_result: string | null;
+    failed: boolean;
+};
 
-function fromRow({ id, role, text, choices, answer, tool_call_id }: Row): ChatMessage {
+const COLUMNS = 'id, role, text, choices, answer, tool_call_id, tool, tool_input, tool_result, failed';
+
+function fromRow(row: Row): ChatMessage {
+    const { id, role, text, choices, answer, tool_call_id } = row;
+    if (row.tool !== null) return { id, role, text, action: actionOf(row, row.tool) };
     if (!choices) return { id, role, text };
     // A question saved before the column existed was identified by the agent's call.
     const toolCallId = tool_call_id ?? id;
     return { id, role, text, question: answer === null ? { toolCallId, choices } : { toolCallId, choices, answer } };
 }
 
+function actionOf({ tool_call_id, tool_input, tool_result, failed }: Row, tool: string): Action {
+    const action: Action = { toolCallId: tool_call_id ?? '', tool, input: tool_input ?? '' };
+    if (tool_result !== null) action.result = tool_result;
+    if (failed) action.failed = true;
+    return action;
+}
+
 export function createPgMessageStore(pool: Pick<pg.Pool, 'query'>): MessageStore {
     return {
         async list(conversationId) {
-            const { rows } = await pool.query<Row>(
-                'SELECT id, role, text, choices, answer, tool_call_id FROM chat.messages WHERE conversation_id = $1 ORDER BY position',
-                [conversationId]
-            );
+            const { rows } = await pool.query<Row>(`SELECT ${COLUMNS} FROM chat.messages WHERE conversation_id = $1 ORDER BY position`, [conversationId]);
             return rows.map(fromRow);
         },
         async startTurn(conversationId, question) {
@@ -39,7 +58,7 @@ export function createPgMessageStore(pool: Pick<pg.Pool, 'query'>): MessageStore
             await pool.query(
                 `INSERT INTO chat.messages (conversation_id, id, role, text) VALUES ($1, $2, 'assistant', $3)
                  ON CONFLICT (conversation_id, id) DO UPDATE SET text = EXCLUDED.text
-                 WHERE chat.messages.role = 'assistant' AND chat.messages.choices IS NULL`,
+                 WHERE chat.messages.role = 'assistant' AND chat.messages.choices IS NULL AND chat.messages.tool IS NULL`,
                 [conversationId, reply.id, reply.text]
             );
         },
@@ -51,6 +70,16 @@ export function createPgMessageStore(pool: Pick<pg.Pool, 'query'>): MessageStore
                 JSON.stringify(question.question.choices),
                 question.question.toolCallId
             ]);
+        },
+        async saveAction(conversationId, { id, action }) {
+            await pool.query(
+                `INSERT INTO chat.messages (conversation_id, id, role, text, tool_call_id, tool, tool_input, tool_result, failed)
+                 VALUES ($1, $2, 'assistant', '', $3, $4, $5, $6, $7)
+                 ON CONFLICT (conversation_id, id) DO UPDATE
+                 SET tool_input = EXCLUDED.tool_input, tool_result = EXCLUDED.tool_result, failed = EXCLUDED.failed
+                 WHERE chat.messages.tool IS NOT NULL`,
+                [conversationId, id, action.toolCallId, action.tool, action.input, action.result ?? null, action.failed ?? false]
+            );
         },
         async saveAnswer(conversationId, questionId, choice) {
             const { rowCount } = await pool.query(

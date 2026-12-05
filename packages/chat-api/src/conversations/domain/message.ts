@@ -1,6 +1,6 @@
-// Messages of a conversation as the chat keeps them: the person's messages, the agent's replies, text only, and the
-// questions the agent asked the person, with their choices and the answer. The agent receives them all on every run,
-// so what the chat keeps is what the agent knows of the conversation.
+// Messages of a conversation as the chat keeps them: the person's messages, the agent's replies, text only, the
+// questions the agent asked the person, with their choices and the answer, and the actions the agent ran. The agent
+// receives them all on every run but its actions, so the rest of what the chat keeps is what the agent knows.
 import { ChatError } from '../../shared/errors.ts';
 
 /**
@@ -9,9 +9,20 @@ import { ChatError } from '../../shared/errors.ts';
  */
 export type Question = { toolCallId: string; choices: string[]; answer?: string };
 
-export type ChatMessage = { id: string; role: 'user' | 'assistant'; text: string; question?: Question };
+/**
+ * An action the agent ran itself: the tool, what the agent sent it, what it got back. `failed`: the reply failed before
+ * the result came.
+ */
+export type Action = { toolCallId: string; tool: string; input: string; result?: string; failed?: true };
+
+export type ChatMessage = { id: string; role: 'user' | 'assistant'; text: string; question?: Question; action?: Action };
 
 export type QuestionMessage = ChatMessage & { question: Question };
+
+export type ActionMessage = ChatMessage & { action: Action };
+
+/** What the agent gets back of the conversation: everything but its own actions. */
+export const forAgent = (history: ChatMessage[]): ChatMessage[] => history.filter(m => !m.action);
 
 /** What starts a run, the person's message or their answer to a question, and the conversation the agent receives. */
 export type Turn =

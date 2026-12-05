@@ -223,7 +223,7 @@ describe('agent runs', () => {
                 ['ask_person']
             );
         });
-        it('keeps the question with its choices in the conversation', async () => {
+        it('keeps the question with its choices in the conversation, not as an action of the agent', async () => {
             const id = randomUUID();
             await asked(id);
             const history = await chat.conversations.history(marie, id);
@@ -235,6 +235,10 @@ describe('agent runs', () => {
                 question: { choices: booking.choices }
             });
             assert.notEqual(question?.id, 'call_1');
+            assert.deepEqual(
+                history.filter(m => m.action),
+                []
+            );
         });
         it('sends the answer to the agent without a new message, and keeps it with the question', async () => {
             const id = randomUUID();

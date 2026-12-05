@@ -18,3 +18,4 @@ export {
     textDelta,
     toThread
 } from './domain/run.ts';
+export { isRunError, type ToolCallEvent, toolCallEvent } from './domain/tool-calls.ts';

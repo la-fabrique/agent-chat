@@ -63,3 +63,17 @@ Hypotheses to resolve: none.
 Epics:
 
 - Confirm an agent's action
+
+### C3. Marie sees what an agent does
+
+Demo: Marie asks the "Leave" agent how many days she has left; while it works, a line under its message shows
+"Read leave balance". She opens the line and sees what the agent sent and what it got back. She finds the line again
+when she reopens the conversation.
+
+Requires: nothing.
+
+Hypotheses to resolve: none.
+
+Epics:
+
+- See an agent's actions

@@ -84,5 +84,14 @@
         "answered": "Votre réponse : {{answer}}",
         "notAnswered": "Sans réponse",
         "choices": "Réponses à la question de l'agent"
+    },
+    "action": {
+        "sent": "Envoyé",
+        "result": "Reçu",
+        "failed": ", n'a pas marché",
+        "interrupted": ", interrompue",
+        "ran_one": "{{count}} action exécutée",
+        "ran_many": "{{count}} actions exécutées",
+        "ran_other": "{{count}} actions exécutées"
     }
 }

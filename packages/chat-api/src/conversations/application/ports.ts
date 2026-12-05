@@ -4,7 +4,7 @@
 import type { CatalogAgent } from '../../agent-catalog/index.ts';
 import type { Conversation } from '../domain/conversation.ts';
 import type { ListQuery } from '../domain/conversation-page.ts';
-import type { ChatMessage, QuestionMessage } from '../domain/message.ts';
+import type { ActionMessage, ChatMessage, QuestionMessage } from '../domain/message.ts';
 
 export interface ConversationStore {
     /**
@@ -30,6 +30,8 @@ export interface MessageStore {
     saveReply(conversationId: string, reply: ChatMessage): Promise<void>;
     /** Adds the agent's question, under an identifier of the chat. */
     saveQuestion(conversationId: string, question: QuestionMessage): Promise<void>;
+    /** Adds the agent's action, or updates its input, result and failure; keeps the place of its first save. */
+    saveAction(conversationId: string, action: ActionMessage): Promise<void>;
     /** Records the person's answer to a question; ChatError question_answered when it already has one. */
     saveAnswer(conversationId: string, questionId: string, choice: string): Promise<void>;
     /** Takes back the answer of a run the agent never started: the question waits again. */

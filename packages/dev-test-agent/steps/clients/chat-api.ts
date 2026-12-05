@@ -6,7 +6,9 @@ export type AgentChoice = { agent: string; name: string; description: string };
 export type ConversationSummary = { id: string; agent: string; title: string; archived: boolean };
 /** A question of the agent: its text is the message's; the answer, once Marie gave it. */
 export type StoredQuestion = { choices: string[]; answer?: string };
-export type StoredMessage = { id: string; role: 'user' | 'assistant'; text: string; question?: StoredQuestion };
+/** An action the agent ran itself: what it sent the tool, what it got back once it came, and whether the reply failed first. */
+export type StoredAction = { toolCallId: string; tool: string; input: string; result?: string; failed?: true };
+export type StoredMessage = { id: string; role: 'user' | 'assistant'; text: string; question?: StoredQuestion; action?: StoredAction };
 export type UserMessage = { id: string; text: string };
 export type ReplyEvent = { type: string; delta?: string; code?: string; name?: string; value?: { conversationId?: string } };
 

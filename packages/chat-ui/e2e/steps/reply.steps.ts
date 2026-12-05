@@ -42,6 +42,12 @@ Then('the agent stops writing', async ({ chat }) => {
     await expect.poll(async () => (await chat.runsOf(title)).at(-1)?.outcome).toBe('stopped');
 });
 
+Then('Marie does not see the reply as failed', async ({ chat }) => {
+    const page = await chat.page('Marie');
+    await waitForResponseEnd(page);
+    await expect(page.getByTestId('reply-failure')).toHaveCount(0);
+});
+
 Then('Marie can write again in the conversation', async ({ chat }) => {
     const title = [...chat.agents.keys()][0] ?? '';
     await chat.behave(title, 'reply');

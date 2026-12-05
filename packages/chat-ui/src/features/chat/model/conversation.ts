@@ -1,6 +1,6 @@
 // Conversation shown, built from the AG-UI events of the replies or from the messages the chat keeps. A followed reply
 // starts again from its first event: each event rewrites the agent's message it names instead of adding to it twice.
-import type { ConversationEvent, RunEvent, StoredMessage } from '../../../shared/api/types.ts';
+import type { ConversationEvent, RunEvent, StoredAction, StoredMessage } from '../../../shared/api/types.ts';
 
 export type ChatMessage = StoredMessage;
 
@@ -80,7 +80,43 @@ export function applyEvent(conversation: Conversation, event: RunEvent): Convers
     if ((event.type === 'TEXT_MESSAGE_CONTENT' || event.type === 'TEXT_MESSAGE_CHUNK') && 'delta' in event)
         return writeReply(conversation, event.messageId, text => text + event.delta);
     if (event.type === 'RUN_ERROR' && 'message' in event) return { ...conversation, failure: event.message };
+    return followAction(conversation, event);
+}
+
+/** Where the reply being written starts: after Marie's last message, or after her answer. */
+export function replyStart(conversation: Conversation): number {
+    return conversation.replyFrom ?? conversation.messages.findLastIndex(m => m.role === 'user') + 1;
+}
+
+// A followed reply starts again from its first event: the action is found by the agent's call within the reply, since
+// the chat keeps it under an identifier of its own.
+function followAction(conversation: Conversation, event: RunEvent): Conversation {
+    if (!('toolCallId' in event) || typeof event.toolCallId !== 'string' || asksPerson(event)) return conversation;
+    const { toolCallId } = event;
+    const from = replyStart(conversation);
+    const index = conversation.messages.findIndex((m, i) => i >= from && m.action?.toolCallId === toolCallId);
+    if (event.type === 'TOOL_CALL_START' && 'toolCallName' in event) {
+        const started: ChatMessage = { id: toolCallId, role: 'assistant', text: '', action: { toolCallId, tool: String(event.toolCallName), input: '' } };
+        if (index < 0) return { ...conversation, messages: [...conversation.messages, started] };
+        return changeAction(conversation, index, action => ({ ...action, input: '' }));
+    }
+    if (index < 0) return conversation;
+    if (event.type === 'TOOL_CALL_ARGS' && 'delta' in event)
+        return changeAction(conversation, index, action => ({ ...action, input: action.input + event.delta }));
+    if (event.type === 'TOOL_CALL_RESULT' && 'content' in event)
+        return changeAction(conversation, index, action => ({ ...action, result: resultText(event.content) }));
     return conversation;
+}
+
+function changeAction(conversation: Conversation, index: number, change: (action: StoredAction) => StoredAction): Conversation {
+    return { ...conversation, messages: conversation.messages.map((m, i) => (i === index && m.action ? { ...m, action: change(m.action) } : m)) };
+}
+
+/** A result is text, or parts whose text is kept. */
+function resultText(content: unknown): string {
+    if (typeof content === 'string') return content;
+    if (!Array.isArray(content)) return '';
+    return content.map(part => (typeof part === 'object' && part !== null && 'text' in part && typeof part.text === 'string' ? part.text : '')).join('');
 }
 
 function writeReply(conversation: Conversation, messageId: string, write: (text: string) => string): Conversation {

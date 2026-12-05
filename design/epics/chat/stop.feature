@@ -12,6 +12,7 @@ Feature: Stop a reply
       Given Marie has written to the "Leave" agent and its reply is being written
       When Marie stops the reply
       Then the agent stops writing
+      And Marie does not see the reply as failed
       And Marie can write again in the conversation
 
   @ADR-3

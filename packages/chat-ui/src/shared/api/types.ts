@@ -5,6 +5,9 @@
 export type RunEvent =
     | { type: 'RUN_STARTED' | 'RUN_FINISHED' }
     | { type: 'TOOL_CALL_START'; toolCallId: string; toolCallName: string }
+    | { type: 'TOOL_CALL_ARGS'; toolCallId: string; delta: string }
+    | { type: 'TOOL_CALL_END'; toolCallId: string }
+    | { type: 'TOOL_CALL_RESULT'; toolCallId: string; content: unknown }
     | { type: 'TEXT_MESSAGE_START' | 'TEXT_MESSAGE_END'; messageId: string }
     | { type: 'TEXT_MESSAGE_CONTENT' | 'TEXT_MESSAGE_CHUNK'; messageId: string; delta: string }
     | { type: 'RUN_ERROR'; code?: string; message: string }
@@ -22,8 +25,14 @@ export type AgentChoice = { agent: string; name: string; description: string };
 /** A question of the agent: the choices it offers Marie, and her answer once given. */
 export type StoredQuestion = { choices: string[]; answer?: string };
 
-/** A message of a conversation as the chat keeps it: text, and for a question of the agent its choices. */
-export type StoredMessage = { id: string; role: 'user' | 'assistant'; text: string; question?: StoredQuestion };
+/**
+ * An action the agent ran itself: the tool, what it sent it, what it got back once it came, and whether the reply
+ * failed before the result.
+ */
+export type StoredAction = { toolCallId: string; tool: string; input: string; result?: string; failed?: true };
+
+/** A message of a conversation as the chat keeps it: text, for a question of the agent its choices, or an action. */
+export type StoredMessage = { id: string; role: 'user' | 'assistant'; text: string; question?: StoredQuestion; action?: StoredAction };
 
 /**
  * Conversation of the list: its title (start of the first message, or the one the person gave), `updatedAt` the

@@ -21,7 +21,8 @@ export function lastUserMessage(input: RunInput): { id: string; text: string } |
     return last && { id: last.id, text: textOf(last.content) };
 }
 
-function textOf(content: unknown): string {
+/** Text of a message or a tool result: plain, or the text of its parts. */
+export function textOf(content: unknown): string {
     if (typeof content === 'string') return content;
     if (!Array.isArray(content)) return '';
     return content.map(part => (isTextPart(part) ? part.text : '')).join('');

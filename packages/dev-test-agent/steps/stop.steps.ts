@@ -23,6 +23,10 @@ Then('the agent stops writing', async function (this: ScenarioWorld) {
     assert.fail(`the agent kept writing: ${JSON.stringify((await this.runsOf(this.agentOfConversation(this.conversation))).at(-1)?.outcome)}`);
 });
 
+Then('Marie does not see the reply as failed', function (this: ScenarioWorld) {
+    assert.equal(this.reply?.error, undefined, 'the stopped reply ends on an error');
+});
+
 Then('Marie can write again in the conversation', async function (this: ScenarioWorld) {
     await this.behave(this.agentOfConversation(this.conversation), 'reply');
     assert.equal((await this.writeIn('Marie', this.conversation, 'Thanks')).text, FULL_REPLY);

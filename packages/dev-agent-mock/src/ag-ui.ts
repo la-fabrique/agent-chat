@@ -45,6 +45,7 @@ export class EventStream {
     readonly #input: RunInput;
     #messageId: string | undefined;
     readonly #pending: string[] = [];
+    readonly #calls = new Map<string, string>();
 
     constructor(response: ServerResponse, input: RunInput) {
         this.#response = response;
@@ -69,6 +70,22 @@ export class EventStream {
         this.#send({ type: 'TOOL_CALL_ARGS', toolCallId, delta: JSON.stringify(question) });
         this.#send({ type: 'TOOL_CALL_END', toolCallId });
         this.#pending.push(toolCallId);
+    }
+
+    /** Calls one of the agent's own tools; its result comes with `result`. */
+    call(tool: string, input: string): void {
+        this.#endMessage();
+        const toolCallId = `call_${randomUUID()}`;
+        this.#calls.set(tool, toolCallId);
+        this.#send({ type: 'TOOL_CALL_START', toolCallId, toolCallName: tool });
+        this.#send({ type: 'TOOL_CALL_ARGS', toolCallId, delta: input });
+        this.#send({ type: 'TOOL_CALL_END', toolCallId });
+    }
+
+    result(tool: string, content: string): void {
+        const toolCallId = this.#calls.get(tool);
+        if (toolCallId === undefined) return;
+        this.#send({ type: 'TOOL_CALL_RESULT', messageId: randomUUID(), toolCallId, content, role: 'tool' });
     }
 
     finish(): void {

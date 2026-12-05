@@ -14,6 +14,7 @@ import {
     askedQuestion,
     customEvent,
     fromThread,
+    isRunError,
     isRunStarted,
     isTextMessageEnd,
     lastUserMessage,
@@ -24,13 +25,26 @@ import {
     type RunMessage,
     runError,
     textDelta,
+    toolCallEvent,
     toThread,
     withChatTools
 } from '../../ag-ui-client/index.ts';
 import type { AgentCatalog, CatalogAgent } from '../../agent-catalog/index.ts';
 import { ChatError } from '../../shared/errors.ts';
+import { failUnfinished, followAction, type RunActions } from '../domain/action.ts';
 import { type Conversation, isConversationId, isOwnedBy, shownTitle, titleOf } from '../domain/conversation.ts';
-import { addToReply, answerTurn, type ChatMessage, isWaiting, type QuestionMessage, type Replies, repliesOf, type Turn, turnOf } from '../domain/message.ts';
+import {
+    addToReply,
+    answerTurn,
+    type ChatMessage,
+    forAgent,
+    isWaiting,
+    type QuestionMessage,
+    type Replies,
+    repliesOf,
+    type Turn,
+    turnOf
+} from '../domain/message.ts';
 import { createLiveRuns, type LiveRun } from './live-runs.ts';
 import type { Clock, ConversationStore, IdGenerator, MessageStore, TokenSource } from './ports.ts';
 
@@ -98,15 +112,27 @@ export function createAgentRuns<S extends CallerLike>(deps: {
     async function relay(sent: Run, events: AsyncIterable<RunEvent>, current: LiveRun<RunEvent>): Promise<void> {
         const replies: Replies = new Map();
         const calls: AskCalls = new Map();
+        const actions: RunActions = new Map();
         let conversationId: string | undefined;
         let savedAt = 0;
+        let failed = false;
         const save = async () => {
             if (!conversationId) return;
             for (const reply of repliesOf(replies)) await messages.saveReply(conversationId, reply);
             savedAt = clock.now().getTime();
         };
+        // The text written before an action is saved first, so that the action keeps its place after it.
+        const follow = async (event: RunEvent) => {
+            const step = toolCallEvent(event);
+            if (!step || !conversationId) return;
+            if (step.kind === 'start') await save();
+            const changed = followAction(actions, step, () => ids.next());
+            if (changed && step.kind !== 'input') await messages.saveAction(conversationId, changed);
+        };
         try {
             for await (const event of events) {
+                // Stopped, the agent's client ends the stream on an error of its own: the reply did not fail.
+                if (current.signal.aborted && isRunError(event)) break;
                 current.push(fromThread(event, sent.threadId));
                 if (!conversationId && isRunStarted(event)) {
                     const conversation = await record(sent);
@@ -121,12 +147,18 @@ export function createAgentRuns<S extends CallerLike>(deps: {
                     await save();
                     await messages.saveQuestion(conversationId, questionOf(ids.next(), asked));
                 }
+                await follow(event);
+                failed ||= isRunError(event);
             }
         } catch (e) {
-            if (!current.signal.aborted) current.push(runError(...failureOf(e)));
+            if (!current.signal.aborted) {
+                failed = true;
+                current.push(runError(...failureOf(e)));
+            }
         } finally {
             if (!conversationId) await withdraw(sent).catch(() => undefined);
             await save().catch((e: unknown) => current.push(runError(...failureOf(e))));
+            if (failed && conversationId) await saveFailed(conversationId, actions).catch(() => undefined);
             live.release(sent.threadId);
         }
     }
@@ -147,6 +179,10 @@ export function createAgentRuns<S extends CallerLike>(deps: {
         });
         if (turn.kind === 'message') await messages.startTurn(conversation.id, turn.message);
         return conversation;
+    }
+
+    async function saveFailed(conversationId: string, actions: RunActions): Promise<void> {
+        for (const action of failUnfinished(actions)) await messages.saveAction(conversationId, action);
     }
 
     /** The agent never started the run: the answer it did not get leaves the question waiting again. */
@@ -187,16 +223,18 @@ function turnFor(stored: ChatMessage[], input: RunInput, resentId: string): Turn
 }
 
 /** A question the person left for a new message gets a result all the same: no call stays without one. */
-const toAgentMessages = (history: ChatMessage[]): RunMessage[] =>
-    history.flatMap((m, index) =>
+function toAgentMessages(history: ChatMessage[]): RunMessage[] {
+    const kept = forAgent(history);
+    return kept.flatMap((m, index) =>
         m.question
             ? questionMessages(
                   m.id,
                   { toolCallId: m.question.toolCallId, question: m.text, choices: m.question.choices },
-                  m.question.answer ?? (isWaiting(history, index) ? undefined : NO_ANSWER)
+                  m.question.answer ?? (isWaiting(kept, index) ? undefined : NO_ANSWER)
               )
             : [{ id: m.id, role: m.role, content: m.text }]
     );
+}
 
 const questionOf = (id: string, asked: AskedQuestion): QuestionMessage => ({
     id,
