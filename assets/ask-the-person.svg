@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="640" viewBox="0 0 1100 640" role="img" aria-labelledby="t d">
+  <title id="t">Ask the person before acting</title>
+  <desc id="d">Run 1: Marie asks to book leave from December 12 to 16. The agent calls ask_person with a question and the choices Confirm and Cancel, then ends the run without a result. Marie sees the question and two buttons. Run 2: Marie clicks Confirm. The agent receives a last message with role tool, the toolCallId of the call and the content Confirm. It books the leave and replies.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1a242e"/><stop offset="1" stop-color="#2d3c4b"/>
+    </linearGradient>
+    <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#a9b6c2"/>
+    </marker>
+    <marker id="y" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#f5c36e"/>
+    </marker>
+    <marker id="t" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#6fcec9"/>
+    </marker>
+  </defs>
+  <rect width="1100" height="640" rx="24" fill="url(#bg)"/>
+  <g font-family="Inter,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">
+    <text x="550" y="48" text-anchor="middle" font-size="24" font-weight="700" fill="#ffffff">The agent asks, Marie answers with one click</text>
+
+    <!-- run bands -->
+    <rect x="30" y="140" width="1040" height="220" rx="16" fill="#6fcec9" fill-opacity="0.05" stroke="#6fcec9" stroke-opacity="0.5" stroke-width="1.5" stroke-dasharray="6 5"/>
+    <text x="50" y="166" font-size="14" font-weight="700" fill="#6fcec9" letter-spacing="1.5">RUN 1</text>
+    <rect x="30" y="380" width="1040" height="230" rx="16" fill="#f5c36e" fill-opacity="0.05" stroke="#f5c36e" stroke-opacity="0.5" stroke-width="1.5" stroke-dasharray="6 5"/>
+    <text x="50" y="406" font-size="14" font-weight="700" fill="#f5c36e" letter-spacing="1.5">RUN 2</text>
+
+    <!-- lifelines -->
+    <line x1="200" y1="128" x2="200" y2="600" stroke="#34475a" stroke-width="2" stroke-dasharray="3 5"/>
+    <line x1="550" y1="128" x2="550" y2="600" stroke="#34475a" stroke-width="2" stroke-dasharray="3 5"/>
+    <line x1="900" y1="128" x2="900" y2="600" stroke="#34475a" stroke-width="2" stroke-dasharray="3 5"/>
+    <rect x="120" y="76" width="160" height="52" rx="12" fill="#223040" stroke="#6fcec9" stroke-width="2"/>
+    <text x="200" y="108" text-anchor="middle" font-size="17" font-weight="700" fill="#ffffff">Marie</text>
+    <rect x="470" y="76" width="160" height="52" rx="12" fill="#223040" stroke="#3c9b96" stroke-width="2"/>
+    <text x="550" y="108" text-anchor="middle" font-size="17" font-weight="700" fill="#ffffff">Agent Chat</text>
+    <rect x="820" y="76" width="160" height="52" rx="12" fill="#223040" stroke="#f5c36e" stroke-width="2"/>
+    <text x="900" y="108" text-anchor="middle" font-size="17" font-weight="700" fill="#ffffff">Your agent</text>
+
+    <!-- run 1 -->
+    <line x1="200" y1="200" x2="546" y2="200" stroke="#a9b6c2" stroke-width="2" marker-end="url(#a)"/>
+    <text x="375" y="190" text-anchor="middle" font-size="14" fill="#ffffff">"Book me leave from Dec 12 to 16"</text>
+    <line x1="550" y1="236" x2="896" y2="236" stroke="#a9b6c2" stroke-width="2" marker-end="url(#a)"/>
+    <text x="725" y="226" text-anchor="middle" font-size="13" fill="#a9b6c2">run, with the ask_person tool</text>
+    <line x1="900" y1="282" x2="554" y2="282" stroke="#f5c36e" stroke-width="2.5" marker-end="url(#y)"/>
+    <text x="725" y="272" text-anchor="middle" font-size="13" fill="#ffffff" font-family="'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace">ask_person {question, choices}</text>
+    <text x="725" y="302" text-anchor="middle" font-size="13" fill="#a9b6c2">then ends the run, no result</text>
+    <line x1="550" y1="330" x2="204" y2="330" stroke="#a9b6c2" stroke-width="2" marker-end="url(#a)"/>
+    <text x="375" y="320" text-anchor="middle" font-size="13" fill="#a9b6c2">the question, two buttons</text>
+    <rect x="240" y="270" width="88" height="28" rx="14" fill="#3c9b96"/>
+    <text x="284" y="289" text-anchor="middle" font-size="13" font-weight="700" fill="#ffffff">Confirm</text>
+    <rect x="338" y="270" width="80" height="28" rx="14" fill="none" stroke="#a9b6c2" stroke-width="1.5"/>
+    <text x="378" y="289" text-anchor="middle" font-size="13" font-weight="700" fill="#a9b6c2">Cancel</text>
+
+    <!-- run 2 -->
+    <line x1="200" y1="440" x2="546" y2="440" stroke="#a9b6c2" stroke-width="2" marker-end="url(#a)"/>
+    <text x="375" y="430" text-anchor="middle" font-size="14" fill="#ffffff">clicks Confirm</text>
+    <line x1="550" y1="500" x2="896" y2="500" stroke="#a9b6c2" stroke-width="2" marker-end="url(#a)"/>
+    <text x="725" y="470" text-anchor="middle" font-size="13" fill="#a9b6c2">last message:</text>
+    <text x="725" y="490" text-anchor="middle" font-size="13" fill="#ffffff" font-family="'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace">role tool, toolCallId, "Confirm"</text>
+    <line x1="900" y1="566" x2="554" y2="566" stroke="#f5c36e" stroke-width="2.5" marker-end="url(#y)"/>
+    <text x="725" y="556" text-anchor="middle" font-size="13" fill="#a9b6c2">books the leave and replies</text>
+    <line x1="550" y1="590" x2="204" y2="590" stroke="#a9b6c2" stroke-width="2" marker-end="url(#a)"/>
+    <text x="375" y="582" text-anchor="middle" font-size="13" fill="#a9b6c2">the reply</text>
+  </g>
+</svg>

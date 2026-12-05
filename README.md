@@ -58,38 +58,12 @@ The chat writes no code for your agent. It needs three things, all standard:
   token for agents behind a gateway. A wrong declaration is refused when the agent is declared, not when someone
   chats with it.
 
-```yaml
-# The agent: who it is, where it speaks AG-UI
-apiVersion: ar.dev/v1alpha1
-kind: Agent
-metadata:
-  name: leave
-  tag: v1
-  annotations:
-    ai-build.dev/auth: static   # or oidc, or omit
-spec:
-  title: Leave
-  description: Your days of leave, from the HR policy
-  source:
-    protocol: AGUI
-    endpoints:
-      - protocol: AGUI
-        port: 8080
-        path: /ag-ui
----
-# Where it runs: your servers, not ours
-apiVersion: ar.dev/v1alpha1
-kind: Deployment
-metadata:
-  name: leave
-spec:
-  targetRef: { kind: Agent, name: leave, tag: v1 }
-  runtimeRef: { kind: Runtime, name: external }  # a Runtime of type External
-  runtimeConfig:
-    host: leave.hr.internal  # → http://leave.hr.internal:8080/ag-ui
-```
-
 The chat keeps the history and sends the whole conversation on every run: your agent can stay stateless.
+
+Step by step: [your first agent](docs/agents/tutorial.md). The declaration, field by field:
+[agent declaration](docs/agents/reference/declaration.md). Everything else for your agent: [the docs](docs/README.md).
+
+[![Built with Docker Agent: your agent, from a YAML file](assets/docker-agent.svg)](https://docker.github.io/docker-agent/)
 
 ## Ecosystem
 
@@ -97,7 +71,7 @@ Agent Chat writes no glue of its own: it speaks the standards others already shi
 
 - **[AG-UI](https://docs.ag-ui.com/)**, the Agent–User Interaction protocol. Agent Chat is an AG-UI client: any
   agent that serves it joins the chat, whatever framework it is built with.
-- **[Docker Agent](https://docs.docker.com/ai/docker-agent/)** runs an agent described in YAML and serves AG-UI
+- **[Docker Agent](https://docker.github.io/docker-agent/)** runs an agent described in YAML and serves AG-UI
   natively. Our demo agent is Docker Agent, used as is: a configuration file and one command.
 - **[Keycloak](https://www.keycloak.org/)** signs people in to Agent Chat over OpenID Connect, and gives the chat
   its token for agents behind a gateway. It runs the identity of our development stack.
@@ -155,17 +129,7 @@ npm run demo-agent:up        # the chat on http://localhost:5175, with a demo ag
 ```
 
 Sign in as `marie` / `marie` (a demo account) and pick the "Demo" agent: a real assistant on your LLM, built with
-[Docker Agent](https://docs.docker.com/ai/docker-agent/). Another LLM compatible with the OpenAI API works too. Developer guide: [docs/development.md](docs/development.md). Deploying in your company: [docs/deployment.md](docs/deployment.md).
-
-## Roadmap
-
-| Milestone | Status |
-|---|---|
-| Design: vision, architecture, decisions and acceptance scenarios | ✅ done |
-| Milestone 1 · Marie chats with the company's agents: sign in, choose an agent, streamed replies, stop and resume, conversations kept, renamed, archived | ✅ done |
-| Next: shaped with early adopters and contributors | 💭 open |
-
-Progress is computed from the acceptance scenarios, not written by hand: [live status](design/status.md).
+[Docker Agent](https://docker.github.io/docker-agent/). Another LLM compatible with the OpenAI API works too. Your own agent: [docs/agents/tutorial.md](docs/agents/tutorial.md). Developer guide: [docs/development.md](docs/development.md). Deploying in your company: [docs/deployment.md](docs/deployment.md).
 
 ## Early adopters and contributors
 
