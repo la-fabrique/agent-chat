@@ -27,6 +27,8 @@ AI Chat: Marie, signed in with her own account, chats with the company's AI agen
   ([ADR 9](decisions/0009-agent-asks-the-person-through-a-frontend-tool.md)).
 - The chat shows the agent's actions in the conversation without sending them back to it
   ([ADR 11](decisions/0011-agent-actions-end-with-the-reply.md)).
+- An agent speaks first through a hidden opening message it declares in the registry, sent with the person's language
+  ([ADR 12](decisions/0012-agent-opening-message.md)).
 
 ## Hypotheses to confirm
 
