@@ -13,11 +13,18 @@ import (
 const (
 	AuthAnnotation     = "la-fabrique.github.io/auth"
 	AudienceAnnotation = "la-fabrique.github.io/audience"
+	// The former prefix is refused rather than ignored: an agent declared with it would be called without a token.
+	formerPrefix = "ai-build.dev/"
 )
 
 // Check is a Prepare hook for agents: it runs after the registry's own validation, before the agent is stored.
 func Check(_ context.Context, obj v1alpha1.Object) error {
 	annotations := obj.GetMetadata().Annotations
+	for key := range annotations {
+		if strings.HasPrefix(key, formerPrefix) {
+			return fmt.Errorf("%s is no longer read: use la-fabrique.github.io/%s", key, strings.TrimPrefix(key, formerPrefix))
+		}
+	}
 	mode, declared := annotations[AuthAnnotation]
 	audience := strings.TrimSpace(annotations[AudienceAnnotation])
 	switch {

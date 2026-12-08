@@ -94,6 +94,7 @@ The registry answers `200` and lists each document with its `status`: check that
 | `prepare: la-fabrique.github.io/auth: oidc requires la-fabrique.github.io/audience` | add the audience |
 | `prepare: la-fabrique.github.io/audience is only allowed with la-fabrique.github.io/auth: oidc` | remove the audience, or switch to `oidc` |
 | `prepare: la-fabrique.github.io/auth must be oidc or static, got "…"` | fix the mode, or remove the annotation |
+| `prepare: ai-build.dev/… is no longer read: use la-fabrique.github.io/…` | rename the annotation as the error says |
 
 A deployment the registry accepts can still be not ready. Its `status.conditions` say why:
 

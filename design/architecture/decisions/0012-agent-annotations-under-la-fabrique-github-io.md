@@ -31,7 +31,8 @@ meaning [ADR 4](0004-per-agent-authentication.md) gives them. ADRs 4 and 8 keep 
 
 ## Consequences
 
-- An agent still declared with `ai-build.dev/auth` is seen as declaring no mode: it is called without a token
-  until it is declared again. The release notes say so.
-- The admission hook ignores `ai-build.dev` keys: they are free annotations like any other.
+- An agent already stored with `ai-build.dev/auth` is seen as declaring no mode: it is called without a token
+  until it is declared again. The deployment docs say so.
+- The admission hook refuses any `ai-build.dev/` key, naming its new key: a declaration copied from an old
+  example fails instead of losing its token.
 - The model is unchanged.
