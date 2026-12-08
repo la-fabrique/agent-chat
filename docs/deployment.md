@@ -100,10 +100,8 @@ example of an agent declared this way.
 
 Declaring an agent, its auth modes and what it receives: [the agent docs](README.md).
 
-**Upgrading from `ai-build.dev` annotations.** Agents are now declared with `la-fabrique.github.io/auth` and
-`la-fabrique.github.io/audience`. An agent already stored with `ai-build.dev/auth` is called without a token, so a
-`static` or `oidc` agent can no longer be reached: declare it again under the new keys. The registry refuses any new
-declaration that still uses `ai-build.dev/…`.
+**Upgrading from `ai-build.dev` annotations.** A `static` or `oidc` agent stored under `ai-build.dev/…` is now
+called without a token: declare it again under `la-fabrique.github.io/…`. The registry refuses the old keys.
 
 ## Releasing
 
