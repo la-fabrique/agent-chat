@@ -11,8 +11,8 @@ import (
 )
 
 const (
-	AuthAnnotation     = "ai-build.dev/auth"
-	AudienceAnnotation = "ai-build.dev/audience"
+	AuthAnnotation     = "la-fabrique.github.io/auth"
+	AudienceAnnotation = "la-fabrique.github.io/audience"
 )
 
 // Check is a Prepare hook for agents: it runs after the registry's own validation, before the agent is stored.

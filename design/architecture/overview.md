@@ -17,7 +17,9 @@ AI Chat: Marie, signed in with her own account, chats with the company's AI agen
 - Each agent declares how the chat API authenticates to it: a Keycloak token (`oidc`), a fixed token read from
   OpenBao (`static`), or no token at all ([ADR 4](decisions/0004-per-agent-authentication.md),
   [ADR 5](decisions/0005-openbao-for-agent-tokens.md)). Each Keycloak token carries only the audience it is
-  meant for ([ADR 8](decisions/0008-audience-restricted-tokens-through-client-scopes.md)).
+  meant for ([ADR 8](decisions/0008-audience-restricted-tokens-through-client-scopes.md)). The annotations that
+  declare it are under the `la-fabrique.github.io` prefix
+  ([ADR 12](decisions/0012-agent-annotations-under-la-fabrique-github-io.md)).
 - People sign in through Keycloak; the chat API checks their token on every request.
 - One PostgreSQL engine, one database per service
   ([ADR 6](decisions/0006-one-shared-postgresql-engine.md)).
