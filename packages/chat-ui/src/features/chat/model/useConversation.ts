@@ -258,20 +258,24 @@ export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
     const start = useCallback(
         async (agent: AgentChoice) => {
             if (startedWith.current === agent) return;
+            // A greeting Marie left for another agent is stopped: the agent's run would go on without anyone.
+            const left = current.current;
+            if (active.current && left.id && !left.listed) void api.stop(left.threadId).catch(() => undefined);
             reset();
             startedWith.current = agent;
             if (!agent.speaksFirst) return;
-            // A greeting that failed is tried again when the agent is started with once more.
+            let refused = false;
             try {
                 await run(
                     c => c,
                     options => openConversation(agent.agent, current.current.threadId, options)
                 );
-                if (current.current.failure) startedWith.current = undefined;
             } catch (e) {
                 setError(messageOf(e));
-                startedWith.current = undefined;
+                refused = true;
             }
+            // A greeting that failed is tried again when the agent is started with once more.
+            if (refused || current.current.failure) startedWith.current = undefined;
         },
         [reset, run]
     );

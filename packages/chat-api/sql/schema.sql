@@ -30,9 +30,10 @@ ALTER TABLE chat.conversations ADD COLUMN IF NOT EXISTS custom_title text;
 -- Listed once the person wrote in it: a greeting of the agent left unanswered stays out of the list.
 ALTER TABLE chat.conversations ADD COLUMN IF NOT EXISTS listed boolean NOT NULL DEFAULT true;
 
--- Each person's paged list, active or archived: cursor on (updated_at, id).
+-- Each person's paged list, active or archived: cursor on (updated_at, id). Greetings left unanswered are not listed.
 DROP INDEX IF EXISTS chat.conversations_owner_updated_at;
-CREATE INDEX IF NOT EXISTS conversations_owner_list ON chat.conversations (owner, archived, updated_at DESC, id DESC);
+DROP INDEX IF EXISTS chat.conversations_owner_list;
+CREATE INDEX IF NOT EXISTS conversations_owner_listed ON chat.conversations (owner, archived, updated_at DESC, id DESC) WHERE listed;
 
 CREATE TABLE IF NOT EXISTS chat.messages (
     conversation_id uuid NOT NULL REFERENCES chat.conversations (id) ON DELETE CASCADE,

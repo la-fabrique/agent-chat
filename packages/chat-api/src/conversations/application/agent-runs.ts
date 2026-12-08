@@ -98,8 +98,7 @@ export function createAgentRuns<S extends CallerLike>(deps: {
         const current = live.reserve(threadId, owner);
         let answered: Run | undefined;
         try {
-            const conversation = await known(owner, threadId, request.agent);
-            const entry = await catalog.find(request.agent);
+            const [conversation, entry] = await Promise.all([known(owner, threadId, request.agent), catalog.find(request.agent)]);
             const turn = isOpening(request.input)
                 ? openingFor(conversation, entry, caller.person.locale, ids.next())
                 : turnFor(conversation ? await messages.list(conversation.id) : [], request.input, ids.next());
@@ -175,11 +174,10 @@ export function createAgentRuns<S extends CallerLike>(deps: {
                 current.push(runError(...failureOf(e)));
             }
         } finally {
-            if (!conversationId) await withdraw(sent).catch(() => undefined);
+            if (!conversationId || (failed && isOpeningTurn(sent.turn))) await withdraw(sent).catch(() => undefined);
             await save().catch((e: unknown) => current.push(runError(...failureOf(e))));
             const ended = failed ? failUnfinished(actions) : finished ? finishUnfinished(actions) : [];
             if (conversationId) await saveActions(conversationId, ended).catch((e: unknown) => current.push(runError(...failureOf(e))));
-            if (conversationId && failed && isOpeningTurn(sent.turn)) await store.remove(conversationId).catch(() => undefined);
             live.release(sent.threadId);
         }
     }
@@ -211,9 +209,13 @@ export function createAgentRuns<S extends CallerLike>(deps: {
         for (const action of actions) await messages.saveAction(conversationId, action);
     }
 
-    /** The agent never started the run: the answer it did not get leaves the question waiting again. */
+    /**
+     * Takes back what the run recorded: the answer the agent never got leaves the question waiting again; a greeting
+     * that failed leaves no conversation.
+     */
     async function withdraw({ threadId, turn }: Run): Promise<void> {
         if (turn.kind === 'answer') await messages.withdrawAnswer(threadId, turn.questionId);
+        else if (isOpeningTurn(turn)) await store.remove(threadId);
     }
 
     /** The run in progress, from its start; undefined when the conversation has none. */

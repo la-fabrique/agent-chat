@@ -82,7 +82,7 @@ export function createPgConversationStore(pool: Pick<pg.Pool, 'query'>): Convers
             );
             return fromRow(rows[0] as Row);
         },
-        // Cursor on (updated_at, id), in the order of newestFirst: the conversations_owner_list index serves it.
+        // Cursor on (updated_at, id), in the order of newestFirst: the conversations_owner_listed index serves it.
         async listFor({ owner, archived, after, limit }) {
             // A tampered token must not reach the uuid conversion of the database.
             if (after && !isConversationId(after.id)) throw new ChatError('invalid_page');
