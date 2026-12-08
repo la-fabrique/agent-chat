@@ -76,7 +76,7 @@ type Deployment = { metadata?: { name?: string }; status?: { conditions?: { type
 const runtime = () => `${API_VERSION}\nkind: Runtime\nmetadata: {name: external}\nspec: {type: External}\n`;
 
 function agentManifest({ name, title, description, auth }: DeclaredAgent): string {
-    const metadata = auth ? `{name: ${name}, tag: v1, annotations: {"ai-build.dev/auth": ${auth}}}` : `{name: ${name}, tag: v1}`;
+    const metadata = auth ? `{name: ${name}, tag: v1, annotations: {"la-fabrique.github.io/auth": ${auth}}}` : `{name: ${name}, tag: v1}`;
     const spec = [
         title ? `  title: ${JSON.stringify(title)}` : '',
         description ? `  description: ${JSON.stringify(description)}` : '',

@@ -32,7 +32,7 @@ Before you start: the vault is set up for Agent Chat ([deployment](../../deploym
    ```yaml
    metadata:
      annotations:
-       ai-build.dev/auth: static
+       la-fabrique.github.io/auth: static
    ```
 
 To rotate the token, start your agent with the new token and write it to the vault: the next run uses it. Between

@@ -24,7 +24,7 @@ const deployment = (name: string, ready: boolean, url?: string) => ({
     }
 });
 const AGENTS = [
-    agent('payroll', { title: 'Payroll', description: 'Answers questions about your pay' }, { 'ai-build.dev/auth': 'static' }),
+    agent('payroll', { title: 'Payroll', description: 'Answers questions about your pay' }, { 'la-fabrique.github.io/auth': 'static' }),
     agent('leave', {}),
     agent('expenses', { description: 'Files your expenses' })
 ];

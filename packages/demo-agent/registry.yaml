@@ -13,7 +13,7 @@ metadata:
   name: demo
   tag: v1
   annotations:
-    ai-build.dev/auth: static
+    la-fabrique.github.io/auth: static
 spec:
   title: Demo
   description: A general assistant to try the chat with, on a real LLM.

@@ -20,7 +20,7 @@ metadata:
   name: leave
   tag: v1
   annotations:
-    ai-build.dev/auth: static
+    la-fabrique.github.io/auth: static
 spec:
   title: Leave
   description: Your days of leave, from the HR policy.
@@ -69,7 +69,7 @@ The address Agent Chat calls is `http://<host>:<port><path>`, here `http://leave
 
 ## Auth modes
 
-| `ai-build.dev/auth` | `ai-build.dev/audience` | Agent Chat sends | Set up |
+| `la-fabrique.github.io/auth` | `la-fabrique.github.io/audience` | Agent Chat sends | Set up |
 |---|---|---|---|
 | absent | absent | no token | nothing |
 | `static` | absent | a fixed token, read from the vault on every run | [fixed token](../how-to/fixed-token.md) |
@@ -91,9 +91,10 @@ The registry answers `200` and lists each document with its `status`: check that
 
 | `error` | Fix |
 |---|---|
-| `prepare: ai-build.dev/auth: oidc requires ai-build.dev/audience` | add the audience |
-| `prepare: ai-build.dev/audience is only allowed with ai-build.dev/auth: oidc` | remove the audience, or switch to `oidc` |
-| `prepare: ai-build.dev/auth must be oidc or static, got "…"` | fix the mode, or remove the annotation |
+| `prepare: la-fabrique.github.io/auth: oidc requires la-fabrique.github.io/audience` | add the audience |
+| `prepare: la-fabrique.github.io/audience is only allowed with la-fabrique.github.io/auth: oidc` | remove the audience, or switch to `oidc` |
+| `prepare: la-fabrique.github.io/auth must be oidc or static, got "…"` | fix the mode, or remove the annotation |
+| `prepare: ai-build.dev/… is no longer read: use la-fabrique.github.io/…` | rename the annotation as the error says |
 
 A deployment the registry accepts can still be not ready. Its `status.conditions` say why:
 
