@@ -96,7 +96,7 @@ describe('conversations', () => {
     /** Marie (or Jean) writes to the agent, in a new conversation or in the given one. */
     const write = async (chat: Chat, caller: typeof marie, text: string, conversationId: string = randomUUID(), agent = 'leave') => {
         const input = { threadId: conversationId, runId: randomUUID(), messages: [{ id: randomUUID(), role: 'user', content: text }] };
-        for await (const _ of await chat.runs.run(caller, { agent, input })) {
+        for await (const _ of await chat.runs.run(caller, { agent, input, language: 'en' })) {
         }
         return conversationId;
     };

@@ -42,7 +42,8 @@ export function registerConversationRoutes<S extends CallerLike>(
     app.post<{ Params: { agent: string } }>('/api/agents/:agent/ag-ui', async (req, reply) => {
         const caller = await authenticate(req);
         const input = parseRunInput(req.body);
-        return streamEvents(req, reply, await options.runs.run(caller, { agent: req.params.agent, input }));
+        const language = languageOf(req.headers['accept-language']);
+        return streamEvents(req, reply, await options.runs.run(caller, { agent: req.params.agent, input, language }));
     });
 
     app.get<{ Params: { id: string } }>('/api/conversations/:id/reply', async (req, reply) => {

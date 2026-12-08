@@ -25,6 +25,8 @@ export class ChatRefusal extends Error {
 export class ChatApi {
     private readonly url: string;
     private readonly token: string;
+    /** The language the person's browser prefers; without it, the browser states none. */
+    language: string | undefined;
 
     constructor(url: string, token: string) {
         this.url = url;
@@ -90,7 +92,11 @@ export class ChatApi {
     private async send(method: string, path: string, body?: unknown, signal?: AbortSignal): Promise<Response> {
         const response = await fetch(`${this.url}${path}`, {
             method,
-            headers: { authorization: `Bearer ${this.token}`, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
+            headers: {
+                authorization: `Bearer ${this.token}`,
+                ...(this.language ? { 'accept-language': this.language } : {}),
+                ...(body === undefined ? {} : { 'content-type': 'application/json' })
+            },
             body: body === undefined ? undefined : JSON.stringify(body),
             signal
         });

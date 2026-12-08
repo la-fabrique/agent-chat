@@ -83,7 +83,7 @@ describe('agent runs', () => {
 
     const message = (text: string, id: string = randomUUID()) => ({ id, role: 'user', content: text });
     const start = (caller: typeof marie, threadId: string, messages: ReturnType<typeof message>[]) =>
-        chat.runs.run(caller, { agent: 'leave', input: { threadId, runId: randomUUID(), messages } });
+        chat.runs.run(caller, { agent: 'leave', input: { threadId, runId: randomUUID(), messages }, language: 'en' });
     const drain = async (events: AsyncIterable<RunEvent> | RunEvent[]) => {
         const seen: RunEvent[] = [];
         for await (const event of events) seen.push(event);
@@ -201,6 +201,7 @@ describe('agent runs', () => {
         const answer = async (id: string, choice: string, toolCallId?: string) =>
             chat.runs.run(marie, {
                 agent: 'leave',
+                language: 'en',
                 input: {
                     threadId: id,
                     runId: randomUUID(),
@@ -216,6 +217,7 @@ describe('agent runs', () => {
         it('offers the agent its tool to ask the person, whatever the browser sends', async () => {
             await chat.runs.run(marie, {
                 agent: 'leave',
+                language: 'en',
                 input: { threadId: randomUUID(), runId: randomUUID(), messages: [message('Hi')], tools: [{ name: 'forged' }] }
             });
             assert.deepEqual(

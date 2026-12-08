@@ -50,9 +50,6 @@
       "emailVerified": true,
       "firstName": "Marie",
       "lastName": "Demo",
-      "attributes": {
-        "locale": ["fr"]
-      },
       "credentials": [
         {
           "type": "password",

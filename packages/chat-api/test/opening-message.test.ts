@@ -13,7 +13,7 @@ const leave: CatalogAgent = { agent: 'leave', name: 'Leave', description: '', ag
 const payroll: CatalogAgent = { agent: 'payroll', name: 'Payroll', description: '', agUiUrl, auth: { mode: 'none' } };
 const agents = [leave, payroll];
 const catalog = { list: async () => agents, find: async (agent: string) => agents.find(a => a.agent === agent) as CatalogAgent };
-const marie = { person: { username: 'marie', locale: 'fr' } };
+const marie = { person: { username: 'marie' } };
 
 /** How the agent behaves on its next run: it replies, fails once started, or asks the person a question. */
 type Behaviour = 'reply' | 'fail' | 'ask';
@@ -76,7 +76,7 @@ describe('an agent that speaks first', () => {
     });
 
     const run = async (agentId: string, threadId: string, messages: RunMessage[] = []) => {
-        const events = await chat.runs.run(marie, { agent: agentId, input: { threadId, runId: randomUUID(), messages } });
+        const events = await chat.runs.run(marie, { agent: agentId, input: { threadId, runId: randomUUID(), messages }, language: 'fr' });
         for await (const _event of events);
     };
     const write = (threadId: string, text: string) => run('leave', threadId, [{ id: randomUUID(), role: 'user', content: text }]);
@@ -88,7 +88,7 @@ describe('an agent that speaks first', () => {
             { agent: 'payroll', name: 'Payroll', description: '', speaksFirst: false }
         ]);
     });
-    it('sends the agent only its opening message, with the language of the person', async () => {
+    it("sends the agent only its opening message, with the language of the person's browser", async () => {
         await run('leave', randomUUID());
         assert.deepEqual(
             agent.received[0]?.messages.map(m => [m.role, m.content]),

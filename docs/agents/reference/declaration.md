@@ -79,8 +79,8 @@ The address Agent Chat calls is `http://<host>:<port><path>`, here `http://leave
 ## Opening message
 
 With `ai-build.dev/opening-message`, your agent speaks first. When someone opens a new conversation with it, Agent
-Chat sends it a normal AG-UI run whose only user message is the declared text, followed by the person's language,
-taken from their account:
+Chat sends it a normal AG-UI run whose only user message is the declared text, followed by the language the person's
+browser prefers, among those Agent Chat speaks:
 
 ```text
 Greet the user and say you answer questions about their leave.

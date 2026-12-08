@@ -43,9 +43,8 @@ export const shownMessage = ({ question, ...message }: ChatMessage): ShownMessag
  * The agent speaks first: it gets the message it declares, with the person's language so that it greets them in it,
  * as the only message of the conversation. An agent may refuse a run that does not end with a user message.
  */
-export function openingTurn(declared: string, locale: string | undefined, id: string): Turn {
-    const text = locale ? `${declared}\n\nThe user's language is: ${locale}` : declared;
-    const message: ChatMessage = { id, role: 'user', text, opening: true };
+export function openingTurn(declared: string, language: string, id: string): Turn {
+    const message: ChatMessage = { id, role: 'user', text: `${declared}\n\nThe user's language is: ${language}`, opening: true };
     return { kind: 'message', message, history: [message] };
 }
 

@@ -8,6 +8,10 @@ Given('the {string} agent is declared and deployed with the opening message {str
     await chat.deployAgent(title, opening);
 });
 
+Given("Marie's browser is in French", async ({ chat }) => {
+    await (await chat.page('Marie')).setExtraHTTPHeaders({ 'accept-language': 'fr' });
+});
+
 When('Marie opens a new conversation with the {string} agent', async ({ chat }, title: string) => {
     await chooseAgent(await chat.page('Marie'), chat.agentId(title));
 });

@@ -38,6 +38,7 @@ import {
 } from '../../ag-ui-client/index.ts';
 import type { AgentCatalog, CatalogAgent } from '../../agent-catalog/index.ts';
 import { ChatError } from '../../shared/errors.ts';
+import type { Language } from '../../shared/language.ts';
 import { failUnfinished, finishUnfinished, followAction, type RunActions } from '../domain/action.ts';
 import { type Conversation, isConversationId, isOwnedBy, shownTitle, titleOf } from '../domain/conversation.ts';
 import {
@@ -58,9 +59,10 @@ import {
 import { createLiveRuns, type LiveRun } from './live-runs.ts';
 import type { Clock, ConversationStore, IdGenerator, MessageStore, TokenSource } from './ports.ts';
 
-type CallerLike = { person: { username: string; locale?: string } };
+type CallerLike = { person: { username: string } };
 
-export type RunRequest = { agent: string; input: RunInput };
+/** `language`: the one the person's browser prefers, among those the chat speaks. */
+export type RunRequest = { agent: string; input: RunInput; language: Language };
 
 /** The run as it reaches the agent: the web app's thread, the agent's own one, and the person's message or answer. */
 type Run = { owner: string; entry: CatalogAgent; threadId: string; agentThreadId: string; turn: Turn };
@@ -100,7 +102,7 @@ export function createAgentRuns<S extends CallerLike>(deps: {
         try {
             const [conversation, entry] = await Promise.all([known(owner, threadId, request.agent), catalog.find(request.agent)]);
             const turn = isOpening(request.input)
-                ? openingFor(conversation, entry, caller.person.locale, ids.next())
+                ? openingFor(conversation, entry, request.language, ids.next())
                 : turnFor(conversation ? await messages.list(conversation.id) : [], request.input, ids.next());
             const agentThreadId = conversation?.contextId ?? ids.next();
             const sent: Run = { owner, entry, threadId, agentThreadId, turn };
@@ -253,9 +255,9 @@ function turnFor(stored: ChatMessage[], input: RunInput, resentId: string): Turn
 const isOpeningTurn = (turn: Turn): boolean => turn.kind === 'message' && turn.message.opening === true;
 
 /** Only a conversation that does not exist yet opens, and only with an agent that speaks first. */
-function openingFor(conversation: Conversation | undefined, entry: CatalogAgent, locale: string | undefined, id: string): Turn {
+function openingFor(conversation: Conversation | undefined, entry: CatalogAgent, language: Language, id: string): Turn {
     if (conversation || !entry.openingMessage) throw new ChatError('invalid_run');
-    return openingTurn(entry.openingMessage, locale, id);
+    return openingTurn(entry.openingMessage, language, id);
 }
 
 /** A question the person left for a new message gets a result all the same: no call stays without one. */

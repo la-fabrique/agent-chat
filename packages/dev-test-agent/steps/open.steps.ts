@@ -20,6 +20,10 @@ Given('Marie was greeted by the {quoted} agent', async function (this: ScenarioW
     assert.equal((await this.open('Marie', title)).text, FULL_REPLY);
 });
 
+Given("Marie's browser is in French", async function (this: ScenarioWorld) {
+    (await this.chat('Marie')).language = 'fr';
+});
+
 When('Marie opens a new conversation with the {quoted} agent', async function (this: ScenarioWorld, title: string) {
     await this.open('Marie', title);
 });
@@ -72,7 +76,8 @@ Then("the {quoted} agent receives its opening message, its greeting and Marie's 
     assert.deepEqual(
         received.map(m => [m.role, m.content]),
         [
-            ['user', openingFor(OPENING_MESSAGE, 'fr')],
+            // A browser that states no language is spoken to in English.
+            ['user', openingFor(OPENING_MESSAGE, 'en')],
             ['assistant', FULL_REPLY],
             ['user', MARIES_MESSAGE]
         ]

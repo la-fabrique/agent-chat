@@ -9,6 +9,7 @@ Feature: Open a conversation
     @e2e
     Scenario: The agent greets Marie in her language
       Given the "Leave" agent is declared and deployed with the opening message "Greet the user."
+      And Marie's browser is in French
       When Marie opens a new conversation with the "Leave" agent
       Then the "Leave" agent receives only its opening message, with Marie's language "fr"
       And Marie sees the reply of the "Leave" agent as the first message of the conversation
