@@ -261,13 +261,16 @@ export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
             reset();
             startedWith.current = agent;
             if (!agent.speaksFirst) return;
+            // A greeting that failed is tried again when the agent is started with once more.
             try {
                 await run(
                     c => c,
                     options => openConversation(agent.agent, current.current.threadId, options)
                 );
+                if (current.current.failure) startedWith.current = undefined;
             } catch (e) {
                 setError(messageOf(e));
+                startedWith.current = undefined;
             }
         },
         [reset, run]

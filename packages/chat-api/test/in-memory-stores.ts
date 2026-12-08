@@ -16,7 +16,13 @@ export function inMemoryConversations(): ConversationStore {
                 rows.set(c.id, c);
                 return c;
             }
-            const resumed = { ...existing, updatedAt: c.updatedAt, archived: false, title: existing.title || c.title, listed: existing.listed || c.listed };
+            const resumed = {
+                ...existing,
+                updatedAt: c.updatedAt,
+                archived: false,
+                title: existing.listed ? existing.title : c.title,
+                listed: existing.listed || c.listed
+            };
             rows.set(existing.id, resumed);
             return resumed;
         },
@@ -26,6 +32,9 @@ export function inMemoryConversations(): ConversationStore {
                 .sort(newestFirst)
                 .slice(0, limit),
         find: async id => rows.get(id),
+        remove: async id => {
+            rows.delete(id);
+        },
         setArchived: async (id, archived) => {
             const updated = { ...(rows.get(id) as Conversation), archived };
             rows.set(id, updated);

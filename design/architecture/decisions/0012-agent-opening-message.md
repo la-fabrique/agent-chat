@@ -29,8 +29,9 @@ without any message; the Chat API then sends the agent a single user message: th
 such a run on a conversation it already keeps, and from an agent that declares no opening message.
 
 The Chat database keeps the opening message flagged as such: the agent receives it on every run, the person never
-sees it, and it does not title the conversation. A conversation is listed once the person writes in it, so that a
-greeting left without an answer stays out of the list.
+sees it, and it does not title the conversation. A conversation is listed once the person writes in it, or answers a
+question the agent asked in its greeting, so that a greeting left without an answer stays out of the list. A greeting
+that fails is removed with its conversation: the person is greeted again in a new one.
 
 ## Consequences
 

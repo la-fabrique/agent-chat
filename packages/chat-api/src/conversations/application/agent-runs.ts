@@ -4,7 +4,8 @@
 // A run starts with the person's message, or with their answer to the question the agent asked in an earlier run.
 // Nothing is saved before the agent starts the run: an agent that cannot be reached leaves no conversation behind.
 // An answer is the exception: it is recorded before the agent gets it, so that it is given once, and taken back if
-// the agent never starts the run.
+// the agent never starts the run. A greeting that fails is taken back too: the person is greeted again in a new
+// conversation, never left with an opening message the agent did not answer.
 // Every run checks that the agent is still in the catalog: suspended or removed, it is not reached.
 // A run without any message opens a new conversation with an agent that speaks first: the chat sends it the opening
 // message the agent declares, which the person never sees.
@@ -178,21 +179,25 @@ export function createAgentRuns<S extends CallerLike>(deps: {
             await save().catch((e: unknown) => current.push(runError(...failureOf(e))));
             const ended = failed ? failUnfinished(actions) : finished ? finishUnfinished(actions) : [];
             if (conversationId) await saveActions(conversationId, ended).catch((e: unknown) => current.push(runError(...failureOf(e))));
+            if (conversationId && failed && isOpeningTurn(sent.turn)) await store.remove(conversationId).catch(() => undefined);
             live.release(sent.threadId);
         }
     }
 
-    /** A conversation keeps its title: only the person's first message gives it, and lists the conversation. */
+    /**
+     * A conversation keeps its title: the person's first message or answer gives it, and lists the conversation. An
+     * answer to a question the agent asked in its greeting is the person's first word.
+     */
     async function record({ owner, entry, threadId, agentThreadId, turn }: Run): Promise<Conversation> {
         const now = clock.now();
-        const written = turn.kind === 'message' && !turn.message.opening;
+        const written = !isOpeningTurn(turn);
         const conversation = await store.record({
             id: threadId,
             owner,
             agent: entry.agent,
             agentName: entry.name,
             contextId: agentThreadId,
-            title: written ? titleOf(turn.message.text) : '',
+            title: turn.kind === 'answer' ? titleOf(turn.choice) : written ? titleOf(turn.message.text) : '',
             createdAt: now,
             updatedAt: now,
             archived: false,
@@ -242,6 +247,8 @@ function turnFor(stored: ChatMessage[], input: RunInput, resentId: string): Turn
     if (!sent) throw new ChatError('invalid_run');
     return turnOf(stored, sent, resentId);
 }
+
+const isOpeningTurn = (turn: Turn): boolean => turn.kind === 'message' && turn.message.opening === true;
 
 /** Only a conversation that does not exist yet opens, and only with an agent that speaks first. */
 function openingFor(conversation: Conversation | undefined, entry: CatalogAgent, locale: string | undefined, id: string): Turn {

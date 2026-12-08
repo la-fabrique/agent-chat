@@ -16,7 +16,7 @@ Then("the {string} agent receives only its opening message, with Marie's languag
     await waitForResponseEnd(await chat.page('Marie'));
     await expect.poll(async () => (await chat.runsOf(title)).map(run => run.messages.map(m => m.role))).toEqual([['user']]);
     const [opening] = (await chat.runsOf(title))[0]?.messages ?? [];
-    expect(opening?.content).toMatch(new RegExp(`The user's language is: ${language}$`));
+    expect(opening?.content?.endsWith(`The user's language is: ${language}`)).toBe(true);
 });
 
 Then('Marie sees the reply of the {string} agent as the first message of the conversation', async ({ chat }, _title: string) => {

@@ -142,7 +142,7 @@ export function ChatPage(props: {
             agent={agent}
             title={conversation.title ?? ''}
             archived={archived}
-            canEdit={!!conversation.id && !chat.loading}
+            canEdit={!!conversation.listed && !chat.loading}
             onRename={title => void rename(title)}
             onArchive={() => void archive()}
             onUnarchive={() => void unarchive()}

@@ -31,8 +31,11 @@ export const newConversation = (): Conversation => ({ threadId: crypto.randomUUI
 
 export const fromHistory = (id: string, title: string, messages: ChatMessage[]): Conversation => ({ threadId: id, id, title, messages, listed: true });
 
-/** Marie has written in the conversation: an agent that speaks first may have greeted her before. */
-export const hasWritten = (conversation: Conversation): boolean => conversation.messages.some(m => m.role === 'user');
+/**
+ * Marie has written in the conversation, or answered a question the agent asked in its greeting: an agent that speaks
+ * first may have greeted her before.
+ */
+export const hasWritten = (conversation: Conversation): boolean => conversation.messages.some(m => m.role === 'user' || m.question?.answer !== undefined);
 
 /** The conversation as the chat saved it: the replies it kept replace the ones followed so far. */
 export const withSaved = (conversation: Conversation, messages: ChatMessage[]): Conversation => ({ ...conversation, messages });

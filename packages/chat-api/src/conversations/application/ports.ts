@@ -15,6 +15,8 @@ export interface ConversationStore {
     /** At most `limit` listed conversations of the requested page, newest first (order of `newestFirst`). */
     listFor(query: Omit<ListQuery, 'size'> & { limit: number }): Promise<Conversation[]>;
     find(id: string): Promise<Conversation | undefined>;
+    /** Removes the conversation and its messages. */
+    remove(id: string): Promise<void>;
     /** Archives or unarchives, without changing its date; returns the conversation. */
     setArchived(id: string, archived: boolean): Promise<Conversation>;
     /** Sets or removes the title chosen by the person, without changing the date; returns the conversation. */
