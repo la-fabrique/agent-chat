@@ -86,7 +86,11 @@ describe('actions of the agent', () => {
     });
 
     const start = (threadId: string, text: string) =>
-        chat.runs.run(marie, { agent: 'leave', input: { threadId, runId: randomUUID(), messages: [{ id: randomUUID(), role: 'user', content: text }] } });
+        chat.runs.run(marie, {
+            agent: 'leave',
+            language: 'en',
+            input: { threadId, runId: randomUUID(), messages: [{ id: randomUUID(), role: 'user', content: text }] }
+        });
     const drain = async (events: AsyncIterable<RunEvent>) => {
         for await (const _ of events);
     };

@@ -47,10 +47,11 @@ export class ChatWorld {
         return id;
     }
 
-    async deployAgent(title: string): Promise<void> {
+    /** With an opening message, the agent speaks first. */
+    async deployAgent(title: string, openingMessage?: string): Promise<void> {
         const name = `${title.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')}-${randomUUID().slice(0, 8)}`;
         this.agents.set(title, name);
-        await registry.deploy({ name, title, host: AGENT_HOST });
+        await registry.deploy({ name, title, host: AGENT_HOST, openingMessage });
         await agentMock.behave(name, 'reply');
     }
 

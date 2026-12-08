@@ -9,6 +9,8 @@ export type DeclaredAgent = {
     host?: string;
     /** How the chat authenticates to the agent; without it, the agent is called without a token. */
     auth?: 'static';
+    /** The message the chat sends the agent to open a conversation; without it, the agent waits for the person. */
+    openingMessage?: string;
 };
 
 const API_VERSION = 'apiVersion: ar.dev/v1alpha1';
@@ -75,8 +77,12 @@ type Deployment = { metadata?: { name?: string }; status?: { conditions?: { type
 
 const runtime = () => `${API_VERSION}\nkind: Runtime\nmetadata: {name: external}\nspec: {type: External}\n`;
 
-function agentManifest({ name, title, description, auth }: DeclaredAgent): string {
-    const metadata = auth ? `{name: ${name}, tag: v1, annotations: {"la-fabrique.github.io/auth": ${auth}}}` : `{name: ${name}, tag: v1}`;
+function agentManifest({ name, title, description, auth, openingMessage }: DeclaredAgent): string {
+    const annotations = [
+        auth ? `"la-fabrique.github.io/auth": ${auth}` : '',
+        openingMessage ? `"la-fabrique.github.io/opening-message": ${JSON.stringify(openingMessage)}` : ''
+    ].filter(Boolean);
+    const metadata = annotations.length > 0 ? `{name: ${name}, tag: v1, annotations: {${annotations.join(', ')}}}` : `{name: ${name}, tag: v1}`;
     const spec = [
         title ? `  title: ${JSON.stringify(title)}` : '',
         description ? `  description: ${JSON.stringify(description)}` : '',

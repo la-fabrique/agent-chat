@@ -3,7 +3,7 @@ name: Chat with an agent
 status: done
 milestone: C1
 priority: 1
-adr: [1, 2, 3, 4]
+adr: [1, 2, 3, 4, 12]
 packages: [chat-api, chat-ui]
 ---
 
@@ -29,6 +29,9 @@ session to the next.
 - The chat offers the agents declared and deployed in the agent registry
 - An agent is shown by its title and description
 - A conversation talks with the single agent chosen when it starts
+- An agent that declares an opening message speaks first
+- The opening message is never shown to Marie
+- A conversation is listed once Marie writes in it
 - The reply appears as the agent writes it
 - The agent receives the whole conversation with every message
 - The chat authenticates to each agent the way the agent declares

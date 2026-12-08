@@ -22,9 +22,12 @@ class ReplyFollower extends HttpAgent {
 
 /** The message as a run of the agent: the conversation is the thread, the person's message its only message. */
 export function runAgent(agent: string, conversationId: string, message: { id: string; text: string }, options: StreamOptions): Promise<StreamEnd> {
-    const url = `/api/agents/${encodeURIComponent(agent)}/ag-ui`;
-    const input = runInput(conversationId, [{ id: message.id, role: 'user', content: message.text }]);
-    return follow(new HttpAgent({ url, fetch: apiFetch(options.signal) }), input, options.onEvent);
+    return agentRun(agent, runInput(conversationId, [{ id: message.id, role: 'user', content: message.text }]), options);
+}
+
+/** A run without any message opens the conversation: the chat sends the agent the opening message it declares. */
+export function openConversation(agent: string, conversationId: string, options: StreamOptions): Promise<StreamEnd> {
+    return agentRun(agent, runInput(conversationId, []), options);
 }
 
 /** The answer as a run of the agent: a tool result naming the question by the chat's id, and no new message. */
@@ -34,9 +37,13 @@ export function answerQuestion(
     answer: { questionId: string; choice: string },
     options: StreamOptions
 ): Promise<StreamEnd> {
-    const url = `/api/agents/${encodeURIComponent(agent)}/ag-ui`;
     const result = { id: crypto.randomUUID(), role: 'tool' as const, toolCallId: answer.questionId, content: answer.choice };
-    return follow(new HttpAgent({ url, fetch: apiFetch(options.signal) }), runInput(conversationId, [result]), options.onEvent);
+    return agentRun(agent, runInput(conversationId, [result]), options);
+}
+
+function agentRun(agent: string, input: RunAgentInput, options: StreamOptions): Promise<StreamEnd> {
+    const url = `/api/agents/${encodeURIComponent(agent)}/ag-ui`;
+    return follow(new HttpAgent({ url, fetch: apiFetch(options.signal) }), input, options.onEvent);
 }
 
 export function followReply(conversationId: string, options: StreamOptions): Promise<StreamEnd> {

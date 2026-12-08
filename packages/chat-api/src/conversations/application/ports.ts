@@ -8,13 +8,15 @@ import type { ActionMessage, ChatMessage, QuestionMessage } from '../domain/mess
 
 export interface ConversationStore {
     /**
-     * Records the conversation, or dates its resumption and unarchives it if it is already in the list, without
-     * touching its title; returns the recorded conversation.
+     * Records the conversation, or dates its resumption and unarchives it if it is already recorded; a conversation
+     * keeps its title and stays listed once it is, a conversation without either takes them; returns it.
      */
     record(conversation: Conversation): Promise<Conversation>;
-    /** At most `limit` conversations of the requested page, newest first (order of `newestFirst`). */
+    /** At most `limit` listed conversations of the requested page, newest first (order of `newestFirst`). */
     listFor(query: Omit<ListQuery, 'size'> & { limit: number }): Promise<Conversation[]>;
     find(id: string): Promise<Conversation | undefined>;
+    /** Removes the conversation and its messages. */
+    remove(id: string): Promise<void>;
     /** Archives or unarchives, without changing its date; returns the conversation. */
     setArchived(id: string, archived: boolean): Promise<Conversation>;
     /** Sets or removes the title chosen by the person, without changing the date; returns the conversation. */

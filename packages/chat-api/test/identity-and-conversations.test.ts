@@ -96,7 +96,7 @@ describe('conversations', () => {
     /** Marie (or Jean) writes to the agent, in a new conversation or in the given one. */
     const write = async (chat: Chat, caller: typeof marie, text: string, conversationId: string = randomUUID(), agent = 'leave') => {
         const input = { threadId: conversationId, runId: randomUUID(), messages: [{ id: randomUUID(), role: 'user', content: text }] };
-        for await (const _ of await chat.runs.run(caller, { agent, input })) {
+        for await (const _ of await chat.runs.run(caller, { agent, input, language: 'en' })) {
         }
         return conversationId;
     };
@@ -104,7 +104,9 @@ describe('conversations', () => {
     const listed = async (chat: Chat, caller: typeof marie, archived = false) => (await chat.conversations.list(caller, { archived })).conversations;
 
     it('offers the agents of the catalog with their name and description', async () => {
-        assert.deepEqual(await build().conversations.agents(), [{ agent: 'leave', name: 'Leave', description: 'Answers questions about your leave' }]);
+        assert.deepEqual(await build().conversations.agents(), [
+            { agent: 'leave', name: 'Leave', description: 'Answers questions about your leave', speaksFirst: false }
+        ]);
     });
     it('lists the conversation as soon as the agent starts the run, and for its owner only', async () => {
         const chat = build();

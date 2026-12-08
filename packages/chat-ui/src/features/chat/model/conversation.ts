@@ -20,6 +20,8 @@ export type Conversation = {
     failure?: string;
     replyFrom?: number;
     writing?: Writing;
+    /** In Marie's list: once she wrote in it. */
+    listed?: boolean;
 };
 
 /** In the run followed: the message each of the agent's messages goes on in, and the agent's last call. */
@@ -27,7 +29,13 @@ type Writing = { open: Record<string, string>; after?: string };
 
 export const newConversation = (): Conversation => ({ threadId: crypto.randomUUID(), messages: [] });
 
-export const fromHistory = (id: string, title: string, messages: ChatMessage[]): Conversation => ({ threadId: id, id, title, messages });
+export const fromHistory = (id: string, title: string, messages: ChatMessage[]): Conversation => ({ threadId: id, id, title, messages, listed: true });
+
+/**
+ * Marie has written in the conversation, or answered a question the agent asked in its greeting: an agent that speaks
+ * first may have greeted her before.
+ */
+export const hasWritten = (conversation: Conversation): boolean => conversation.messages.some(m => m.role === 'user' || m.question?.answer !== undefined);
 
 /** The conversation as the chat saved it: the replies it kept replace the ones followed so far. */
 export const withSaved = (conversation: Conversation, messages: ChatMessage[]): Conversation => ({ ...conversation, messages });
@@ -88,7 +96,7 @@ export function conversationEventOf(event: RunEvent): ConversationEvent | undefi
 
 export function applyEvent(conversation: Conversation, event: RunEvent): Conversation {
     const saved = conversationEventOf(event);
-    if (saved) return { ...conversation, id: saved.conversationId, title: saved.title };
+    if (saved) return { ...conversation, id: saved.conversationId, title: saved.title, listed: saved.listed };
     if (event.type === 'RUN_STARTED') return { ...conversation, writing: undefined };
     if (event.type === 'TEXT_MESSAGE_START' && 'messageId' in event) return writeReply(conversation, event.messageId, '');
     if ((event.type === 'TEXT_MESSAGE_CONTENT' || event.type === 'TEXT_MESSAGE_CHUNK') && 'delta' in event)

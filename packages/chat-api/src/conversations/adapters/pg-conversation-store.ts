@@ -16,9 +16,10 @@ type Row = {
     created_at: Date;
     updated_at: Date;
     archived: boolean;
+    listed: boolean;
 };
 
-const COLUMNS = 'id, owner, agent, agent_name, context_id, title, custom_title, created_at, updated_at, archived';
+const COLUMNS = 'id, owner, agent, agent_name, context_id, title, custom_title, created_at, updated_at, archived, listed';
 
 const fromRow = (r: Row): Conversation => ({
     id: r.id,
@@ -30,7 +31,8 @@ const fromRow = (r: Row): Conversation => ({
     ...(r.custom_title === null ? {} : { customTitle: r.custom_title }),
     createdAt: r.created_at,
     updatedAt: r.updated_at,
-    archived: r.archived
+    archived: r.archived,
+    listed: r.listed
 });
 
 // Advisory lock key of the migration: several instances share the database (chat-api and its test variants) and
@@ -71,20 +73,22 @@ export function createPgConversationStore(pool: Pick<pg.Pool, 'query'>): Convers
     return {
         async record(c) {
             const { rows } = await pool.query<Row>(
-                `INSERT INTO chat.conversations (${COLUMNS}) VALUES ($1, $2, $3, $4, $5, $6, NULL, $7, $8, false)
-                 ON CONFLICT (owner, agent, context_id) DO UPDATE SET updated_at = EXCLUDED.updated_at, archived = false
+                `INSERT INTO chat.conversations (${COLUMNS}) VALUES ($1, $2, $3, $4, $5, $6, NULL, $7, $8, false, $9)
+                 ON CONFLICT (owner, agent, context_id) DO UPDATE SET updated_at = EXCLUDED.updated_at, archived = false,
+                   title = CASE WHEN chat.conversations.listed THEN chat.conversations.title ELSE EXCLUDED.title END,
+                   listed = chat.conversations.listed OR EXCLUDED.listed
                  RETURNING ${COLUMNS}`,
-                [c.id, c.owner, c.agent, c.agentName, c.contextId, c.title, c.createdAt, c.updatedAt]
+                [c.id, c.owner, c.agent, c.agentName, c.contextId, c.title, c.createdAt, c.updatedAt, c.listed]
             );
             return fromRow(rows[0] as Row);
         },
-        // Cursor on (updated_at, id), in the order of newestFirst: the conversations_owner_list index serves it.
+        // Cursor on (updated_at, id), in the order of newestFirst: the conversations_owner_listed index serves it.
         async listFor({ owner, archived, after, limit }) {
             // A tampered token must not reach the uuid conversion of the database.
             if (after && !isConversationId(after.id)) throw new ChatError('invalid_page');
             const { rows } = await pool.query<Row>(
                 `SELECT ${COLUMNS} FROM chat.conversations
-                 WHERE owner = $1 AND archived = $2 AND ($3::timestamptz IS NULL OR (updated_at, id) < ($3::timestamptz, $4::uuid))
+                 WHERE owner = $1 AND archived = $2 AND listed AND ($3::timestamptz IS NULL OR (updated_at, id) < ($3::timestamptz, $4::uuid))
                  ORDER BY updated_at DESC, id DESC LIMIT $5`,
                 [owner, archived, after?.updatedAt ?? null, after?.id ?? null, limit]
             );
@@ -93,6 +97,9 @@ export function createPgConversationStore(pool: Pick<pg.Pool, 'query'>): Convers
         async find(id) {
             const { rows } = await pool.query<Row>(`SELECT ${COLUMNS} FROM chat.conversations WHERE id = $1`, [id]);
             return rows[0] && fromRow(rows[0]);
+        },
+        async remove(id) {
+            await pool.query('DELETE FROM chat.conversations WHERE id = $1', [id]);
         },
         async setArchived(id, archived) {
             const { rows } = await pool.query<Row>(`UPDATE chat.conversations SET archived = $2 WHERE id = $1 RETURNING ${COLUMNS}`, [id, archived]);

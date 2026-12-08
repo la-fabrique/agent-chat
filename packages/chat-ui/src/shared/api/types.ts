@@ -14,13 +14,16 @@ export type RunEvent =
     | { type: 'CUSTOM'; name: string; value: unknown }
     | { type: string };
 
-/** Value of the chat's custom event, sent once the agent started the run and the conversation is saved. */
-export type ConversationEvent = { conversationId: string; title: string };
+/**
+ * Value of the chat's custom event, sent once the agent started the run and the conversation is saved; `listed` once
+ * Marie wrote in it, a greeting of the agent alone staying out of her list.
+ */
+export type ConversationEvent = { conversationId: string; title: string; listed: boolean };
 
 export type Me = { username: string; name?: string };
 
-/** Agent offered by the chat, named by its catalog identifier (GET /api/agents). */
-export type AgentChoice = { agent: string; name: string; description: string };
+/** Agent offered by the chat, named by its catalog identifier (GET /api/agents); `speaksFirst`: it greets Marie. */
+export type AgentChoice = { agent: string; name: string; description: string; speaksFirst: boolean };
 
 /** A question of the agent: the choices it offers Marie, and her answer once given. */
 export type StoredQuestion = { choices: string[]; answer?: string };

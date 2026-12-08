@@ -4,8 +4,11 @@
 // A run starts with the person's message, or with their answer to the question the agent asked in an earlier run.
 // Nothing is saved before the agent starts the run: an agent that cannot be reached leaves no conversation behind.
 // An answer is the exception: it is recorded before the agent gets it, so that it is given once, and taken back if
-// the agent never starts the run.
+// the agent never starts the run. A greeting that fails is taken back too: the person is greeted again in a new
+// conversation, never left with an opening message the agent did not answer.
 // Every run checks that the agent is still in the catalog: suspended or removed, it is not reached.
+// A run without any message opens a new conversation with an agent that speaks first: the chat sends it the opening
+// message the agent declares, which the person never sees.
 import {
     type AgUiClient,
     type AskCalls,
@@ -15,6 +18,7 @@ import {
     customEvent,
     fromThread,
     isAbortError,
+    isOpening,
     isRunError,
     isRunFinished,
     isRunStarted,
@@ -34,6 +38,7 @@ import {
 } from '../../ag-ui-client/index.ts';
 import type { AgentCatalog, CatalogAgent } from '../../agent-catalog/index.ts';
 import { ChatError } from '../../shared/errors.ts';
+import type { Language } from '../../shared/language.ts';
 import { failUnfinished, finishUnfinished, followAction, type RunActions } from '../domain/action.ts';
 import { type Conversation, isConversationId, isOwnedBy, shownTitle, titleOf } from '../domain/conversation.ts';
 import {
@@ -45,6 +50,7 @@ import {
     forAgent,
     isWaiting,
     newReplies,
+    openingTurn,
     type QuestionMessage,
     repliesOf,
     type Turn,
@@ -55,7 +61,8 @@ import type { Clock, ConversationStore, IdGenerator, MessageStore, TokenSource }
 
 type CallerLike = { person: { username: string } };
 
-export type RunRequest = { agent: string; input: RunInput };
+/** `language`: the one the person's browser prefers, among those the chat speaks. */
+export type RunRequest = { agent: string; input: RunInput; language: Language };
 
 /** The run as it reaches the agent: the web app's thread, the agent's own one, and the person's message or answer. */
 type Run = { owner: string; entry: CatalogAgent; threadId: string; agentThreadId: string; turn: Turn };
@@ -93,9 +100,10 @@ export function createAgentRuns<S extends CallerLike>(deps: {
         const current = live.reserve(threadId, owner);
         let answered: Run | undefined;
         try {
-            const conversation = await known(owner, threadId, request.agent);
-            const entry = await catalog.find(request.agent);
-            const turn = turnFor(conversation ? await messages.list(conversation.id) : [], request.input, ids.next());
+            const [conversation, entry] = await Promise.all([known(owner, threadId, request.agent), catalog.find(request.agent)]);
+            const turn = isOpening(request.input)
+                ? openingFor(conversation, entry, request.language, ids.next())
+                : turnFor(conversation ? await messages.list(conversation.id) : [], request.input, ids.next());
             const agentThreadId = conversation?.contextId ?? ids.next();
             const sent: Run = { owner, entry, threadId, agentThreadId, turn };
             if (turn.kind === 'answer') {
@@ -146,7 +154,7 @@ export function createAgentRuns<S extends CallerLike>(deps: {
                 if (!conversationId && isRunStarted(event)) {
                     const conversation = await record(sent);
                     conversationId = conversation.id;
-                    current.push(customEvent('conversation', { conversationId, title: shownTitle(conversation) }));
+                    current.push(customEvent('conversation', { conversationId, title: shownTitle(conversation), listed: conversation.listed }));
                 }
                 const text = textDelta(event);
                 if (text) addToReply(replies, text.messageId, text.delta);
@@ -168,7 +176,7 @@ export function createAgentRuns<S extends CallerLike>(deps: {
                 current.push(runError(...failureOf(e)));
             }
         } finally {
-            if (!conversationId) await withdraw(sent).catch(() => undefined);
+            if (!conversationId || (failed && isOpeningTurn(sent.turn))) await withdraw(sent).catch(() => undefined);
             await save().catch((e: unknown) => current.push(runError(...failureOf(e))));
             const ended = failed ? failUnfinished(actions) : finished ? finishUnfinished(actions) : [];
             if (conversationId) await saveActions(conversationId, ended).catch((e: unknown) => current.push(runError(...failureOf(e))));
@@ -176,19 +184,24 @@ export function createAgentRuns<S extends CallerLike>(deps: {
         }
     }
 
-    /** A conversation already in the list keeps its title: only the first message gives it. */
+    /**
+     * A conversation keeps its title: the person's first message or answer gives it, and lists the conversation. An
+     * answer to a question the agent asked in its greeting is the person's first word.
+     */
     async function record({ owner, entry, threadId, agentThreadId, turn }: Run): Promise<Conversation> {
         const now = clock.now();
+        const written = !isOpeningTurn(turn);
         const conversation = await store.record({
             id: threadId,
             owner,
             agent: entry.agent,
             agentName: entry.name,
             contextId: agentThreadId,
-            title: turn.kind === 'message' ? titleOf(turn.message.text) : '',
+            title: turn.kind === 'answer' ? titleOf(turn.choice) : written ? titleOf(turn.message.text) : '',
             createdAt: now,
             updatedAt: now,
-            archived: false
+            archived: false,
+            listed: written
         });
         if (turn.kind === 'message') await messages.startTurn(conversation.id, turn.message);
         return conversation;
@@ -198,9 +211,13 @@ export function createAgentRuns<S extends CallerLike>(deps: {
         for (const action of actions) await messages.saveAction(conversationId, action);
     }
 
-    /** The agent never started the run: the answer it did not get leaves the question waiting again. */
+    /**
+     * Takes back what the run recorded: the answer the agent never got leaves the question waiting again; a greeting
+     * that failed leaves no conversation.
+     */
     async function withdraw({ threadId, turn }: Run): Promise<void> {
         if (turn.kind === 'answer') await messages.withdrawAnswer(threadId, turn.questionId);
+        else if (isOpeningTurn(turn)) await store.remove(threadId);
     }
 
     /** The run in progress, from its start; undefined when the conversation has none. */
@@ -233,6 +250,14 @@ function turnFor(stored: ChatMessage[], input: RunInput, resentId: string): Turn
     const sent = lastUserMessage(input);
     if (!sent) throw new ChatError('invalid_run');
     return turnOf(stored, sent, resentId);
+}
+
+const isOpeningTurn = (turn: Turn): boolean => turn.kind === 'message' && turn.message.opening === true;
+
+/** Only a conversation that does not exist yet opens, and only with an agent that speaks first. */
+function openingFor(conversation: Conversation | undefined, entry: CatalogAgent, language: Language, id: string): Turn {
+    if (conversation || !entry.openingMessage) throw new ChatError('invalid_run');
+    return openingTurn(entry.openingMessage, language, id);
 }
 
 /** A question the person left for a new message gets a result all the same: no call stays without one. */

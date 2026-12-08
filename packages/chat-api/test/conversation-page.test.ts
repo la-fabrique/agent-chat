@@ -13,7 +13,8 @@ const conversation = (id: string, minute: number): Conversation => ({
     title: id,
     createdAt: new Date(0),
     updatedAt: new Date(Date.UTC(2026, 10, 14, 10, minute)),
-    archived: false
+    archived: false,
+    listed: true
 });
 
 const encoded = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');

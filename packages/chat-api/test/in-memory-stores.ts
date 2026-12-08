@@ -8,23 +8,33 @@ import { ChatError } from '../src/shared/errors.ts';
 export function inMemoryConversations(): ConversationStore {
     const rows = new Map<string, Conversation>();
     return {
-        // Like the database upsert: going on with a conversation dates it and unarchives it.
+        // Like the database upsert: going on with a conversation dates it and unarchives it; the person's first
+        // message titles a conversation the agent opened, and lists it.
         record: async c => {
             const existing = [...rows.values()].find(r => r.owner === c.owner && r.agent === c.agent && r.contextId === c.contextId);
             if (!existing) {
                 rows.set(c.id, c);
                 return c;
             }
-            const resumed = { ...existing, updatedAt: c.updatedAt, archived: false };
+            const resumed = {
+                ...existing,
+                updatedAt: c.updatedAt,
+                archived: false,
+                title: existing.listed ? existing.title : c.title,
+                listed: existing.listed || c.listed
+            };
             rows.set(existing.id, resumed);
             return resumed;
         },
         listFor: async ({ owner, archived, after, limit }) =>
             [...rows.values()]
-                .filter(r => r.owner === owner && r.archived === archived && (!after || comesAfter(r, after)))
+                .filter(r => r.owner === owner && r.archived === archived && r.listed && (!after || comesAfter(r, after)))
                 .sort(newestFirst)
                 .slice(0, limit),
         find: async id => rows.get(id),
+        remove: async id => {
+            rows.delete(id);
+        },
         setArchived: async (id, archived) => {
             const updated = { ...(rows.get(id) as Conversation), archived };
             rows.set(id, updated);

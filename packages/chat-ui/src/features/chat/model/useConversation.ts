@@ -5,8 +5,8 @@
 import i18n from 'i18next';
 import { useCallback, useRef, useState } from 'react';
 import { ApiError, api } from '../../../shared/api/client.ts';
-import { answerQuestion, followReply, runAgent, type StreamEnd, type StreamOptions } from '../../../shared/api/events.ts';
-import type { ConversationSummary, RunEvent } from '../../../shared/api/types.ts';
+import { answerQuestion, followReply, openConversation, runAgent, type StreamEnd, type StreamOptions } from '../../../shared/api/events.ts';
+import type { AgentChoice, ConversationSummary, RunEvent } from '../../../shared/api/types.ts';
 import {
     addAnswer,
     addQuestion,
@@ -35,7 +35,7 @@ const isAbort = (e: unknown) => e instanceof DOMException && e.name === 'AbortEr
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
 
 export type ConversationCallbacks = {
-    /** The chat has just saved the conversation, at the first reply. */
+    /** The conversation has just entered Marie's list, at the first reply to her first message. */
     onCreated: (conversationId: string) => void;
     /** A reply has ended: the list of conversations may have changed. */
     onSaved: () => void;
@@ -53,6 +53,8 @@ export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
     // Last known state, read by the asynchronous actions without waiting for the next render.
     const current = useRef<Conversation>(conversation);
     const active = useRef<Following | undefined>(undefined);
+    // Agent the new conversation shown was started with: started again with it, it is not greeted twice.
+    const startedWith = useRef<AgentChoice | undefined>(undefined);
 
     const update = useCallback((change: (c: Conversation) => Conversation) => {
         current.current = change(current.current);
@@ -87,10 +89,10 @@ export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
                 setStreaming(true);
                 ended ||= endsRun(event);
                 asked ||= asksPerson(event);
-                const known = current.current.id;
+                const wasListed = current.current.listed;
                 update(c => applyEvent(c, event));
                 const saved = conversationEventOf(event);
-                if (saved && saved.conversationId !== known) onCreated(saved.conversationId);
+                if (saved?.listed && !wasListed) onCreated(saved.conversationId);
             };
             const options = { onEvent, signal: following.controller.signal };
             const unfinished = (end: StreamEnd) => owns(following) && !ended && !following.stopped && end !== 'none';
@@ -248,8 +250,35 @@ export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
         setLoading(false);
         setError(undefined);
         setUnsent(undefined);
+        startedWith.current = undefined;
         update(newConversation);
     }, [update]);
 
-    return { conversation, streaming, loading, error, unsent, send, answer, regenerate, stop, reopen, retitle, reset };
+    /** A new conversation with the agent chosen: an agent that speaks first greets Marie before she writes. */
+    const start = useCallback(
+        async (agent: AgentChoice) => {
+            if (startedWith.current === agent) return;
+            // A greeting Marie left for another agent is stopped: the agent's run would go on without anyone.
+            const left = current.current;
+            if (active.current && left.id && !left.listed) void api.stop(left.threadId).catch(() => undefined);
+            reset();
+            startedWith.current = agent;
+            if (!agent.speaksFirst) return;
+            let refused = false;
+            try {
+                await run(
+                    c => c,
+                    options => openConversation(agent.agent, current.current.threadId, options)
+                );
+            } catch (e) {
+                setError(messageOf(e));
+                refused = true;
+            }
+            // A greeting that failed is tried again when the agent is started with once more.
+            if (refused || current.current.failure) startedWith.current = undefined;
+        },
+        [reset, run]
+    );
+
+    return { conversation, streaming, loading, error, unsent, start, send, answer, regenerate, stop, reopen, retitle, reset };
 }

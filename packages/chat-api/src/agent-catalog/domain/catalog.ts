@@ -5,12 +5,15 @@
 /** How the chat authenticates to the agent, as the agent declares it. */
 export type AgentAuth = { mode: 'none' } | { mode: 'static' } | { mode: 'oidc'; audience: string };
 
-/** Agent offered by the chat: its identifier, the name and description shown, where and how to reach it. */
-export type CatalogAgent = { agent: string; name: string; description: string; agUiUrl: URL; auth: AgentAuth };
+/**
+ * Agent offered by the chat: its identifier, the name and description shown, where and how to reach it, and the
+ * message the chat sends it to open a conversation, when it speaks first.
+ */
+export type CatalogAgent = { agent: string; name: string; description: string; agUiUrl: URL; auth: AgentAuth; openingMessage?: string };
 
 export type ResourceRef = { namespace: string; name: string; tag: string };
 
-export type DeclaredAgent = { ref: ResourceRef; title: string; description: string; speaksAgUi: boolean; auth: AgentAuth };
+export type DeclaredAgent = { ref: ResourceRef; title: string; description: string; speaksAgUi: boolean; auth: AgentAuth; openingMessage?: string };
 
 export type AgentDeployment = { target: ResourceRef; ready: boolean; agUiUrl: URL | undefined };
 
@@ -38,7 +41,8 @@ export function offeredAgents(declared: DeclaredAgent[], deployments: AgentDeplo
             name: agent.title || agent.ref.name,
             description: agent.description,
             agUiUrl,
-            auth: agent.auth
+            auth: agent.auth,
+            ...(agent.openingMessage ? { openingMessage: agent.openingMessage } : {})
         });
     }
     return [...offered.values()];

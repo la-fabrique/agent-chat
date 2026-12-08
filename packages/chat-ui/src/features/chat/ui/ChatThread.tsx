@@ -1,6 +1,7 @@
 // Thread of the conversation and the composer, shown by assistant-ui on the chat's own runtime (useChatRuntime). An
 // empty conversation centres its welcome and the composer; from the first message, the thread fills the column and
-// the composer stays at the bottom. While a reply is written, the send button becomes "Stop".
+// the composer stays at the bottom. The welcome stays above a greeting of the agent until Marie writes. While a reply
+// is written, the send button becomes "Stop".
 import { AssistantRuntimeProvider, ComposerPrimitive, MessagePrimitive, ThreadPrimitive } from '@assistant-ui/react';
 import { cn } from 'cn';
 import { Button } from 'core-ui/primitives/button';
@@ -86,7 +87,7 @@ function useOpenLines(empty: boolean): OpenLines {
 export type ChatThreadProps = Omit<ChatRuntimeOptions, 'items'> & {
     conversation: Conversation;
     agentName?: string;
-    /** Welcome of a new conversation, above the composer. */
+    /** Welcome of a new conversation, above the composer, or above the agent's greeting; nothing once Marie wrote. */
     welcome: ReactNode;
     /** What follows the thread (errors), above the composer. */
     notices: ReactNode;
@@ -113,7 +114,7 @@ export function ChatThread({ conversation, agentName, welcome, notices, onStop, 
             <ThreadPrimitive.Root className={cn('flex min-h-0 flex-1 flex-col', empty && 'justify-center')}>
                 <ThreadPrimitive.Viewport className={cn('flex flex-col overflow-y-auto', !empty && 'flex-1')} aria-label={t('chat.thread')}>
                     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6">
-                        <ThreadPrimitive.Empty>{welcome}</ThreadPrimitive.Empty>
+                        {welcome}
                         <ThreadPrimitive.Messages>
                             {({ message }) =>
                                 message.role === 'user' ? (

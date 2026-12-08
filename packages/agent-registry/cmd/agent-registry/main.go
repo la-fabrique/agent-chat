@@ -15,6 +15,7 @@ import (
 
 	"github.com/deka/ai-chat/agent-registry/internal/agentauth"
 	"github.com/deka/ai-chat/agent-registry/internal/external"
+	"github.com/deka/ai-chat/agent-registry/internal/opening"
 )
 
 func main() {
@@ -29,10 +30,22 @@ func main() {
 	adapter := external.New()
 	err := registry.App(context.Background(), types.AppOptions{
 		DeploymentAdapters: map[string]types.DeploymentAdapter{adapter.Type(): adapter},
-		Prepares:           map[string]types.Prepare{v1alpha1.KindAgent: agentauth.Check},
+		Prepares:           map[string]types.Prepare{v1alpha1.KindAgent: allOf(agentauth.Check, opening.Check)},
 	})
 	if err != nil {
 		slog.Error("failed to start the agent registry", "error", err)
 		os.Exit(1)
+	}
+}
+
+// allOf runs the checks of an agent in order: the first refusal wins.
+func allOf(checks ...types.Prepare) types.Prepare {
+	return func(ctx context.Context, obj v1alpha1.Object) error {
+		for _, check := range checks {
+			if err := check(ctx, obj); err != nil {
+				return err
+			}
+		}
+		return nil
 	}
 }
