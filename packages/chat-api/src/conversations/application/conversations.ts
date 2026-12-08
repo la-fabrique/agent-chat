@@ -9,8 +9,8 @@ import type { ConversationStore, MessageStore } from './ports.ts';
 
 type CallerLike = { person: { username: string } };
 
-/** Agent offered in the chat's list. */
-export type AgentChoice = { agent: string; name: string; description: string };
+/** Agent offered in the chat's list; `speaksFirst`: it greets the person before they write. */
+export type AgentChoice = { agent: string; name: string; description: string; speaksFirst: boolean };
 
 export type Conversations<S extends CallerLike> = ReturnType<typeof createConversations<S>>;
 
@@ -24,7 +24,7 @@ export function createConversations<S extends CallerLike>(deps: { catalog: Agent
     }
 
     async function agents(): Promise<AgentChoice[]> {
-        return (await catalog.list()).map(({ agent, name, description }) => ({ agent, name, description }));
+        return (await catalog.list()).map(({ agent, name, description, openingMessage }) => ({ agent, name, description, speaksFirst: !!openingMessage }));
     }
 
     /** One page of the person's conversations; one row more than asked tells whether another page follows. */
@@ -33,10 +33,13 @@ export function createConversations<S extends CallerLike>(deps: { catalog: Agent
         return pageOf(await store.listFor({ ...query, limit: size + 1 }), { ...query, size });
     }
 
-    /** The conversation's messages and the agent's replies, a stopped or failed reply with what it had written. */
+    /**
+     * The conversation's messages and the agent's replies, a stopped or failed reply with what it had written; never
+     * the message that opened it, which the person did not write.
+     */
     async function history(caller: S, conversationId: string): Promise<ShownMessage[]> {
         await owned(caller, conversationId);
-        return (await messages.list(conversationId)).map(shownMessage);
+        return (await messages.list(conversationId)).filter(m => !m.opening).map(shownMessage);
     }
 
     /** Takes the conversation out of the list, or puts it back; nothing is deleted. */

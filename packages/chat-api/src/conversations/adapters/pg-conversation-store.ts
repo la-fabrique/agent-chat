@@ -16,9 +16,10 @@ type Row = {
     created_at: Date;
     updated_at: Date;
     archived: boolean;
+    listed: boolean;
 };
 
-const COLUMNS = 'id, owner, agent, agent_name, context_id, title, custom_title, created_at, updated_at, archived';
+const COLUMNS = 'id, owner, agent, agent_name, context_id, title, custom_title, created_at, updated_at, archived, listed';
 
 const fromRow = (r: Row): Conversation => ({
     id: r.id,
@@ -30,7 +31,8 @@ const fromRow = (r: Row): Conversation => ({
     ...(r.custom_title === null ? {} : { customTitle: r.custom_title }),
     createdAt: r.created_at,
     updatedAt: r.updated_at,
-    archived: r.archived
+    archived: r.archived,
+    listed: r.listed
 });
 
 // Advisory lock key of the migration: several instances share the database (chat-api and its test variants) and
@@ -71,10 +73,12 @@ export function createPgConversationStore(pool: Pick<pg.Pool, 'query'>): Convers
     return {
         async record(c) {
             const { rows } = await pool.query<Row>(
-                `INSERT INTO chat.conversations (${COLUMNS}) VALUES ($1, $2, $3, $4, $5, $6, NULL, $7, $8, false)
-                 ON CONFLICT (owner, agent, context_id) DO UPDATE SET updated_at = EXCLUDED.updated_at, archived = false
+                `INSERT INTO chat.conversations (${COLUMNS}) VALUES ($1, $2, $3, $4, $5, $6, NULL, $7, $8, false, $9)
+                 ON CONFLICT (owner, agent, context_id) DO UPDATE SET updated_at = EXCLUDED.updated_at, archived = false,
+                   title = CASE WHEN chat.conversations.title = '' THEN EXCLUDED.title ELSE chat.conversations.title END,
+                   listed = chat.conversations.listed OR EXCLUDED.listed
                  RETURNING ${COLUMNS}`,
-                [c.id, c.owner, c.agent, c.agentName, c.contextId, c.title, c.createdAt, c.updatedAt]
+                [c.id, c.owner, c.agent, c.agentName, c.contextId, c.title, c.createdAt, c.updatedAt, c.listed]
             );
             return fromRow(rows[0] as Row);
         },
@@ -84,7 +88,7 @@ export function createPgConversationStore(pool: Pick<pg.Pool, 'query'>): Convers
             if (after && !isConversationId(after.id)) throw new ChatError('invalid_page');
             const { rows } = await pool.query<Row>(
                 `SELECT ${COLUMNS} FROM chat.conversations
-                 WHERE owner = $1 AND archived = $2 AND ($3::timestamptz IS NULL OR (updated_at, id) < ($3::timestamptz, $4::uuid))
+                 WHERE owner = $1 AND archived = $2 AND listed AND ($3::timestamptz IS NULL OR (updated_at, id) < ($3::timestamptz, $4::uuid))
                  ORDER BY updated_at DESC, id DESC LIMIT $5`,
                 [owner, archived, after?.updatedAt ?? null, after?.id ?? null, limit]
             );

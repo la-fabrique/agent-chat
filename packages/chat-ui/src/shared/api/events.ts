@@ -27,6 +27,12 @@ export function runAgent(agent: string, conversationId: string, message: { id: s
     return follow(new HttpAgent({ url, fetch: apiFetch(options.signal) }), input, options.onEvent);
 }
 
+/** A run without any message opens the conversation: the chat sends the agent the opening message it declares. */
+export function openConversation(agent: string, conversationId: string, options: StreamOptions): Promise<StreamEnd> {
+    const url = `/api/agents/${encodeURIComponent(agent)}/ag-ui`;
+    return follow(new HttpAgent({ url, fetch: apiFetch(options.signal) }), runInput(conversationId, []), options.onEvent);
+}
+
 /** The answer as a run of the agent: a tool result naming the question by the chat's id, and no new message. */
 export function answerQuestion(
     agent: string,

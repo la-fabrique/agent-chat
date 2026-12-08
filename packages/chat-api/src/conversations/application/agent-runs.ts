@@ -6,6 +6,8 @@
 // An answer is the exception: it is recorded before the agent gets it, so that it is given once, and taken back if
 // the agent never starts the run.
 // Every run checks that the agent is still in the catalog: suspended or removed, it is not reached.
+// A run without any message opens a new conversation with an agent that speaks first: the chat sends it the opening
+// message the agent declares, which the person never sees.
 import {
     type AgUiClient,
     type AskCalls,
@@ -15,6 +17,7 @@ import {
     customEvent,
     fromThread,
     isAbortError,
+    isOpening,
     isRunError,
     isRunFinished,
     isRunStarted,
@@ -45,6 +48,7 @@ import {
     forAgent,
     isWaiting,
     newReplies,
+    openingTurn,
     type QuestionMessage,
     repliesOf,
     type Turn,
@@ -53,7 +57,7 @@ import {
 import { createLiveRuns, type LiveRun } from './live-runs.ts';
 import type { Clock, ConversationStore, IdGenerator, MessageStore, TokenSource } from './ports.ts';
 
-type CallerLike = { person: { username: string } };
+type CallerLike = { person: { username: string; locale?: string } };
 
 export type RunRequest = { agent: string; input: RunInput };
 
@@ -95,7 +99,9 @@ export function createAgentRuns<S extends CallerLike>(deps: {
         try {
             const conversation = await known(owner, threadId, request.agent);
             const entry = await catalog.find(request.agent);
-            const turn = turnFor(conversation ? await messages.list(conversation.id) : [], request.input, ids.next());
+            const turn = isOpening(request.input)
+                ? openingFor(conversation, entry, caller.person.locale, ids.next())
+                : turnFor(conversation ? await messages.list(conversation.id) : [], request.input, ids.next());
             const agentThreadId = conversation?.contextId ?? ids.next();
             const sent: Run = { owner, entry, threadId, agentThreadId, turn };
             if (turn.kind === 'answer') {
@@ -146,7 +152,7 @@ export function createAgentRuns<S extends CallerLike>(deps: {
                 if (!conversationId && isRunStarted(event)) {
                     const conversation = await record(sent);
                     conversationId = conversation.id;
-                    current.push(customEvent('conversation', { conversationId, title: shownTitle(conversation) }));
+                    current.push(customEvent('conversation', { conversationId, title: shownTitle(conversation), listed: conversation.listed }));
                 }
                 const text = textDelta(event);
                 if (text) addToReply(replies, text.messageId, text.delta);
@@ -176,19 +182,21 @@ export function createAgentRuns<S extends CallerLike>(deps: {
         }
     }
 
-    /** A conversation already in the list keeps its title: only the first message gives it. */
+    /** A conversation keeps its title: only the person's first message gives it, and lists the conversation. */
     async function record({ owner, entry, threadId, agentThreadId, turn }: Run): Promise<Conversation> {
         const now = clock.now();
+        const written = turn.kind === 'message' && !turn.message.opening;
         const conversation = await store.record({
             id: threadId,
             owner,
             agent: entry.agent,
             agentName: entry.name,
             contextId: agentThreadId,
-            title: turn.kind === 'message' ? titleOf(turn.message.text) : '',
+            title: written ? titleOf(turn.message.text) : '',
             createdAt: now,
             updatedAt: now,
-            archived: false
+            archived: false,
+            listed: written
         });
         if (turn.kind === 'message') await messages.startTurn(conversation.id, turn.message);
         return conversation;
@@ -233,6 +241,12 @@ function turnFor(stored: ChatMessage[], input: RunInput, resentId: string): Turn
     const sent = lastUserMessage(input);
     if (!sent) throw new ChatError('invalid_run');
     return turnOf(stored, sent, resentId);
+}
+
+/** Only a conversation that does not exist yet opens, and only with an agent that speaks first. */
+function openingFor(conversation: Conversation | undefined, entry: CatalogAgent, locale: string | undefined, id: string): Turn {
+    if (conversation || !entry.openingMessage) throw new ChatError('invalid_run');
+    return openingTurn(entry.openingMessage, locale, id);
 }
 
 /** A question the person left for a new message gets a result all the same: no call stays without one. */

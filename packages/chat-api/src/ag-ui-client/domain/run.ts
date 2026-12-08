@@ -15,6 +15,9 @@ export function lastUserText(input: RunInput): string {
     return lastUserMessage(input)?.text ?? '';
 }
 
+/** A run without any message: the web app opens the conversation and the agent speaks first. */
+export const isOpening = (input: RunInput): boolean => input.messages.length === 0;
+
 /** The person's last message, as the web app sends it. */
 export function lastUserMessage(input: RunInput): { id: string; text: string } | undefined {
     const last = input.messages.findLast(m => m.role === 'user');

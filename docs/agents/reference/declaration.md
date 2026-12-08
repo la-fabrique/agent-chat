@@ -21,6 +21,7 @@ metadata:
   tag: v1
   annotations:
     ai-build.dev/auth: static
+    ai-build.dev/opening-message: Greet the user and say you answer questions about their leave.
 spec:
   title: Leave
   description: Your days of leave, from the HR policy.
@@ -52,7 +53,7 @@ spec:
 |---|---|
 | `metadata.name` | Your agent's identifier: its key in the vault (`agent-tokens/<name>`) and in the chat's address (`/?agent=<name>` opens a new conversation with it) |
 | `metadata.tag` | Version of the declaration; the deployment targets one |
-| `metadata.annotations` | Your agent's [auth mode](#auth-modes) |
+| `metadata.annotations` | Your agent's [auth mode](#auth-modes) and its [opening message](#opening-message) |
 | `spec.title` | The name people read in the list of agents |
 | `spec.description` | The line people read under it |
 | `spec.source.endpoints` | One endpoint with `protocol: AGUI`, its `port` and `path` |
@@ -75,6 +76,22 @@ The address Agent Chat calls is `http://<host>:<port><path>`, here `http://leave
 | `static` | absent | a fixed token, read from the vault on every run | [fixed token](../how-to/fixed-token.md) |
 | `oidc` | the audience your agent expects | an OpenID Connect token of Agent Chat, for that audience | [OpenID Connect](../how-to/oidc.md) |
 
+## Opening message
+
+With `ai-build.dev/opening-message`, your agent speaks first. When someone opens a new conversation with it, Agent
+Chat sends it a normal AG-UI run whose only user message is the declared text, followed by the person's language,
+taken from their account:
+
+```text
+Greet the user and say you answer questions about their leave.
+
+The user's language is: fr
+```
+
+Your agent's reply is the first message of the conversation. The person never sees the opening message; your agent
+receives it again, first, on every later run. The conversation enters the person's list once they write in it.
+Without the annotation, the conversation waits for the person's first message.
+
 ## When Agent Chat offers your agent
 
 On every page of the list and on every run, Agent Chat asks the registry. Your agent is offered while:
@@ -94,6 +111,7 @@ The registry answers `200` and lists each document with its `status`: check that
 | `prepare: ai-build.dev/auth: oidc requires ai-build.dev/audience` | add the audience |
 | `prepare: ai-build.dev/audience is only allowed with ai-build.dev/auth: oidc` | remove the audience, or switch to `oidc` |
 | `prepare: ai-build.dev/auth must be oidc or static, got "…"` | fix the mode, or remove the annotation |
+| `prepare: ai-build.dev/opening-message must not be empty` | write the opening message, or remove the annotation |
 
 A deployment the registry accepts can still be not ready. Its `status.conditions` say why:
 

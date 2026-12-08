@@ -17,13 +17,15 @@ type Row = {
     tool_result: string | null;
     failed: boolean;
     finished: boolean;
+    opening: boolean;
 };
 
-const COLUMNS = 'id, role, text, choices, answer, tool_call_id, tool, tool_input, tool_result, failed, finished';
+const COLUMNS = 'id, role, text, choices, answer, tool_call_id, tool, tool_input, tool_result, failed, finished, opening';
 
 function fromRow(row: Row): ChatMessage {
     const { id, role, text, choices, answer, tool_call_id } = row;
     if (row.tool !== null) return { id, role, text, action: actionOf(row, row.tool) };
+    if (row.opening) return { id, role, text, opening: true };
     if (!choices) return { id, role, text };
     // A question saved before the column existed was identified by the agent's call.
     const toolCallId = tool_call_id ?? id;
@@ -46,9 +48,9 @@ export function createPgMessageStore(pool: Pick<pg.Pool, 'query'>): MessageStore
         },
         async startTurn(conversationId, question) {
             await pool.query(
-                `INSERT INTO chat.messages (conversation_id, id, role, text) VALUES ($1, $2, 'user', $3)
+                `INSERT INTO chat.messages (conversation_id, id, role, text, opening) VALUES ($1, $2, 'user', $3, $4)
                  ON CONFLICT (conversation_id, id) DO NOTHING`,
-                [conversationId, question.id, question.text]
+                [conversationId, question.id, question.text, question.opening ?? false]
             );
             await pool.query(
                 `DELETE FROM chat.messages WHERE conversation_id = $1

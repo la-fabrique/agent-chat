@@ -1,7 +1,8 @@
 // The person's web app signed them in with the authorization server and presents their token on every request; the
 // API checks it and forwards it to no one.
 
-export type Person = { username: string; name: string };
+/** `locale`: the language the person chose in their account, when they chose one. */
+export type Person = { username: string; name: string; locale?: string };
 
 export type Caller = { person: Person };
 

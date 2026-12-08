@@ -24,7 +24,14 @@ const deployment = (name: string, ready: boolean, url?: string) => ({
     }
 });
 const AGENTS = [
-    agent('payroll', { title: 'Payroll', description: 'Answers questions about your pay' }, { 'ai-build.dev/auth': 'static' }),
+    agent(
+        'payroll',
+        { title: 'Payroll', description: 'Answers questions about your pay' },
+        {
+            'ai-build.dev/auth': 'static',
+            'ai-build.dev/opening-message': ' Greet the user. '
+        }
+    ),
     agent('leave', {}),
     agent('expenses', { description: 'Files your expenses' })
 ];
@@ -53,7 +60,7 @@ describe('agent catalog read from the agent registry API', () => {
     });
     after(() => registry.close());
 
-    it('offers the declared agents whose deployment is ready, with their address and authentication', async () => {
+    it('offers the declared agents whose deployment is ready, with their address, authentication and opening message', async () => {
         status = 200;
         const agents = await new AgentRegistryCatalog(registryUrl).list();
         assert.deepEqual(
@@ -65,7 +72,8 @@ describe('agent catalog read from the agent registry API', () => {
                     name: 'Payroll',
                     description: 'Answers questions about your pay',
                     agUiUrl: 'http://dev-agent-mock:8080/agents/payroll/ag-ui',
-                    auth: { mode: 'static' }
+                    auth: { mode: 'static' },
+                    openingMessage: 'Greet the user.'
                 }
             ]
         );

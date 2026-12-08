@@ -2,7 +2,7 @@
 // reply (AG-UI over SSE), the answer to an agent's question, the reply in progress, conversations and their messages.
 import { randomUUID } from 'node:crypto';
 
-export type AgentChoice = { agent: string; name: string; description: string };
+export type AgentChoice = { agent: string; name: string; description: string; speaksFirst: boolean };
 export type ConversationSummary = { id: string; agent: string; title: string; archived: boolean };
 /** A question of the agent: its text is the message's; the answer, once Marie gave it. */
 export type StoredQuestion = { choices: string[]; answer?: string };
@@ -40,13 +40,19 @@ export class ChatApi {
         return this.run(agent, conversationId, { id: message.id, role: 'user', content: message.text }, signal);
     }
 
+    /** Opens a new conversation without any message, for the agent to speak first; returns the stream of its greeting. */
+    open(agent: string, conversationId: string): Promise<AsyncGenerator<ReplyEvent>> {
+        return this.run(agent, conversationId);
+    }
+
     /** Answers the agent's question, named by the chat's id, with no new message; returns the stream of the reply. */
     answer(agent: string, conversationId: string, questionId: string, choice: string): Promise<AsyncGenerator<ReplyEvent>> {
         return this.run(agent, conversationId, { id: randomUUID(), role: 'tool', toolCallId: questionId, content: choice });
     }
 
-    private async run(agent: string, conversationId: string, message: object, signal?: AbortSignal): Promise<AsyncGenerator<ReplyEvent>> {
-        const input = { threadId: conversationId, runId: randomUUID(), messages: [message], state: {}, tools: [], context: [], forwardedProps: {} };
+    private async run(agent: string, conversationId: string, message?: object, signal?: AbortSignal): Promise<AsyncGenerator<ReplyEvent>> {
+        const messages = message ? [message] : [];
+        const input = { threadId: conversationId, runId: randomUUID(), messages, state: {}, tools: [], context: [], forwardedProps: {} };
         const response = await this.send('POST', `/api/agents/${agent}/ag-ui`, input, signal);
         return eventsOf(response);
     }

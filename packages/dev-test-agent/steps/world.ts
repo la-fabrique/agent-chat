@@ -73,7 +73,13 @@ export class ScenarioWorld extends World {
      */
     async declareAgent(
         title: string,
-        options: { deployed?: 'ready' | 'not ready'; titled?: boolean; description?: string; fixedToken?: 'stored' | 'missing' } = {}
+        options: {
+            deployed?: 'ready' | 'not ready';
+            titled?: boolean;
+            description?: string;
+            fixedToken?: 'stored' | 'missing';
+            openingMessage?: string;
+        } = {}
     ): Promise<string> {
         const name = options.titled === false ? title : `${title.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')}-${randomUUID().slice(0, 8)}`;
         this.agents.set(title, name);
@@ -81,6 +87,7 @@ export class ScenarioWorld extends World {
             name,
             ...(options.titled === false ? {} : { title }),
             description: options.description,
+            openingMessage: options.openingMessage,
             ...(options.fixedToken ? { auth: 'static' } : {})
         };
         if (options.fixedToken) await this.requireFixedToken(name, options.fixedToken);
@@ -131,6 +138,13 @@ export class ScenarioWorld extends World {
     /** Writes in a conversation of the scenario, to its agent. */
     async writeIn(person: string, conversationId: string, text: string): Promise<Reply> {
         return this.write(person, this.agentOfConversation(conversationId), text, conversationId);
+    }
+
+    /** Opens a conversation without writing, as the web app does for an agent that speaks first. */
+    async open(person: string, title: string, conversationId: string = randomUUID()): Promise<Reply> {
+        this.started(conversationId, title);
+        const chat = await this.chat(person);
+        return this.readOrRefusal(() => chat.open(this.agentId(title), conversationId));
     }
 
     /** Sends the message again, as the web app does to ask for a new reply. */

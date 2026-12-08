@@ -8,6 +8,7 @@ export { type AskCalls, type AskedQuestion, answerOf, askedQuestion, NO_ANSWER, 
 export {
     customEvent,
     fromThread,
+    isOpening,
     isRunFinished,
     isRunStarted,
     isTextMessageEnd,

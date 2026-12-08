@@ -104,7 +104,9 @@ describe('conversations', () => {
     const listed = async (chat: Chat, caller: typeof marie, archived = false) => (await chat.conversations.list(caller, { archived })).conversations;
 
     it('offers the agents of the catalog with their name and description', async () => {
-        assert.deepEqual(await build().conversations.agents(), [{ agent: 'leave', name: 'Leave', description: 'Answers questions about your leave' }]);
+        assert.deepEqual(await build().conversations.agents(), [
+            { agent: 'leave', name: 'Leave', description: 'Answers questions about your leave', speaksFirst: false }
+        ]);
     });
     it('lists the conversation as soon as the agent starts the run, and for its owner only', async () => {
         const chat = build();

@@ -15,7 +15,8 @@ export type Question = { toolCallId: string; choices: string[]; answer?: string 
  */
 export type Action = { toolCallId: string; tool: string; input: string; result?: string; failed?: true; finished?: true };
 
-export type ChatMessage = { id: string; role: 'user' | 'assistant'; text: string; question?: Question; action?: Action };
+/** `opening`: the message the chat sent the agent for it to speak first, which the person never wrote nor sees. */
+export type ChatMessage = { id: string; role: 'user' | 'assistant'; text: string; question?: Question; action?: Action; opening?: true };
 
 export type QuestionMessage = ChatMessage & { question: Question };
 
@@ -37,6 +38,16 @@ export const shownMessage = ({ question, ...message }: ChatMessage): ShownMessag
     const { toolCallId: _call, ...shown } = question;
     return { ...message, question: shown };
 };
+
+/**
+ * The agent speaks first: it gets the message it declares, with the person's language so that it greets them in it,
+ * as the only message of the conversation. An agent may refuse a run that does not end with a user message.
+ */
+export function openingTurn(declared: string, locale: string | undefined, id: string): Turn {
+    const text = locale ? `${declared}\n\nThe user's language is: ${locale}` : declared;
+    const message: ChatMessage = { id, role: 'user', text, opening: true };
+    return { kind: 'message', message, history: [message] };
+}
 
 /**
  * A message the chat does not know yet is a new one. The person's last message, sent again, asks for a new reply:

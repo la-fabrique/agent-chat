@@ -1,6 +1,7 @@
 // Chat screen: the conversation shown (new, or reopened by its address /conversations/:id), with in the top bar its
 // title, its agent and its menu (rename, archive); errors show without losing the conversation. A new conversation
-// welcomes Marie with the choice of the agent, and only exists from its first reply. The shell's sidebar ("New
+// welcomes Marie with the choice of the agent, greets her when the agent speaks first, and enters her list from the
+// first reply to her first message. The shell's sidebar ("New
 // conversation" button and list of conversations) is composed by the app, which also shows it on the conversations page.
 import { ErrorAlert } from 'core-ui/Feedback';
 import { Button } from 'core-ui/primitives/button';
@@ -9,7 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 import type { ConversationSummary } from '../../../shared/api/types.ts';
 import { useConversationActions } from '../../../shared/model/useConversationActions.ts';
-import { canAskAgain } from '../model/conversation.ts';
+import { canAskAgain, hasWritten } from '../model/conversation.ts';
 import { useAgent } from '../model/useAgent.ts';
 import { type Unsent, useConversation } from '../model/useConversation.ts';
 import { AgentPicker } from './AgentPicker.tsx';
@@ -51,7 +52,7 @@ export function ChatPage(props: {
     // Agent of an existing conversation; a new conversation's is the agent chosen.
     const [current, setCurrent] = useState<ConversationAgent>();
     const [archived, setArchived] = useState(false);
-    // Conversation saved at its first reply: it takes its address, without being read again.
+    // Conversation listed at its first reply: it takes its address, without being read again.
     const onCreated = useCallback(
         (id: string) => {
             navigate(`/conversations/${encodeURIComponent(id)}`, { replace: true });
@@ -60,10 +61,11 @@ export function ChatPage(props: {
         [navigate, onConversationSaved]
     );
     const chat = useConversation({ onCreated, onSaved: onConversationSaved });
-    const { conversation, reopen, reset, retitle } = chat;
+    const { conversation, reopen, reset, retitle, start } = chat;
     const shownId = useRef(conversation.id);
     shownId.current = conversation.id;
-    const isNew = !conversationId && !conversation.id;
+    // Until Marie writes, she may choose another agent: the greeting of the previous one is left.
+    const isNew = !conversationId && !hasWritten(conversation);
     const chosen = agents.agent && { agent: agents.agent.agent, name: agents.agent.name };
     const agent = isNew ? chosen : current;
 
@@ -81,6 +83,12 @@ export function ChatPage(props: {
             setArchived(summary.archived);
         });
     }, [conversationId, reopen, reset]);
+
+    // A new conversation starts with the agent chosen, which may greet Marie first.
+    const chosenAgent = agents.agent;
+    useEffect(() => {
+        if (!conversationId && chosenAgent) void start(chosenAgent);
+    }, [conversationId, chosenAgent, start]);
 
     // Renamed from the list, the conversation shown follows its title; archived from the list, it is left.
     useEffect(() => {
@@ -147,7 +155,7 @@ export function ChatPage(props: {
             <AgentPicker choices={agents.choices} listError={agents.listError} agent={agents.agent} onChoose={agents.choose} />
         </div>
     ) : (
-        !chat.loading && <p className="py-10 text-center text-sm text-muted-foreground">{t('chat.noExchange')}</p>
+        !chat.loading && conversation.messages.length === 0 && <p className="py-10 text-center text-sm text-muted-foreground">{t('chat.noExchange')}</p>
     );
 
     const notices = (

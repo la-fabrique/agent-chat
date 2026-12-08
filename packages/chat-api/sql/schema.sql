@@ -27,6 +27,8 @@ CREATE TABLE IF NOT EXISTS chat.conversations (
 ALTER TABLE chat.conversations ADD COLUMN IF NOT EXISTS archived boolean NOT NULL DEFAULT false;
 ALTER TABLE chat.conversations ADD COLUMN IF NOT EXISTS title text NOT NULL DEFAULT '';
 ALTER TABLE chat.conversations ADD COLUMN IF NOT EXISTS custom_title text;
+-- Listed once the person wrote in it: a greeting of the agent left unanswered stays out of the list.
+ALTER TABLE chat.conversations ADD COLUMN IF NOT EXISTS listed boolean NOT NULL DEFAULT true;
 
 -- Each person's paged list, active or archived: cursor on (updated_at, id).
 DROP INDEX IF EXISTS chat.conversations_owner_updated_at;
@@ -50,6 +52,9 @@ CREATE TABLE IF NOT EXISTS chat.messages (
 ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS choices jsonb;
 ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS answer text;
 ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS tool_call_id text;
+
+-- The message the chat sent the agent for it to speak first: the agent gets it on every run, the person never sees it.
+ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS opening boolean NOT NULL DEFAULT false;
 
 CREATE INDEX IF NOT EXISTS messages_conversation_order ON chat.messages (conversation_id, position);
 

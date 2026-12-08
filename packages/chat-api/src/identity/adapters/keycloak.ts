@@ -9,7 +9,8 @@ export function createKeycloakVerifier(options: { issuer: string; audience: stri
         async verify(token) {
             const { payload } = await jwtVerify(token, jwks, { issuer: options.issuer, audience: options.audience });
             const username = typeof payload.preferred_username === 'string' ? payload.preferred_username : String(payload.sub);
-            return { username, name: typeof payload.name === 'string' ? payload.name : username };
+            const name = typeof payload.name === 'string' ? payload.name : username;
+            return typeof payload.locale === 'string' && payload.locale ? { username, name, locale: payload.locale } : { username, name };
         }
     };
 }

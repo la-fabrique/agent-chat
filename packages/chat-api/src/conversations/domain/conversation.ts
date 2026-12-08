@@ -17,6 +17,8 @@ export type Conversation = {
     updatedAt: Date;
     /** Archived: out of the list, found among the archived ones. */
     archived: boolean;
+    /** Listed once the person wrote in it: a greeting of the agent left unanswered stays out of the list. */
+    listed: boolean;
 };
 
 const TITLE_LENGTH = 80;
