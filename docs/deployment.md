@@ -62,9 +62,9 @@ In the realm the chat uses:
   token.
 - **`chat-api`**: confidential client, service account only (no standard flow, no direct access grants).
 - **`openbao`**: client scope with an *audience* mapper adding `openbao`, set as an **optional** scope of `chat-api`.
-- **One client scope per `oidc` agent**, named after the agent's `ai-build.dev/audience`, with an *audience* mapper
-  adding that same audience, set as an optional scope of `chat-api`. The chat API asks for that scope to get a token
-  for the agent.
+- **One client scope per `oidc` agent**, named after the agent's `la-fabrique.github.io/audience`, with an
+  *audience* mapper adding that same audience, set as an optional scope of `chat-api`. The chat API asks for that
+  scope to get a token for the agent.
 
 `packages/iam-keycloak/realm-agents.json` is the development realm with all of this, for reference.
 
@@ -90,8 +90,8 @@ reads the API of [agentregistry](https://github.com/agentregistry-dev/agentregis
 - the agent (`kind: Agent`) declares an endpoint with `protocol: AGUI` in `spec.source.endpoints`;
 - a deployment targets it (`spec.targetRef`, `kind: Agent`) with a `Ready=True` condition and an `AGUI` endpoint
   in `status.runtime.endpoints`, whose `url` is the address the chat API calls;
-- its `ai-build.dev/auth` annotation is absent (no token), `static` (fixed token from the vault) or `oidc` with an
-  `ai-build.dev/audience` annotation (token from Keycloak).
+- its `la-fabrique.github.io/auth` annotation is absent (no token), `static` (fixed token from the vault) or `oidc`
+  with a `la-fabrique.github.io/audience` annotation (token from Keycloak).
 
 Upstream agentregistry does not yet accept AG-UI endpoints. `packages/agent-registry` builds agentregistry from a
 fork that does, with an `External` runtime that starts nothing and turns `spec.runtimeConfig.host` into the
@@ -99,6 +99,9 @@ endpoint address: build it as is, or start from it with your own runtime. `packa
 example of an agent declared this way.
 
 Declaring an agent, its auth modes and what it receives: [the agent docs](README.md).
+
+**Upgrading from `ai-build.dev` annotations.** A `static` or `oidc` agent stored under `ai-build.dev/…` is now
+called without a token: declare it again under `la-fabrique.github.io/…`. The registry refuses the old keys.
 
 ## Releasing
 

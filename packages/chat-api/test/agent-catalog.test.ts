@@ -28,8 +28,8 @@ const AGENTS = [
         'payroll',
         { title: 'Payroll', description: 'Answers questions about your pay' },
         {
-            'ai-build.dev/auth': 'static',
-            'ai-build.dev/opening-message': ' Greet the user. '
+            'la-fabrique.github.io/auth': 'static',
+            'la-fabrique.github.io/opening-message': ' Greet the user. '
         }
     ),
     agent('leave', {}),

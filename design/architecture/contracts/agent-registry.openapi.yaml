@@ -141,16 +141,16 @@ components:
       type: object
       description: >
         How the chat API authenticates to the agent. Checked by the admission hook of the registry build, so an
-        Agent that reaches the chat API carries a valid combination; without ai-build.dev/auth, the agent is
-        called without a token.
+        Agent that reaches the chat API carries a valid combination; without la-fabrique.github.io/auth, the
+        agent is called without a token.
       properties:
-        ai-build.dev/auth:
+        la-fabrique.github.io/auth:
           type: string
           enum: [oidc, static]
           description: >
-            oidc - a Keycloak token of the chat API's service account, for ai-build.dev/audience.
+            oidc - a Keycloak token of the chat API's service account, for la-fabrique.github.io/audience.
             static - the fixed token stored in the vault at agent-tokens/<metadata.name>.
-        ai-build.dev/audience:
+        la-fabrique.github.io/audience:
           type: string
           description: Required with oidc, absent otherwise.
       additionalProperties:

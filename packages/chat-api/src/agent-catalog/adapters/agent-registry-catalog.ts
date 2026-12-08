@@ -5,9 +5,9 @@ import type { AgentCatalogSource } from '../application/ports.ts';
 import { type AgentAuth, type AgentDeployment, type CatalogAgent, type DeclaredAgent, offeredAgents, refOf } from '../domain/catalog.ts';
 
 const AG_UI = 'AGUI';
-const AUTH = 'ai-build.dev/auth';
-const AUDIENCE = 'ai-build.dev/audience';
-const OPENING_MESSAGE = 'ai-build.dev/opening-message';
+const AUTH = 'la-fabrique.github.io/auth';
+const AUDIENCE = 'la-fabrique.github.io/audience';
+const OPENING_MESSAGE = 'la-fabrique.github.io/opening-message';
 
 type Json = Record<string, unknown>;
 

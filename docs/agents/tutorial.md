@@ -100,7 +100,7 @@ metadata:
   name: leave
   tag: v1
   annotations:
-    ai-build.dev/auth: static
+    la-fabrique.github.io/auth: static
 spec:
   title: Leave
   description: Your days of leave, from the HR policy.

@@ -8,9 +8,11 @@ import (
 	"strings"
 
 	"github.com/agentregistry-dev/agentregistry/pkg/api/v1alpha1"
+
+	"github.com/deka/ai-chat/agent-registry/internal/agentauth"
 )
 
-const MessageAnnotation = "ai-build.dev/opening-message"
+const MessageAnnotation = agentauth.Prefix + "opening-message"
 
 // Check is a Prepare hook for agents: it runs after the registry's own validation, before the agent is stored.
 func Check(_ context.Context, obj v1alpha1.Object) error {

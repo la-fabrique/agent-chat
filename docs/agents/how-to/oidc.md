@@ -34,9 +34,10 @@ Before you start: Keycloak is set up for Agent Chat ([deployment](../../deployme
    ```yaml
    metadata:
      annotations:
-       ai-build.dev/auth: oidc
-       ai-build.dev/audience: hr-leave
+       la-fabrique.github.io/auth: oidc
+       la-fabrique.github.io/audience: hr-leave
    ```
 
 The scope name and the audience must be the same: Agent Chat asks Keycloak for the scope named after
-`ai-build.dev/audience`. Scope missing or not attached to `chat-api`: people read "the agent cannot be reached".
+`la-fabrique.github.io/audience`. Scope missing or not attached to `chat-api`: people read "the agent cannot be
+reached".
