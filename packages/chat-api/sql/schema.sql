@@ -68,6 +68,14 @@ ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS tool_result text;
 ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS failed boolean NOT NULL DEFAULT false;
 ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS finished boolean NOT NULL DEFAULT false;
 
+-- What each person chose for the chat, with their account: one row once they chose, none before.
+CREATE TABLE IF NOT EXISTS chat.preferences (
+    -- The person's username (preferred_username of the realm).
+    owner text PRIMARY KEY,
+    -- The dictated message leaves as soon as the person turns off the microphone.
+    send_when_dictation_stops boolean NOT NULL DEFAULT false
+);
+
 -- Files the person attached to a message, in the order attached, with their bytes: the person opens them again, and the
 -- agent reads them in the run that answers that message only, later runs naming them.
 CREATE TABLE IF NOT EXISTS chat.files (

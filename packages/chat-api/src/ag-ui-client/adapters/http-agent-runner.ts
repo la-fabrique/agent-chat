@@ -61,15 +61,19 @@ async function* eventsOf(source: Source<unknown>, signal: AbortSignal): AsyncGen
             notify();
         }
     });
+    // Stopped, the run ends at once: the client may notice its aborted request only later, and what the agent
+    // sends meanwhile must not be kept.
+    signal.addEventListener('abort', notify, { once: true });
     try {
-        while (true) {
+        while (!signal.aborted) {
             const event = queue.shift();
             if (event) yield event;
             else if (ended) break;
             else await new Promise<void>(resolve => (wake = resolve));
         }
-        if (failure) throw signal.aborted ? failure.error : asChatError(failure.error);
+        if (failure && !signal.aborted) throw asChatError(failure.error);
     } finally {
+        signal.removeEventListener('abort', notify);
         subscription.unsubscribe();
     }
 }

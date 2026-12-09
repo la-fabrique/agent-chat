@@ -50,7 +50,10 @@ export function checkEpic(epic, { files, scenarios, results, refs }) {
     for (const scenario of scenarios) {
         const at = `${scenario.path}:${scenario.line}`;
         const todo = scenario.tags.includes('@todo');
-        if (!todo && scenario.missingSteps > 0)
+        const uiOnly = scenario.tags.includes('@ui-only');
+        if (uiOnly && !scenario.tags.includes('@e2e')) errors.push(`${at} "${scenario.name}": @ui-only without @e2e has no proof at all`);
+        // A @ui-only scenario has its steps in the browser proofs only.
+        if (!todo && !uiOnly && scenario.missingSteps > 0)
             errors.push(`${at} "${scenario.name}": ${scenario.missingSteps} step(s) without a step definition; add @todo or write the steps`);
         if (todo && scenario.missingSteps === 0) warnings.push(`${at} "${scenario.name}": all steps have a step definition; remove @todo?`);
         for (const n of tagNumbers(scenario.tags, 'ADR')) if (!refs.adrs.has(n)) errors.push(`${at}: unknown @ADR-${n}`);

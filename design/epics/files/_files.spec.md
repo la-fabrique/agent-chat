@@ -1,7 +1,7 @@
 ---
 name: Send files to an agent
 status: done
-milestone: C4
+milestone: C5
 priority: 1
 adr: [1, 3, 15]
 packages: [chat-api, chat-ui]

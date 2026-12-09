@@ -95,7 +95,7 @@
       {
         "from": "chatApi",
         "to": "chatDb",
-        "description": "Reads and writes the conversations, their messages and files in",
+        "description": "Reads and writes conversations, files and preferences in",
         "technology": "SQL"
       },
       {

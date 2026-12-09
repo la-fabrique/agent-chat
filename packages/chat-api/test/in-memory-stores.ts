@@ -4,6 +4,8 @@ import type { Conversation } from '../src/conversations/domain/conversation.ts';
 import { comesAfter, newestFirst } from '../src/conversations/domain/conversation-page.ts';
 import type { FileContent } from '../src/conversations/domain/file.ts';
 import type { ChatMessage } from '../src/conversations/domain/message.ts';
+import type { PreferenceStore } from '../src/preferences/application/ports.ts';
+import type { Preferences } from '../src/preferences/domain/preferences.ts';
 import { ChatError } from '../src/shared/errors.ts';
 
 export function inMemoryConversations(): ConversationStore {
@@ -97,4 +99,9 @@ export function inMemoryMessages(): MessageStore {
             messages[index] = { ...asked, question };
         }
     };
+}
+
+export function inMemoryPreferences(): PreferenceStore {
+    const rows = new Map<string, Preferences>();
+    return { find: async owner => rows.get(owner), save: async (owner, preferences) => void rows.set(owner, preferences) };
 }

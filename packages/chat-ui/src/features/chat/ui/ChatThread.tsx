@@ -2,6 +2,7 @@
 // empty conversation centres its welcome and the composer; from the first message, the thread fills the column and
 // the composer stays at the bottom. The welcome stays above a greeting of the agent until Marie writes. While a reply
 // is written, the send button becomes "Stop". Files dropped anywhere on the conversation join the message being written.
+// Where Marie's computer recognises her language, a microphone sits beside the send button.
 import { AssistantRuntimeProvider, ComposerPrimitive, MessagePrimitive, ThreadPrimitive } from '@assistant-ui/react';
 import { cn } from 'cn';
 import { ErrorAlert } from 'core-ui/Feedback';
@@ -12,6 +13,7 @@ import type { Conversation } from '../model/conversation.ts';
 import { fileAdapter } from '../model/files.ts';
 import { threadItemsOf } from '../model/thread-messages.ts';
 import { type ChatRuntimeOptions, useChatRuntime } from '../model/useChatRuntime.ts';
+import { useDictation } from '../model/useDictation.ts';
 import { useFileOpener } from '../model/useFileOpener.ts';
 import type { OpenLines } from './ActionLines.tsx';
 import { AgentMessage } from './AgentMessage.tsx';
@@ -74,7 +76,8 @@ export function ChatThread({ conversation, agentName, welcome, notices, onStop, 
     const items = useMemo(() => threadItemsOf(conversation, options.streaming), [conversation, options.streaming]);
     const [refused, setRefused] = useState<string>();
     const attachments = useMemo(() => fileAdapter(setRefused), []);
-    const runtime = useChatRuntime({ ...options, items }, attachments);
+    const dictation = useDictation(conversation.threadId);
+    const runtime = useChatRuntime({ ...options, items, dictation: dictation.offer === 'none' ? undefined : dictation.adapter }, attachments);
     const opener = useFileOpener(conversation.id);
     const files = useMemo(() => new Map(items.flatMap(item => (item.role === 'user' && item.files ? [[item.id, item.files] as const] : []))), [items]);
     // The files of a message Marie just sent open once the chat kept them, when the reply ends.
@@ -117,7 +120,7 @@ export function ChatThread({ conversation, agentName, welcome, notices, onStop, 
                     <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 pb-4">
                         {notices}
                         {opener.error && <ErrorAlert data-testid="file-error">{opener.error}</ErrorAlert>}
-                        <Composer agentName={agentName} streaming={options.streaming} onStop={onStop} refused={refused} />
+                        <Composer agentName={agentName} streaming={options.streaming} dictation={dictation} onStop={onStop} refused={refused} />
                     </div>
                     <div className="pointer-events-none absolute inset-2 hidden items-center justify-center rounded-2xl border-2 border-dashed border-primary bg-background/80 text-sm font-medium group-data-[dragging]/drop:flex">
                         {t('files.drop')}

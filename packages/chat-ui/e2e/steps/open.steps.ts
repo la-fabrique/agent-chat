@@ -2,6 +2,7 @@
 import { expect } from '@playwright/test';
 import { FULL_REPLY, textOf } from '../../../dev-test-agent/steps/clients/agent-mock.ts';
 import { agentMessages, chooseAgent, userMessages, waitForResponseEnd } from '../chat-page.ts';
+import { setUpSpeech } from '../speech-double.ts';
 import { Given, Then, When } from './fixtures.ts';
 
 Given('the {string} agent is declared and deployed with the opening message {string}', async ({ chat }, title: string, opening: string) => {
@@ -9,7 +10,9 @@ Given('the {string} agent is declared and deployed with the opening message {str
 });
 
 Given("Marie's browser is in French", async ({ chat }) => {
-    await (await chat.page('Marie')).setExtraHTTPHeaders({ 'accept-language': 'fr' });
+    const page = await chat.page('Marie');
+    await page.setExtraHTTPHeaders({ 'accept-language': 'fr' });
+    await setUpSpeech(page, { language: 'fr-FR' });
 });
 
 When('Marie opens a new conversation with the {string} agent', async ({ chat }, title: string) => {

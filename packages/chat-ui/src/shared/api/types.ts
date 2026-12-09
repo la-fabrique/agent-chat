@@ -64,3 +64,6 @@ export type ConversationPage = { conversations: ConversationSummary[]; nextPageT
 
 /** Page asked for: active or archived, its size (30 by default on the API side) and the token of the previous one. */
 export type PageRequest = { archived?: boolean; pageSize?: number; pageToken?: string };
+
+/** What the person chose for the chat, kept with their account (GET and PUT /api/me/preferences). */
+export type Preferences = { sendWhenDictationStops: boolean };

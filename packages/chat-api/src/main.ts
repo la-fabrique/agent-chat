@@ -1,6 +1,6 @@
 // Chat API: the only one to reach the agents of its catalog, over AG-UI, authenticated the way each agent declares;
 // authenticates every request with the person's token, obtained by the web app from Keycloak; keeps the list of
-// their conversations and messages in its database.
+// their conversations and messages, and what each person chose for the chat, in its database.
 //
 // Composition root: reads the configuration, creates the pool, wires the adapters and starts Fastify.
 import { randomUUID } from 'node:crypto';
@@ -26,6 +26,7 @@ import {
     registerIdentityRoutes
 } from './identity/index.ts';
 import { log } from './observability/index.ts';
+import { createPgPreferenceStore, createPreferences, registerPreferenceRoutes } from './preferences/index.ts';
 import { ChatError, problemOf } from './shared/errors.ts';
 import { languageOf } from './shared/language.ts';
 
@@ -100,6 +101,7 @@ app.get('/health', async () => {
 });
 
 registerIdentityRoutes(app, identity);
+registerPreferenceRoutes(app, createPreferences({ store: createPgPreferenceStore(pool) }), req => callerOf(identity, req));
 registerConversationRoutes(app, conversations, {
     authenticate: req => callerOf(identity, req),
     runs

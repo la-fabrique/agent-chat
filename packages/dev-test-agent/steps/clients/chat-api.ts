@@ -21,6 +21,8 @@ export type StoredMessage = {
 /** A file as the web app sends it. */
 export type SentFile = { name: string; mimeType: string; data: Buffer };
 export type UserMessage = { id: string; text: string; files?: SentFile[] };
+/** What the person chose for the chat, kept with their account. */
+export type Preferences = { sendWhenDictationStops: boolean };
 export type ReplyEvent = { type: string; delta?: string; code?: string; name?: string; value?: { conversationId?: string } };
 
 /** A refusal of the chat, by its stable code. */
@@ -100,6 +102,14 @@ export class ChatApi {
 
     archive(conversationId: string): Promise<ConversationSummary> {
         return this.json('POST', `/api/conversations/${conversationId}/archive`);
+    }
+
+    preferences(): Promise<Preferences> {
+        return this.json('GET', '/api/me/preferences');
+    }
+
+    choose(preferences: Preferences): Promise<Preferences> {
+        return this.json('PUT', '/api/me/preferences', preferences);
     }
 
     private async json<T>(method: string, path: string, body?: unknown): Promise<T> {

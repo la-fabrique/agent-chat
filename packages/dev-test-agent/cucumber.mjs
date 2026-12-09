@@ -3,10 +3,11 @@ const sources = {
     paths: [`${process.env.EPICS_DIR ?? '../../design/epics'}/**/*.feature`],
     import: ['steps/**/*.ts']
 };
-// @todo scenarios are written but not implemented yet. reports/rerun.txt feeds npm run stack:verify:failed.
+// @todo scenarios are written but not implemented yet; @ui-only scenarios are about what only the browser does, proven
+// by the web app's browser proofs. reports/rerun.txt feeds npm run stack:verify:failed.
 const run = {
     ...sources,
-    tags: 'not @todo',
+    tags: 'not @todo and not @ui-only',
     formatOptions: { snippetInterface: 'async-await' }
 };
 // @slow scenarios wait for time to pass (expiry, window, absence of notice): they are kept out of the full run.

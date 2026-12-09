@@ -1,4 +1,5 @@
-// Composer of a message: its text, the files attached with the button or dropped on the conversation, send or stop.
+// Composer of a message: its text, dictated or typed, the files attached with the button or dropped on the conversation,
+// send or stop.
 // A file the chat refuses is named at once; files too many or too heavy together keep the message from leaving.
 import { ComposerPrimitive, useAuiState } from '@assistant-ui/react';
 import { ErrorAlert } from 'core-ui/Feedback';
@@ -8,6 +9,8 @@ import { ArrowUpIcon, PaperclipIcon, SquareIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { fileSizeLabel } from '../../../shared/model/file-size.ts';
 import { MAX_FILES, MAX_TOTAL_BYTES, refusalOf } from '../model/files.ts';
+import type { Dictation } from '../model/useDictation.ts';
+import { DictationControls, DictationNotices } from './Dictation.tsx';
 import { ComposerFiles } from './FileTiles.tsx';
 
 function AttachButton() {
@@ -40,11 +43,24 @@ function useFilesRefusal(): string | undefined {
 }
 
 /** `onStop` is only given while a reply Marie can stop is written; `refused`: the name of the file last refused. */
-export function Composer({ agentName, streaming, onStop, refused }: { agentName?: string; streaming: boolean; onStop?: () => void; refused?: string }) {
+export function Composer({
+    agentName,
+    streaming,
+    dictation,
+    onStop,
+    refused
+}: {
+    agentName?: string;
+    streaming: boolean;
+    dictation: Dictation;
+    onStop?: () => void;
+    refused?: string;
+}) {
     const { t } = useTranslation();
     const filesRefusal = useFilesRefusal();
     return (
         <div className="flex flex-col gap-1.5">
+            <DictationNotices dictation={dictation} />
             {refused && <ErrorAlert data-testid="file-refusal">{t('files.refusedType', { name: refused })}</ErrorAlert>}
             {filesRefusal && <ErrorAlert data-testid="file-refusal">{filesRefusal}</ErrorAlert>}
             <ComposerPrimitive.Root className="flex flex-col gap-2 rounded-2xl border bg-card p-2 shadow-sm focus-within:ring-1 focus-within:ring-ring has-disabled:opacity-60">
@@ -59,6 +75,7 @@ export function Composer({ agentName, streaming, onStop, refused }: { agentName?
                         disabled={!agentName}
                         submitMode={filesRefusal ? 'none' : 'enter'}
                     />
+                    <DictationControls dictation={dictation} disabled={!agentName} />
                     {onStop && (
                         <Button
                             aria-label={t('composer.stop')}

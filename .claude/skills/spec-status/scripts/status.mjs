@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Progress is computed from the Cucumber scenarios, never typed by hand, so it cannot claim more than the evidence.
 // Usage: node .claude/skills/spec-status/scripts/status.mjs [epic…]   exit code 1 on a consistency error (warnings do not block)
-// A scenario is done when it passes through the API and, if tagged @e2e, in the browser too.
+// A scenario is done when it passes through the API and, if tagged @e2e, in the browser too; a @ui-only scenario, about
+// what only the browser does, passes in the browser alone.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -21,7 +22,8 @@ const only = args.filter(arg => !arg.startsWith('--'));
 const ICONS = { passed: '✅', failed: '❌', ready: '⚪', todo: '⏳', incomplete: '⚠️' };
 const UI_ICONS = { passed: '✅', failed: '❌', absent: '⏳' };
 // Next to the tables that use them: a sentence for the summary, a table for the icons of the details.
-const DONE_RULE = 'A scenario is done when it passes through the API and, if it is `@e2e`, in the browser.';
+const DONE_RULE =
+    'A scenario is done when it passes through the API and, if it is `@e2e`, in the browser; a `@ui-only` scenario, in the browser alone.';
 const ICON_LEGEND = [
     '| Icon | API | Browser 🌐 (`@e2e` scenarios) |',
     '|---|---|---|',
@@ -35,9 +37,11 @@ const WEB_APPS = Object.entries(JSON.parse(readFileSync(join(root, 'packages/arc
     .filter(([, archetype]) => archetype === 'web-app')
     .map(([pkg]) => pkg);
 
-// The real result wins; without it, the dry run tells.
-function stateOf(scenario, results) {
+// The real result wins; without it, the dry run tells. A @ui-only scenario has nothing to prove through the API: the
+// browser's result stands for both.
+function stateOf(scenario, results, uiState) {
     if (scenario.tags.includes('@todo')) return 'todo';
+    if (scenario.tags.includes('@ui-only')) return uiState === 'passed' || uiState === 'failed' ? uiState : 'ready';
     if (scenario.missingSteps > 0) return 'incomplete';
     const result = results?.results.get(scenario.key);
     return result === 'passed' || result === 'failed' ? result : 'ready';
@@ -146,8 +150,8 @@ for (const app of WEB_APPS) {
     }
 }
 for (const scenario of scenarios) {
-    scenario.state = stateOf(scenario, results);
     scenario.uiState = uiStateOf(scenario, uiResults);
+    scenario.state = stateOf(scenario, results, scenario.uiState);
 }
 
 // The latest run of each epic played whole, API and browser together.

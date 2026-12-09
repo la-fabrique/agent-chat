@@ -43,6 +43,22 @@
         "send": "Send",
         "hint": "Enter to send, Shift+Enter for a new line. An agent's replies may contain mistakes."
     },
+    "dictation": {
+        "start": "Dictate",
+        "stop": "Stop dictating",
+        "settings": "Dictation settings",
+        "sendWhenStops": "Send as soon as I stop dictating",
+        "listening": "Listening to your microphone… Your voice is recognised on your computer and never leaves it.",
+        "downloadAsk": "To dictate in {{language}}, download its speech recognition to your computer, once. Your voice then never leaves it.",
+        "download": "Download",
+        "downloading": "Downloading…",
+        "problem": {
+            "microphone": "The chat cannot hear your microphone: allow it in your browser to dictate.",
+            "noWords": "No words were heard: nothing was sent.",
+            "failed": "Dictation stopped unexpectedly. You can try again or write.",
+            "download": "The {{language}} speech recognition could not be downloaded. You can try again or write."
+        }
+    },
     "response": {
         "copy": "Copy the reply",
         "copyShort": "Copy",

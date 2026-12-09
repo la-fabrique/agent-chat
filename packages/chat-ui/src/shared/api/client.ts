@@ -2,7 +2,7 @@
 // token; only the API reaches the agents.
 import i18n from 'i18next';
 import { currentUser, login } from '../model/auth.ts';
-import type { AgentChoice, ConversationPage, ConversationSummary, Me, PageRequest, StoredMessage } from './types.ts';
+import type { AgentChoice, ConversationPage, ConversationSummary, Me, PageRequest, Preferences, StoredMessage } from './types.ts';
 
 export class ApiError extends Error {
     readonly status: number;
@@ -71,6 +71,8 @@ function pageQuery({ archived, pageSize, pageToken }: PageRequest): string {
 
 export const api = {
     me: () => request<Me>('/api/me'),
+    preferences: () => request<Preferences>('/api/me/preferences'),
+    choosePreferences: (preferences: Preferences) => request<Preferences>('/api/me/preferences', { ...jsonBody(preferences), method: 'PUT' }),
     agents: () => request<AgentChoice[]>('/api/agents'),
     conversations: (page: PageRequest = {}) => request<ConversationPage>(`/api/conversations${pageQuery(page)}`),
     archive: (conversationId: string) => request<ConversationSummary>(`/api/conversations/${id(conversationId)}/archive`, jsonBody({})),
