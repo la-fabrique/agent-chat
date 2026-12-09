@@ -1,9 +1,9 @@
 // Stream of an agent's reply, read by the AG-UI client: the run started by a message or by the answer to the agent's
 // question, or the reply in progress followed again after a cut, from its start, without sending the message to the agent again. Requests go through the
 // API client, for the person's token and the API's reasons of refusal.
-import { HttpAgent, type RunAgentInput } from '@ag-ui/client';
+import { type ContentPart, HttpAgent, type RunAgentInput } from '@ag-ui/client';
 import { ApiError, call, errorOf } from './client.ts';
-import type { RunEvent } from './types.ts';
+import type { OutgoingFile, RunEvent } from './types.ts';
 
 /** End of a stream: closed by the API, cut on the way (connection lost), or no reply in progress to follow. */
 export type StreamEnd = 'closed' | 'cut' | 'none';
@@ -21,8 +21,29 @@ class ReplyFollower extends HttpAgent {
 }
 
 /** The message as a run of the agent: the conversation is the thread, the person's message its only message. */
-export function runAgent(agent: string, conversationId: string, message: { id: string; text: string }, options: StreamOptions): Promise<StreamEnd> {
-    return agentRun(agent, runInput(conversationId, [{ id: message.id, role: 'user', content: message.text }]), options);
+export function runAgent(
+    agent: string,
+    conversationId: string,
+    message: { id: string; text: string; files?: OutgoingFile[] },
+    options: StreamOptions
+): Promise<StreamEnd> {
+    return agentRun(agent, runInput(conversationId, [{ id: message.id, role: 'user', content: contentOf(message.text, message.files ?? []) }]), options);
+}
+
+/**
+ * Files go as AG-UI media parts with their bytes inline; the file's name, which no standard field of the part holds,
+ * goes in its metadata.
+ */
+function contentOf(text: string, files: OutgoingFile[]): string | ContentPart[] {
+    if (!files.length) return text;
+    const parts = files.map(
+        ({ name, mimeType, base64 }): ContentPart => ({
+            type: mimeType.startsWith('image/') ? 'image' : 'document',
+            source: { type: 'data', value: base64, mimeType },
+            metadata: { name }
+        })
+    );
+    return [...(text ? [{ type: 'text' as const, text }] : []), ...parts];
 }
 
 /** A run without any message opens the conversation: the chat sends the agent the opening message it declares. */

@@ -13,7 +13,6 @@ import {
     type AgUiClient,
     type AskCalls,
     type AskedQuestion,
-    answerOf,
     askedQuestion,
     customEvent,
     fromThread,
@@ -23,12 +22,8 @@ import {
     isRunFinished,
     isRunStarted,
     isTextMessageEnd,
-    lastUserMessage,
-    NO_ANSWER,
-    questionMessages,
     type RunEvent,
     type RunInput,
-    type RunMessage,
     runError,
     startedCall,
     textDelta,
@@ -41,23 +36,11 @@ import { ChatError } from '../../shared/errors.ts';
 import type { Language } from '../../shared/language.ts';
 import { failUnfinished, finishUnfinished, followAction, type RunActions } from '../domain/action.ts';
 import { type Conversation, isConversationId, isOwnedBy, shownTitle, titleOf } from '../domain/conversation.ts';
-import {
-    type ActionMessage,
-    addToReply,
-    answerTurn,
-    breakReplies,
-    type ChatMessage,
-    forAgent,
-    isWaiting,
-    newReplies,
-    openingTurn,
-    type QuestionMessage,
-    repliesOf,
-    type Turn,
-    turnOf
-} from '../domain/message.ts';
+import type { FileContent } from '../domain/file.ts';
+import { type ActionMessage, addToReply, breakReplies, newReplies, type QuestionMessage, repliesOf, type Turn } from '../domain/message.ts';
 import { createLiveRuns, type LiveRun } from './live-runs.ts';
 import type { Clock, ConversationStore, IdGenerator, MessageStore, TokenSource } from './ports.ts';
+import { isOpeningTurn, openingFor, toAgentMessages, turnFor } from './turns.ts';
 
 type CallerLike = { person: { username: string } };
 
@@ -103,14 +86,15 @@ export function createAgentRuns<S extends CallerLike>(deps: {
             const [conversation, entry] = await Promise.all([known(owner, threadId, request.agent), catalog.find(request.agent)]);
             const turn = isOpening(request.input)
                 ? openingFor(conversation, entry, request.language, ids.next())
-                : turnFor(conversation ? await messages.list(conversation.id) : [], request.input, ids.next());
+                : turnFor(conversation ? await messages.list(conversation.id) : [], request.input, ids);
             const agentThreadId = conversation?.contextId ?? ids.next();
             const sent: Run = { owner, entry, threadId, agentThreadId, turn };
             if (turn.kind === 'answer') {
                 await messages.saveAnswer(threadId, turn.questionId, turn.choice);
                 answered = sent;
             }
-            const input = withChatTools(toThread(request.input, agentThreadId, toAgentMessages(turn.history)));
+            const contents = await contentsOf(threadId, turn);
+            const input = withChatTools(toThread(request.input, agentThreadId, toAgentMessages(turn.history, contents)));
             const events = await agUi.run(entry.agUiUrl, input, () => tokens.agentToken(entry), current.signal);
             void relay(sent, events, current);
         } catch (e) {
@@ -197,14 +181,25 @@ export function createAgentRuns<S extends CallerLike>(deps: {
             agent: entry.agent,
             agentName: entry.name,
             contextId: agentThreadId,
-            title: turn.kind === 'answer' ? titleOf(turn.choice) : written ? titleOf(turn.message.text) : '',
+            title: turn.kind === 'answer' ? titleOf(turn.choice) : written ? titleOf(turn.message.text || (turn.message.files?.[0]?.name ?? '')) : '',
             createdAt: now,
             updatedAt: now,
             archived: false,
             listed: written
         });
-        if (turn.kind === 'message') await messages.startTurn(conversation.id, turn.message);
+        if (turn.kind === 'message') await messages.startTurn(conversation.id, turn.message, turn.contents);
         return conversation;
+    }
+
+    /** The bytes of the files of the message the run answers: new ones come with it, the chat keeps the others. */
+    async function contentsOf(conversationId: string, turn: Turn): Promise<FileContent[]> {
+        if (turn.kind !== 'message') return [];
+        const { message, contents } = turn;
+        if (contents.length || !message.files) return contents;
+        return messages.fileContents(
+            conversationId,
+            message.files.map(file => file.id)
+        );
     }
 
     async function saveActions(conversationId: string, actions: ActionMessage[]): Promise<void> {
@@ -241,37 +236,6 @@ export function createAgentRuns<S extends CallerLike>(deps: {
     }
 
     return { run, follow, stop };
-}
-
-/** The web app's last message says what starts the run: an answer to a question, or the person's message. */
-function turnFor(stored: ChatMessage[], input: RunInput, resentId: string): Turn {
-    const answer = answerOf(input);
-    if (answer) return answerTurn(stored, answer);
-    const sent = lastUserMessage(input);
-    if (!sent) throw new ChatError('invalid_run');
-    return turnOf(stored, sent, resentId);
-}
-
-const isOpeningTurn = (turn: Turn): boolean => turn.kind === 'message' && turn.message.opening === true;
-
-/** Only a conversation that does not exist yet opens, and only with an agent that speaks first. */
-function openingFor(conversation: Conversation | undefined, entry: CatalogAgent, language: Language, id: string): Turn {
-    if (conversation || !entry.openingMessage) throw new ChatError('invalid_run');
-    return openingTurn(entry.openingMessage, language, id);
-}
-
-/** A question the person left for a new message gets a result all the same: no call stays without one. */
-function toAgentMessages(history: ChatMessage[]): RunMessage[] {
-    const kept = forAgent(history);
-    return kept.flatMap((m, index) =>
-        m.question
-            ? questionMessages(
-                  m.id,
-                  { toolCallId: m.question.toolCallId, question: m.text, choices: m.question.choices },
-                  m.question.answer ?? (isWaiting(kept, index) ? undefined : NO_ANSWER)
-              )
-            : [{ id: m.id, role: m.role, content: m.text }]
-    );
 }
 
 const questionOf = (id: string, asked: AskedQuestion): QuestionMessage => ({

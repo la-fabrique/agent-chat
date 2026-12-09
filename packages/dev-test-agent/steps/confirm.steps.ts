@@ -1,7 +1,7 @@
 // Questions the agent asks Marie before it acts, and her answers.
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
-import { AFTER_ANSWER, AFTER_QUESTION } from './clients/agent-mock.ts';
+import { AFTER_ANSWER, AFTER_QUESTION, textOf } from './clients/agent-mock.ts';
 import type { ReplyEvent, StoredMessage } from './clients/chat-api.ts';
 import type { ScenarioWorld } from './world.ts';
 
@@ -132,7 +132,7 @@ Then('the {quoted} agent is told Marie did not answer its question', async funct
     const call = messages.find(m => m.id === asked.id)?.toolCalls?.[0]?.id;
     const result = messages.find(m => m.role === 'tool' && m.toolCallId === call);
     assert.ok(result, 'the agent got no result for its question');
-    assert.ok(!asked.question?.choices.includes(result.content ?? ''), 'the agent got a choice as the result');
+    assert.ok(!asked.question?.choices.includes(textOf(result) ?? ''), 'the agent got a choice as the result');
     assert.equal(messages.at(-1)?.role, 'user');
 });
 

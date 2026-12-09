@@ -37,7 +37,7 @@
           {
             "id": "chatDb",
             "name": "Chat database",
-            "description": "Stores each person's conversations and their messages",
+            "description": "Stores each person's conversations, their messages and the files attached to them",
             "technology": "PostgreSQL",
             "tags": [
               "Database"
@@ -95,7 +95,7 @@
       {
         "from": "chatApi",
         "to": "chatDb",
-        "description": "Reads and writes the conversations and their messages in",
+        "description": "Reads and writes the conversations, their messages and files in",
         "technology": "SQL"
       },
       {

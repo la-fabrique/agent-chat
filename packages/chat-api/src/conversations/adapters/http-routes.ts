@@ -1,6 +1,6 @@
 // Contract between the chat's web app and its API: agents offered, a message and the stream of its reply (AG-UI over
 // SSE), following again the reply in progress, stopping it, the list of conversations (active or archived, by pages),
-// a conversation and its messages, renaming and archiving. The web app names an agent by its catalog identifier.
+// a conversation, its messages and their files, renaming and archiving. The web app names an agent by its catalog identifier.
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { parseRunInput } from '../../ag-ui-client/index.ts';
 import { isChatErrorCode, titleOf } from '../../shared/errors.ts';
@@ -62,6 +62,16 @@ export function registerConversationRoutes<S extends CallerLike>(
     app.get<{ Params: { id: string } }>('/api/conversations/:id/messages', async req => ({
         messages: await conversations.history(await authenticate(req), req.params.id)
     }));
+
+    app.get<{ Params: { id: string; fileId: string } }>('/api/conversations/:id/files/:fileId', async (req, reply) => {
+        const file = await conversations.file(await authenticate(req), req.params.id, req.params.fileId);
+        // Opened as a download, never shown by the browser as a page of the chat.
+        return reply
+            .type(file.mimeType)
+            .header('content-disposition', `attachment; filename*=UTF-8''${encodeURIComponent(file.name)}`)
+            .header('x-content-type-options', 'nosniff')
+            .send(file.data);
+    });
 
     app.get<{ Querystring: { archived?: string; pageSize?: string; pageToken?: string } }>('/api/conversations', async req => {
         const { archived, pageSize, pageToken } = req.query;

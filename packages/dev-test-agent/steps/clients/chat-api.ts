@@ -8,8 +8,19 @@ export type ConversationSummary = { id: string; agent: string; title: string; ar
 export type StoredQuestion = { choices: string[]; answer?: string };
 /** An action the agent ran itself: what it sent the tool, what it got back once it came, and whether the reply failed first. */
 export type StoredAction = { toolCallId: string; tool: string; input: string; result?: string; failed?: true; finished?: true };
-export type StoredMessage = { id: string; role: 'user' | 'assistant'; text: string; question?: StoredQuestion; action?: StoredAction };
-export type UserMessage = { id: string; text: string };
+/** A file attached to a message, as the chat keeps it. */
+export type StoredFile = { id: string; name: string; mimeType: string; size: number };
+export type StoredMessage = {
+    id: string;
+    role: 'user' | 'assistant';
+    text: string;
+    files?: StoredFile[];
+    question?: StoredQuestion;
+    action?: StoredAction;
+};
+/** A file as the web app sends it. */
+export type SentFile = { name: string; mimeType: string; data: Buffer };
+export type UserMessage = { id: string; text: string; files?: SentFile[] };
 export type ReplyEvent = { type: string; delta?: string; code?: string; name?: string; value?: { conversationId?: string } };
 
 /** A refusal of the chat, by its stable code. */
@@ -39,7 +50,7 @@ export class ChatApi {
 
     /** Sends the message and returns the stream of the reply; the signal closes the connection, as a browser leaving. */
     write(agent: string, conversationId: string, message: UserMessage, signal?: AbortSignal): Promise<AsyncGenerator<ReplyEvent>> {
-        return this.run(agent, conversationId, { id: message.id, role: 'user', content: message.text }, signal);
+        return this.run(agent, conversationId, { id: message.id, role: 'user', content: contentOf(message) }, signal);
     }
 
     /** Opens a new conversation without any message, for the agent to speak first; returns the stream of its greeting. */
@@ -73,6 +84,12 @@ export class ChatApi {
         return (await this.json<{ messages: StoredMessage[] }>('GET', `/api/conversations/${conversationId}/messages`)).messages;
     }
 
+    /** A file of the conversation, its bytes as the chat serves them. */
+    async file(conversationId: string, fileId: string): Promise<Buffer> {
+        const response = await this.send('GET', `/api/conversations/${conversationId}/files/${fileId}`);
+        return Buffer.from(await response.arrayBuffer());
+    }
+
     async conversations(archived = false): Promise<ConversationSummary[]> {
         return (await this.json<{ conversations: ConversationSummary[] }>('GET', `/api/conversations?archived=${archived}`)).conversations;
     }
@@ -104,6 +121,17 @@ export class ChatApi {
         const problem = (await response.json().catch(() => ({}))) as { code?: string; title?: string };
         throw new ChatRefusal(problem.code ?? String(response.status), problem.title ?? '');
     }
+}
+
+/** A message with files goes as AG-UI media parts, the bytes inline and the file's name in the part's metadata. */
+function contentOf({ text, files }: UserMessage): unknown {
+    if (!files?.length) return text;
+    const parts = files.map(({ name, mimeType, data }) => ({
+        type: mimeType.startsWith('image/') ? 'image' : 'document',
+        source: { type: 'data', value: data.toString('base64'), mimeType },
+        metadata: { name }
+    }));
+    return [...(text ? [{ type: 'text', text }] : []), ...parts];
 }
 
 async function* eventsOf(response: Response): AsyncGenerator<ReplyEvent> {

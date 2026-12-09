@@ -79,3 +79,17 @@ Hypotheses to resolve: none.
 Epics:
 
 - See an agent's actions
+
+### C4. Marie gives a file to an agent
+
+Demo: Marie attaches her sick-leave certificate (PDF) to a message, writes "Please record this" to the "Leave" agent,
+and the agent answers about the certificate. She sees the file under her message, finds it again when she reopens the
+conversation, and opens it.
+
+Requires: nothing.
+
+Hypotheses to resolve: none.
+
+Epics:
+
+- Send files to an agent

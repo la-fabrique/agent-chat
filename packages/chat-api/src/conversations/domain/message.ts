@@ -1,7 +1,9 @@
-// Messages of a conversation as the chat keeps them: the person's messages, the agent's replies, text only, the
-// questions the agent asked the person, with their choices and the answer, and the actions the agent ran. The agent
-// receives them all on every run but its actions, so the rest of what the chat keeps is what the agent knows.
+// Messages of a conversation as the chat keeps them: the person's messages and the files attached to them, the agent's
+// replies, text only, the questions the agent asked the person, with their choices and the answer, and the actions the
+// agent ran. The agent receives them all on every run but its actions, and a file's bytes only in the run that answers
+// its message: later runs name the file, so that a conversation does not grow by its files on every run.
 import { ChatError } from '../../shared/errors.ts';
+import { type AttachedFile, attachedFile, type FileContent } from './file.ts';
 
 /**
  * A question of the agent: its text is the message's, its identifier the chat's. `toolCallId` is the agent's call,
@@ -16,7 +18,15 @@ export type Question = { toolCallId: string; choices: string[]; answer?: string 
 export type Action = { toolCallId: string; tool: string; input: string; result?: string; failed?: true; finished?: true };
 
 /** `opening`: the message the chat sent the agent for it to speak first, which the person never wrote nor sees. */
-export type ChatMessage = { id: string; role: 'user' | 'assistant'; text: string; question?: Question; action?: Action; opening?: true };
+export type ChatMessage = {
+    id: string;
+    role: 'user' | 'assistant';
+    text: string;
+    files?: AttachedFile[];
+    question?: Question;
+    action?: Action;
+    opening?: true;
+};
 
 export type QuestionMessage = ChatMessage & { question: Question };
 
@@ -25,9 +35,12 @@ export type ActionMessage = ChatMessage & { action: Action };
 /** What the agent gets back of the conversation: everything but its own actions. */
 export const forAgent = (history: ChatMessage[]): ChatMessage[] => history.filter(m => !m.action);
 
-/** What starts a run, the person's message or their answer to a question, and the conversation the agent receives. */
+/**
+ * What starts a run, the person's message or their answer to a question, and the conversation the agent receives.
+ * `contents`: the bytes of the message's new files; a message sent again has its files already kept by the chat.
+ */
 export type Turn =
-    | { kind: 'message'; message: ChatMessage; history: ChatMessage[] }
+    | { kind: 'message'; message: ChatMessage; history: ChatMessage[]; contents: FileContent[] }
     | { kind: 'answer'; questionId: string; choice: string; history: ChatMessage[] };
 
 /** The question and its answer as the person sees them: the agent's call stays between the chat and the agent. */
@@ -45,7 +58,7 @@ export const shownMessage = ({ question, ...message }: ChatMessage): ShownMessag
  */
 export function openingTurn(declared: string, language: string, id: string): Turn {
     const message: ChatMessage = { id, role: 'user', text: `${declared}\n\nThe user's language is: ${language}`, opening: true };
-    return { kind: 'message', message, history: [message] };
+    return { kind: 'message', message, history: [message], contents: [] };
 }
 
 /**
@@ -55,17 +68,18 @@ export function openingTurn(declared: string, language: string, id: string): Tur
  * message would rewrite the past, which the chat refuses, as would a new reply once the person answered a question
  * after their message: the agent may already have acted on that answer.
  */
-export function turnOf(stored: ChatMessage[], sent: { id: string; text: string }, resentId: string): Turn {
+export function turnOf(stored: ChatMessage[], sent: { id: string; text: string; files: FileContent[] }, resentId: string): Turn {
     const index = stored.findIndex(m => m.id === sent.id);
     if (index === -1) {
-        if (!sent.id || !sent.text.trim()) throw new ChatError('empty_message');
-        const message: ChatMessage = { id: sent.id, role: 'user', text: sent.text };
-        return { kind: 'message', message, history: [...stored, message] };
+        if (!sent.id || (!sent.text.trim() && sent.files.length === 0)) throw new ChatError('empty_message');
+        const files = sent.files.map(attachedFile);
+        const message: ChatMessage = { id: sent.id, role: 'user', text: sent.text, ...(files.length ? { files } : {}) };
+        return { kind: 'message', message, history: [...stored, message], contents: sent.files };
     }
     const message = stored[index];
     if (message?.role !== 'user' || stored.findLastIndex(m => m.role === 'user') !== index) throw new ChatError('invalid_run');
     if (stored.slice(index + 1).some(m => m.question?.answer !== undefined)) throw new ChatError('invalid_run');
-    return { kind: 'message', message, history: [...stored.slice(0, index), { ...message, id: resentId }] };
+    return { kind: 'message', message, history: [...stored.slice(0, index), { ...message, id: resentId }], contents: [] };
 }
 
 /** A question waits for the person until they answer it or write a new message, which leaves it unanswered. */

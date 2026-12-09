@@ -4,6 +4,7 @@
 import type { CatalogAgent } from '../../agent-catalog/index.ts';
 import type { Conversation } from '../domain/conversation.ts';
 import type { ListQuery } from '../domain/conversation-page.ts';
+import type { FileContent } from '../domain/file.ts';
 import type { ActionMessage, ChatMessage, QuestionMessage } from '../domain/message.ts';
 
 export interface ConversationStore {
@@ -24,10 +25,12 @@ export interface ConversationStore {
 }
 
 export interface MessageStore {
-    /** Messages of the conversation, in the order they were written. */
+    /** Messages of the conversation, in the order they were written, each with its files but not their bytes. */
     list(conversationId: string): Promise<ChatMessage[]>;
-    /** Adds the person's message if it is new, and removes every message written after it. */
-    startTurn(conversationId: string, question: ChatMessage): Promise<void>;
+    /** Adds the person's message and its files if it is new, and removes every message written after it. */
+    startTurn(conversationId: string, question: ChatMessage, files: FileContent[]): Promise<void>;
+    /** The files of the conversation among `fileIds`, with their bytes, in the order they were attached. */
+    fileContents(conversationId: string, fileIds: string[]): Promise<FileContent[]>;
     /** Adds the agent's reply, or replaces its text; never touches a message of the person or a question. */
     saveReply(conversationId: string, reply: ChatMessage): Promise<void>;
     /** Adds the agent's question, under an identifier of the chat. */

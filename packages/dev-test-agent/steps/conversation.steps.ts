@@ -1,7 +1,7 @@
 // Phrases shared by the features of the chat: signing in, the agents offered, writing in a conversation.
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
-import { FULL_REPLY } from './clients/agent-mock.ts';
+import { FULL_REPLY, textOf } from './clients/agent-mock.ts';
 import type { ScenarioWorld } from './world.ts';
 
 const FIRST_MESSAGE = 'How many days of leave do I have left?';
@@ -51,7 +51,7 @@ Then('the {quoted} agent receives the earlier messages of the conversation with 
     const asked = stored.slice(0, stored.findLastIndex(m => m.role === 'user') + 1);
     assert.ok(asked.length >= 3, `the conversation should hold earlier messages: ${JSON.stringify(stored)}`);
     assert.deepEqual(
-        received.map(m => [m.role, m.content]),
+        received.map(m => [m.role, textOf(m)]),
         asked.map(m => [m.role, m.text])
     );
 });

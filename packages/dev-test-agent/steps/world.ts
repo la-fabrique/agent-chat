@@ -3,7 +3,7 @@ import { After, defineParameterType, setDefaultTimeout, setWorldConstructor, Wor
 import { AgentMock, type AgentRun, type Behaviour, type Question } from './clients/agent-mock.ts';
 import { AgentRegistry, type DeclaredAgent } from './clients/agent-registry.ts';
 import { AgentTokens } from './clients/agent-tokens.ts';
-import { type AgentChoice, ChatApi, ChatRefusal, type ReplyEvent, type StoredMessage, type UserMessage } from './clients/chat-api.ts';
+import { type AgentChoice, ChatApi, ChatRefusal, type ReplyEvent, type SentFile, type StoredMessage, type UserMessage } from './clients/chat-api.ts';
 import { signIn } from './clients/oidc.ts';
 
 defineParameterType({ name: 'quoted', regexp: /"([^"]+)"/, transformer: (text: string) => text });
@@ -45,6 +45,10 @@ export class ScenarioWorld extends World {
     offered: AgentChoice[] = [];
     reopened: StoredMessage[] = [];
     writing?: Writing;
+    /** Files attached to the message being written, not sent yet. */
+    attached: SentFile[] = [];
+    /** Bytes of the file Marie opened last. */
+    openedFile?: Buffer;
 
     /** Signs the person in on first use; their password is their name. */
     async chat(person: string): Promise<ChatApi> {
@@ -126,6 +130,11 @@ export class ScenarioWorld extends World {
     /** Writes and reads the whole reply; a refusal of the chat becomes the reply's error. */
     async write(person: string, title: string, text: string, conversationId: string = randomUUID()): Promise<Reply> {
         return this.send(person, title, { id: randomUUID(), text }, conversationId);
+    }
+
+    /** Writes a message with files in a new conversation and reads the whole reply. */
+    async writeWithFiles(person: string, title: string, text: string, files: SentFile[]): Promise<Reply> {
+        return this.send(person, title, { id: randomUUID(), text, files }, randomUUID());
     }
 
     /** Title of the agent the conversation talks with. */

@@ -46,7 +46,7 @@ Then('the {string} agent replies in a new conversation', async ({ chat }, title:
     await waitForResponseEnd(page);
     await expect(lastAgentMessage(page).getByTestId('reply')).toHaveText(FULL_REPLY);
     await expect(page.getByTestId('conversation-agent')).toHaveAttribute('data-agent', chat.agentId(title));
-    await expect(page.getByTestId('user-message')).toHaveText([chat.lastSent ?? '']);
+    await expect(page.getByTestId('user-text')).toHaveText([chat.lastSent ?? '']);
 });
 
 Then('she sees the reply grow as the agent writes it', async ({ chat }) => {

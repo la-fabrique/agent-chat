@@ -29,6 +29,9 @@ AI Chat: Marie, signed in with her own account, chats with the company's AI agen
   ([ADR 11](decisions/0011-agent-actions-end-with-the-reply.md)).
 - An agent speaks first through a hidden opening message it declares in the registry, sent with the person's language
   ([ADR 12](decisions/0012-agent-opening-message.md)).
+- Files travel inside the AG-UI message; the chat API keeps them in the Chat database, and the agent gets their bytes
+  only in the run that answers their message
+  ([ADR 15](decisions/0015-files-carried-in-the-ag-ui-message-and-kept-in-the-chat-database.md)).
 
 ## Hypotheses to confirm
 
@@ -48,6 +51,8 @@ None for now.
   ([ADR 6](decisions/0006-one-shared-postgresql-engine.md)).
 - **R4.** One chat API instance: it cannot scale out, and a restart ends the replies being written
   ([ADR 7](decisions/0007-agent-run-detached-from-the-browser.md)).
+- **R5.** An agent that keeps no history of its own reads a file only once: later runs give it the file's name only
+  ([ADR 15](decisions/0015-files-carried-in-the-ag-ui-message-and-kept-in-the-chat-database.md)).
 
 ## Open points
 

@@ -3,6 +3,7 @@
 import type pg from 'pg';
 import { ChatError } from '../../shared/errors.ts';
 import type { MessageStore } from '../application/ports.ts';
+import type { AttachedFile, FileContent } from '../domain/file.ts';
 import type { Action, ChatMessage } from '../domain/message.ts';
 
 type Row = {
@@ -21,6 +22,21 @@ type Row = {
 };
 
 const COLUMNS = 'id, role, text, choices, answer, tool_call_id, tool, tool_input, tool_result, failed, finished, opening';
+
+type FileRow = { message_id: string; id: string; name: string; mime_type: string; size: number; content?: Buffer };
+
+const FILE_COLUMNS = 'message_id, id, name, mime_type, size';
+
+const fileOf = ({ id, name, mime_type, size }: FileRow): AttachedFile => ({ id, name, mimeType: mime_type, size });
+
+/** Each message with its files, in the order they were attached. */
+function withFiles(messages: ChatMessage[], files: FileRow[]): ChatMessage[] {
+    const byMessage = Map.groupBy(files, file => file.message_id);
+    return messages.map(m => {
+        const attached = byMessage.get(m.id);
+        return attached ? { ...m, files: attached.map(fileOf) } : m;
+    });
+}
 
 function fromRow(row: Row): ChatMessage {
     const { id, role, text, choices, answer, tool_call_id } = row;
@@ -43,20 +59,37 @@ function actionOf({ tool_call_id, tool_input, tool_result, failed, finished }: R
 export function createPgMessageStore(pool: Pick<pg.Pool, 'query'>): MessageStore {
     return {
         async list(conversationId) {
-            const { rows } = await pool.query<Row>(`SELECT ${COLUMNS} FROM chat.messages WHERE conversation_id = $1 ORDER BY position`, [conversationId]);
-            return rows.map(fromRow);
+            const [messages, files] = await Promise.all([
+                pool.query<Row>(`SELECT ${COLUMNS} FROM chat.messages WHERE conversation_id = $1 ORDER BY position`, [conversationId]),
+                pool.query<FileRow>(`SELECT ${FILE_COLUMNS} FROM chat.files WHERE conversation_id = $1 ORDER BY position`, [conversationId])
+            ]);
+            return withFiles(messages.rows.map(fromRow), files.rows);
         },
-        async startTurn(conversationId, question) {
+        async startTurn(conversationId, question, files) {
             await pool.query(
                 `INSERT INTO chat.messages (conversation_id, id, role, text, opening) VALUES ($1, $2, 'user', $3, $4)
                  ON CONFLICT (conversation_id, id) DO NOTHING`,
                 [conversationId, question.id, question.text, question.opening ?? false]
             );
+            for (const [position, file] of files.entries()) {
+                await pool.query(
+                    `INSERT INTO chat.files (conversation_id, message_id, id, position, name, mime_type, size, content)
+                     VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (conversation_id, id) DO NOTHING`,
+                    [conversationId, question.id, file.id, position, file.name, file.mimeType, file.size, file.data]
+                );
+            }
             await pool.query(
                 `DELETE FROM chat.messages WHERE conversation_id = $1
                  AND position > (SELECT position FROM chat.messages WHERE conversation_id = $1 AND id = $2)`,
                 [conversationId, question.id]
             );
+        },
+        async fileContents(conversationId, fileIds): Promise<FileContent[]> {
+            const { rows } = await pool.query<Required<FileRow>>(
+                `SELECT ${FILE_COLUMNS}, content FROM chat.files WHERE conversation_id = $1 AND id = ANY($2::text[]) ORDER BY position`,
+                [conversationId, fileIds]
+            );
+            return rows.map(row => ({ ...fileOf(row), data: row.content }));
         },
         async saveReply(conversationId, reply) {
             await pool.query(

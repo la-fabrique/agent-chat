@@ -34,8 +34,24 @@ export type StoredQuestion = { choices: string[]; answer?: string };
  */
 export type StoredAction = { toolCallId: string; tool: string; input: string; result?: string; failed?: true; finished?: true };
 
-/** A message of a conversation as the chat keeps it: text, for a question of the agent its choices, or an action. */
-export type StoredMessage = { id: string; role: 'user' | 'assistant'; text: string; question?: StoredQuestion; action?: StoredAction };
+/** A file Marie attached to her message, as the chat keeps it; its bytes are read on their own route. */
+export type StoredFile = { id: string; name: string; mimeType: string; size: number };
+
+/**
+ * A message of a conversation as the chat keeps it: text, the files Marie attached, for a question of the agent its
+ * choices, or an action.
+ */
+export type StoredMessage = {
+    id: string;
+    role: 'user' | 'assistant';
+    text: string;
+    files?: StoredFile[];
+    question?: StoredQuestion;
+    action?: StoredAction;
+};
+
+/** A file Marie sends with her message, its bytes in base64. */
+export type OutgoingFile = { name: string; mimeType: string; size: number; base64: string };
 
 /**
  * Conversation of the list: its title (start of the first message, or the one the person gave), `updatedAt` the

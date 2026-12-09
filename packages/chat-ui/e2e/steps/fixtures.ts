@@ -24,6 +24,8 @@ export class ChatWorld {
     readonly conversations: string[] = [];
     /** Last message the person sent, read back by the steps that depend on it. */
     lastSent: string | undefined;
+    /** Bytes of the last file the person downloaded. */
+    downloaded: Buffer | undefined;
     private readonly open: OpenPage;
 
     constructor(open: OpenPage) {

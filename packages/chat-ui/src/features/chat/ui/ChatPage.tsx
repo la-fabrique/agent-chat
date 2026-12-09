@@ -8,7 +8,7 @@ import { Button } from 'core-ui/primitives/button';
 import { type ComponentType, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
-import type { ConversationSummary } from '../../../shared/api/types.ts';
+import type { ConversationSummary, OutgoingFile } from '../../../shared/api/types.ts';
 import { useConversationActions } from '../../../shared/model/useConversationActions.ts';
 import { canAskAgain, hasWritten } from '../model/conversation.ts';
 import { useAgent } from '../model/useAgent.ts';
@@ -120,11 +120,11 @@ export function ChatPage(props: {
     };
 
     // Writing in an archived conversation puts it back in the list (the API does it when the reply starts).
-    const send = (text: string) => {
+    const send = (text: string, files: OutgoingFile[]) => {
         if (!agent) return Promise.resolve();
         if (isNew) setCurrent(agent);
         setArchived(false);
-        return chat.send(agent.agent, text);
+        return chat.send(agent.agent, text, files);
     };
 
     // Answering in an archived conversation puts it back in the list, as writing does.

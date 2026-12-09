@@ -78,6 +78,12 @@ export const api = {
     rename: (conversationId: string, title: string) => request<ConversationSummary>(`/api/conversations/${id(conversationId)}/rename`, jsonBody({ title })),
     conversation: (conversationId: string) => request<ConversationSummary>(`/api/conversations/${id(conversationId)}`),
     messages: async (conversationId: string) => (await request<{ messages: StoredMessage[] }>(`/api/conversations/${id(conversationId)}/messages`)).messages,
+    /** A file Marie attached, with its bytes. */
+    file: async (conversationId: string, fileId: string) => {
+        const res = await call(`/api/conversations/${id(conversationId)}/files/${id(fileId)}`);
+        if (!res.ok) throw await errorOf(res);
+        return res.blob();
+    },
     /** Resolves once the reply is stopped and what the agent wrote is saved. */
     stop: async (conversationId: string) => {
         const res = await call(`/api/conversations/${id(conversationId)}/stop`, { method: 'POST' });

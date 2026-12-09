@@ -1,6 +1,6 @@
 // Chat browser proofs against http://localhost:5175 ("chat" image or development server), with the stack started
 // (Keycloak, chat API, agent registry, dev-agent-mock).
-//   epics project: @e2e scenarios of the chat's epics (design/epics/chat, design/epics/confirm, design/epics/actions) played in the browser
+//   epics project: @e2e scenarios of the chat's epics (design/epics/chat, design/epics/confirm, design/epics/actions, design/epics/files) played in the browser
 //                  by playwright-bdd, with the steps of e2e/steps/. Their message report (ndjson) feeds
 //                  npm run spec:status when it plays whole epics.
 import { defineConfig, devices } from '@playwright/test';
@@ -8,7 +8,12 @@ import { cucumberReporter, defineBddConfig } from 'playwright-bdd';
 
 const epicsTestDir = defineBddConfig({
     featuresRoot: '../../design',
-    features: ['../../design/epics/chat/*.feature', '../../design/epics/confirm/*.feature', '../../design/epics/actions/*.feature'],
+    features: [
+        '../../design/epics/chat/*.feature',
+        '../../design/epics/confirm/*.feature',
+        '../../design/epics/actions/*.feature',
+        '../../design/epics/files/*.feature'
+    ],
     steps: 'e2e/steps/**/*.ts',
     tags: '@e2e and not @todo',
     outputDir: '.features-gen'

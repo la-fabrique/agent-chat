@@ -4,6 +4,7 @@ import type { AgentCatalog } from '../../agent-catalog/index.ts';
 import { ChatError } from '../../shared/errors.ts';
 import { type Conversation, customTitleOf, isConversationId, isOwnedBy } from '../domain/conversation.ts';
 import { type ConversationPage, type ListRequest, listQueryOf, pageOf } from '../domain/conversation-page.ts';
+import type { FileContent } from '../domain/file.ts';
 import { type ShownMessage, shownMessage } from '../domain/message.ts';
 import type { ConversationStore, MessageStore } from './ports.ts';
 
@@ -42,6 +43,14 @@ export function createConversations<S extends CallerLike>(deps: { catalog: Agent
         return (await messages.list(conversationId)).filter(m => !m.opening).map(shownMessage);
     }
 
+    /** A file of the person's conversation, with its bytes; another person's is unknown to them. */
+    async function file(caller: S, conversationId: string, fileId: string): Promise<FileContent> {
+        await owned(caller, conversationId);
+        const [found] = await messages.fileContents(conversationId, [fileId]);
+        if (!found) throw new ChatError('unknown_file');
+        return found;
+    }
+
     /** Takes the conversation out of the list, or puts it back; nothing is deleted. */
     async function setArchived(caller: S, conversationId: string, archived: boolean): Promise<Conversation> {
         await owned(caller, conversationId);
@@ -60,6 +69,7 @@ export function createConversations<S extends CallerLike>(deps: { catalog: Agent
         /** The person's conversation, as listed; another person's is unknown to them. */
         find: owned,
         history,
+        file,
         archive: (caller: S, conversationId: string) => setArchived(caller, conversationId, true),
         unarchive: (caller: S, conversationId: string) => setArchived(caller, conversationId, false),
         rename

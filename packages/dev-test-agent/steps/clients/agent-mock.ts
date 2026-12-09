@@ -36,7 +36,33 @@ export const AFTER_QUESTION = `I will book it once you confirm${'.'.repeat(20)}`
 /** What the agent writes after its actions when it behaves as `act`. */
 export const AFTER_ACTIONS = 'You have 12 days left.';
 
-export type ReceivedMessage = { id: string; role: string; content?: string; toolCalls?: { id: string }[]; toolCallId?: string };
+/** A part of a message: text, or a file with its bytes in base64 and its name. */
+export type ReceivedPart = { type: string; text?: string; source?: { type: string; value: string; mimeType?: string }; metadata?: { name?: string } };
+export type ReceivedMessage = { id: string; role: string; content?: string | ReceivedPart[]; toolCalls?: { id: string }[]; toolCallId?: string };
+
+/** The chat names a file the agent already read instead of sending it again. */
+const FILE_MENTION = /^\[Attached file: (.+) \(.+\)\]$/;
+
+/** What the person wrote in the message, without its files. */
+export function textOf(message: ReceivedMessage | undefined): string | undefined {
+    const content = message?.content;
+    if (!Array.isArray(content)) return content;
+    return content.flatMap(part => (part.type === 'text' && part.text !== undefined && !FILE_MENTION.test(part.text) ? [part.text] : [])).join('');
+}
+
+/** The files of the message the agent got with their bytes, by name. */
+export function filesOf(message: ReceivedMessage | undefined): { name: string; data: Buffer }[] {
+    const content = message?.content;
+    if (!Array.isArray(content)) return [];
+    return content.flatMap(part => (part.source?.type === 'data' ? [{ name: part.metadata?.name ?? '', data: Buffer.from(part.source.value, 'base64') }] : []));
+}
+
+/** The files of the message the agent got by their name only. */
+export function mentionedFilesOf(message: ReceivedMessage | undefined): string[] {
+    const content = message?.content;
+    if (!Array.isArray(content)) return [];
+    return content.flatMap(part => (part.type === 'text' ? (FILE_MENTION.exec(part.text ?? '')?.slice(1, 2) ?? []) : []));
+}
 export type AgentRun = {
     threadId: string;
     messages: ReceivedMessage[];
