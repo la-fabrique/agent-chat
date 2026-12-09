@@ -29,7 +29,7 @@ les derniers résultats de tests. Seul le champ `status` de chaque fiche (`todo`
    `npm run spec:status -- <épique…>` (ciblé : affiche seulement, n'écrit pas le fichier).
 2. Code de sortie 1 = erreur de cohérence : la montrer et proposer la correction.
 3. Mettre à jour le `status` des fiches `_<épique>.spec.md` d'après le résultat :
-   - `done` seulement quand tous les scénarios sont faits (API ✅ et, si `@e2e`, 🌐✅) ;
+   - `done` seulement quand tous les scénarios sont faits (API ✅ et, si `@e2e`, 🌐✅ ; `@ui-only` : 🌐✅ seul) ;
    - `in progress` dès qu'un scénario est implémenté ou qu'une fiche `done` a un scénario qui ne passe plus.
    Relancer `npm run spec:status` après modification.
 4. Rendre compte, court : jalon en cours et ce qui reste pour le clore, épiques changées de statut, alertes.

@@ -29,6 +29,10 @@ AI Chat: Marie, signed in with her own account, chats with the company's AI agen
   ([ADR 11](decisions/0011-agent-actions-end-with-the-reply.md)).
 - An agent speaks first through a hidden opening message it declares in the registry, sent with the person's language
   ([ADR 12](decisions/0012-agent-opening-message.md)).
+- A person dictates through speech recognition run by the browser on the device, never by a remote service; the agent
+  receives an ordinary written message ([ADR 13](decisions/0013-dictation-recognised-in-the-browser-on-the-device.md)).
+- An agent's annotations in the registry use the `la-fabrique.github.io/` prefix, shared with Agent Factory
+  ([ADR 14](decisions/0014-annotation-keys-under-la-fabrique-github-io.md)).
 
 ## Hypotheses to confirm
 

@@ -1,7 +1,8 @@
 // Thread of the conversation and the composer, shown by assistant-ui on the chat's own runtime (useChatRuntime). An
 // empty conversation centres its welcome and the composer; from the first message, the thread fills the column and
 // the composer stays at the bottom. The welcome stays above a greeting of the agent until Marie writes. While a reply
-// is written, the send button becomes "Stop".
+// is written, the send button becomes "Stop". Where Marie's computer recognises her language, a microphone sits beside
+// the send button.
 import { AssistantRuntimeProvider, ComposerPrimitive, MessagePrimitive, ThreadPrimitive } from '@assistant-ui/react';
 import { cn } from 'cn';
 import { Button } from 'core-ui/primitives/button';
@@ -11,8 +12,10 @@ import { useTranslation } from 'react-i18next';
 import type { Conversation } from '../model/conversation.ts';
 import { threadItemsOf } from '../model/thread-messages.ts';
 import { type ChatRuntimeOptions, useChatRuntime } from '../model/useChatRuntime.ts';
+import { type Dictation, useDictation } from '../model/useDictation.ts';
 import type { OpenLines } from './ActionLines.tsx';
 import { AgentMessage } from './AgentMessage.tsx';
+import { DictationControls, DictationNotices } from './Dictation.tsx';
 
 function UserMessage() {
     return (
@@ -25,10 +28,11 @@ function UserMessage() {
 }
 
 /** Composer: `onStop` is only given while a reply Marie can stop is written. */
-function Composer({ agentName, streaming, onStop }: { agentName?: string; streaming: boolean; onStop?: () => void }) {
+function Composer({ agentName, streaming, dictation, onStop }: { agentName?: string; streaming: boolean; dictation: Dictation; onStop?: () => void }) {
     const { t } = useTranslation();
     return (
         <div className="flex flex-col gap-1.5">
+            <DictationNotices dictation={dictation} />
             <ComposerPrimitive.Root className="flex items-end gap-2 rounded-2xl border bg-card p-2 shadow-sm focus-within:ring-1 focus-within:ring-ring has-disabled:opacity-60">
                 <ComposerPrimitive.Input
                     className="max-h-[40svh] min-h-10 flex-1 resize-none bg-transparent px-2 py-2 outline-none"
@@ -38,6 +42,7 @@ function Composer({ agentName, streaming, onStop }: { agentName?: string; stream
                     disabled={!agentName}
                     submitMode="enter"
                 />
+                <DictationControls dictation={dictation} disabled={!agentName} />
                 {onStop && (
                     <Button
                         aria-label={t('composer.stop')}
@@ -101,7 +106,8 @@ export type ChatThreadProps = Omit<ChatRuntimeOptions, 'items'> & {
 export function ChatThread({ conversation, agentName, welcome, notices, onStop, onRegenerate, onAnswer, ...options }: ChatThreadProps) {
     const { t } = useTranslation();
     const items = useMemo(() => threadItemsOf(conversation, options.streaming), [conversation, options.streaming]);
-    const runtime = useChatRuntime({ ...options, items });
+    const dictation = useDictation(conversation.threadId);
+    const runtime = useChatRuntime({ ...options, items, dictation: dictation.offer === 'none' ? undefined : dictation.adapter });
     const replies = useMemo(() => new Map(items.flatMap(item => (item.role === 'assistant' ? [[item.id, item] as const] : []))), [items]);
     const continued = useMemo(
         () => new Set(items.filter((item, i) => item.role === 'assistant' && items[i - 1]?.role === 'assistant').map(item => item.id)),
@@ -134,7 +140,7 @@ export function ChatThread({ conversation, agentName, welcome, notices, onStop, 
                 </ThreadPrimitive.Viewport>
                 <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 pb-4">
                     {notices}
-                    <Composer agentName={agentName} streaming={options.streaming} onStop={onStop} />
+                    <Composer agentName={agentName} streaming={options.streaming} dictation={dictation} onStop={onStop} />
                 </div>
             </ThreadPrimitive.Root>
         </AssistantRuntimeProvider>

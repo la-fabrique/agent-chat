@@ -1,13 +1,15 @@
 // Fixtures of the chat browser proofs: one page per person (a separate browser context, otherwise Marie's Keycloak
 // session would serve Jean), signed in on first use, and the agents of the scenario. Each scenario declares its own
 // agents in the agent registry, under a unique name, and removes them at its end: no state leaks from one scenario
-// to the next. The agents answer from dev-agent-mock, told how to behave by the scenario.
+// to the next. The agents answer from dev-agent-mock, told how to behave by the scenario. Speech recognition is a
+// double, set by the scenario.
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { test as base, createBdd } from 'playwright-bdd';
 import { AgentMock, type AgentRun, type Behaviour, type Question } from '../../../dev-test-agent/steps/clients/agent-mock.ts';
 import { AgentRegistry } from '../../../dev-test-agent/steps/clients/agent-registry.ts';
 import { BASE_URL, recordResponses, signIn } from '../chat-page.ts';
+import { installSpeechDouble } from '../speech-double.ts';
 
 const env = (name: string, fallback: string) => process.env[name] ?? fallback;
 const registry = new AgentRegistry(env('AGENT_REGISTRY_URL', 'http://localhost:12121'));
@@ -25,6 +27,8 @@ export class ChatWorld {
     /** Last message the person sent, read back by the steps that depend on it. */
     lastSent: string | undefined;
     private readonly open: OpenPage;
+    /** What the scenario changed beyond itself (a person's preferences follow her account), put back at its end. */
+    private readonly undos: (() => Promise<void>)[] = [];
 
     constructor(open: OpenPage) {
         this.open = open;
@@ -69,7 +73,13 @@ export class ChatWorld {
         return agentMock.runs(this.agentId(title));
     }
 
-    async removeAgents(): Promise<void> {
+    atEnd(undo: () => Promise<void>): void {
+        this.undos.push(undo);
+    }
+
+    /** While the pages are still open: an undo may go through them. */
+    async cleanUp(): Promise<void> {
+        for (const undo of this.undos.reverse()) await undo();
         await Promise.all([...this.agents.values()].map(name => registry.remove(name)));
     }
 }
@@ -86,6 +96,7 @@ export const test = base.extend<Fixtures>({
             const context = await browser.newContext({ baseURL: BASE_URL, locale: 'en-US', viewport: { width: 1280, height: 900 } });
             contexts.push(context);
             await context.addInitScript(recordResponses);
+            await installSpeechDouble(context);
             const page = await context.newPage();
             await page.goto('/');
             await signIn(page, name.toLowerCase());
@@ -94,8 +105,8 @@ export const test = base.extend<Fixtures>({
         };
         const world = new ChatWorld(open);
         await use(world);
+        await world.cleanUp();
         for (const context of contexts) await context.close();
-        await world.removeAgents();
     }
 });
 

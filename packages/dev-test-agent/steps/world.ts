@@ -3,7 +3,7 @@ import { After, defineParameterType, setDefaultTimeout, setWorldConstructor, Wor
 import { AgentMock, type AgentRun, type Behaviour, type Question } from './clients/agent-mock.ts';
 import { AgentRegistry, type DeclaredAgent } from './clients/agent-registry.ts';
 import { AgentTokens } from './clients/agent-tokens.ts';
-import { type AgentChoice, ChatApi, ChatRefusal, type ReplyEvent, type StoredMessage, type UserMessage } from './clients/chat-api.ts';
+import { type AgentChoice, ChatApi, ChatRefusal, type Preferences, type ReplyEvent, type StoredMessage, type UserMessage } from './clients/chat-api.ts';
 import { signIn } from './clients/oidc.ts';
 
 defineParameterType({ name: 'quoted', regexp: /"([^"]+)"/, transformer: (text: string) => text });
@@ -29,6 +29,8 @@ type Writing = { conversationId: string; events: AsyncGenerator<ReplyEvent>; con
 
 export class ScenarioWorld extends World {
     private readonly people = new Map<string, ChatApi>();
+    /** Preferences kept with an account the scenario changed, as they were before, restored at its end. */
+    private readonly previousPreferences = new Map<ChatApi, Preferences>();
     /** Each scenario declares its own agents, so that no state leaks from one scenario to the next. */
     private readonly agents = new Map<string, string>();
     /** Fixed token each agent of the scenario requires, by registry name. */
@@ -45,6 +47,8 @@ export class ScenarioWorld extends World {
     offered: AgentChoice[] = [];
     reopened: StoredMessage[] = [];
     writing?: Writing;
+    /** What the person dictated, waiting in the message box for them to send it. */
+    dictated?: string;
 
     /** Signs the person in on first use; their password is their name. */
     async chat(person: string): Promise<ChatApi> {
@@ -54,6 +58,13 @@ export class ScenarioWorld extends World {
         const chat = new ChatApi(CHAT_API_URL, await signIn(OIDC_ISSUER, username, username));
         this.people.set(person, chat);
         return chat;
+    }
+
+    /** Preferences follow the account, beyond the scenario: the scenario puts back what it found. */
+    async choose(person: string, preferences: Preferences): Promise<void> {
+        const chat = await this.chat(person);
+        if (!this.previousPreferences.has(chat)) this.previousPreferences.set(chat, await chat.preferences());
+        await chat.choose(preferences);
     }
 
     signOut(person: string): void {
@@ -215,6 +226,7 @@ export class ScenarioWorld extends World {
         this.writing?.connection.abort();
         await Promise.all([...this.agents.values()].map(name => registry.remove(name)));
         await Promise.all([...this.fixedTokens.keys()].map(name => agentTokens.remove(name)));
+        await Promise.all([...this.previousPreferences].map(([chat, previous]) => chat.choose(previous)));
     }
 }
 

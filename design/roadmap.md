@@ -79,3 +79,17 @@ Hypotheses to resolve: none.
 Epics:
 
 - See an agent's actions
+
+### C4. Marie speaks to an agent
+
+Demo: Marie clicks the microphone and asks the "Leave" agent out loud, in French, how many days she has left; her
+words appear in the message box as she speaks, she reads them and sends. Then she chooses to send as soon as she
+stops, speaks again, turns off the microphone, and her message leaves on its own.
+
+Requires: nothing.
+
+Hypotheses to resolve: none.
+
+Epics:
+
+- Speak to an agent
