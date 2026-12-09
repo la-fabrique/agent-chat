@@ -119,7 +119,7 @@ itself: each agent uses the model its owner chose.
 
 ## Quickstart
 
-Requirements: Docker with the Compose plugin, Node.js, and `keycloak.memeo.local` pointing to `127.0.0.1` in `/etc/hosts`.
+Requirements: Docker with the Compose plugin, Node.js, and `keycloak.chat.local` pointing to `127.0.0.1` in `/etc/hosts`.
 
 ```bash
 git clone https://github.com/la-fabrique/agent-chat.git

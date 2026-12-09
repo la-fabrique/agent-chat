@@ -4,7 +4,7 @@
 services:
   chat-api:
     environment:
-      KEYCLOAK_ISSUER: http://keycloak.memeo.local:8180/realms/agents
+      KEYCLOAK_ISSUER: http://keycloak.chat.local:8180/realms/agents
       DATABASE_URL: postgres://chat:chat@postgres:5432/chat
       AGENT_REGISTRY_URL: http://agentregistry:8080
       # Secret of the chat-api client in the development realm.
@@ -26,7 +26,7 @@ services:
   # http://localhost:5175: the only redirect URI accepted by the Keycloak "chat-ui" client.
   chat-ui:
     environment:
-      OIDC_AUTHORITY: http://keycloak.memeo.local:8180/realms/agents
+      OIDC_AUTHORITY: http://keycloak.chat.local:8180/realms/agents
     ports:
       - "127.0.0.1:5175:80"
     # The texts, mounted over those of the image: a language is added or a text fixed without a new build.
@@ -69,7 +69,7 @@ services:
       timeout: 2s
       retries: 3
 
-  # Same issuer from the host and from the Compose network: keycloak.memeo.local points to 127.0.0.1 in the host's
+  # Same issuer from the host and from the Compose network: keycloak.chat.local points to 127.0.0.1 in the host's
   # /etc/hosts and to this container inside Compose, so Keycloak also listens on 8180 in the container.
   keycloak:
     build: packages/iam-keycloak
@@ -82,7 +82,7 @@ services:
       JAVA_OPTS_APPEND: -XX:TieredStopAtLevel=1 -XX:ReservedCodeCacheSize=64m -Xss512k
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
-      KC_HOSTNAME: http://keycloak.memeo.local:8180
+      KC_HOSTNAME: http://keycloak.chat.local:8180
       KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
       KC_DB_USERNAME: keycloak
       KC_DB_PASSWORD: keycloak
@@ -98,11 +98,11 @@ services:
     networks:
       default:
         aliases:
-          - keycloak.memeo.local
+          - keycloak.chat.local
     healthcheck:
       # /health/ready answers UP while the realm is still being imported; the JWKS is served only once it is done.
       # No curl in the image: hand-written HTTP request.
-      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/8180 && printf 'GET /realms/agents/protocol/openid-connect/certs HTTP/1.1\\r\\nHost: keycloak.memeo.local:8180\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"keys\"' <&3"]
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/8180 && printf 'GET /realms/agents/protocol/openid-connect/certs HTTP/1.1\\r\\nHost: keycloak.chat.local:8180\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q '\"keys\"' <&3"]
       start_period: 150s
       start_interval: 2s
       interval: 60s

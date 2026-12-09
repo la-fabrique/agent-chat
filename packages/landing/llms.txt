@@ -14,7 +14,7 @@ Built with: a chat API in TypeScript (Node.js, Fastify) with PostgreSQL, a React
 
 Security: the chat API checks the person's OpenID Connect token on every request; each person sees only their own conversations; agent tokens live in OpenBao and the chat API stores none; a misconfigured agent is refused when it is declared. Every behaviour is a Gherkin scenario run through the API and in a real browser on every pull request.
 
-Quickstart: `git clone https://github.com/la-fabrique/agent-chat.git && cd agent-chat && ANTHROPIC_API_KEY=… npm run demo-agent:up`, then open http://localhost:5175 and sign in as `marie` / `marie`. Requires Docker with Compose, Node.js, and `keycloak.memeo.local` pointing to 127.0.0.1 in /etc/hosts.
+Quickstart: `git clone https://github.com/la-fabrique/agent-chat.git && cd agent-chat && ANTHROPIC_API_KEY=… npm run demo-agent:up`, then open http://localhost:5175 and sign in as `marie` / `marie`. Requires Docker with Compose, Node.js, and `keycloak.chat.local` pointing to 127.0.0.1 in /etc/hosts.
 
 ## Docs
 

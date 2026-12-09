@@ -43,8 +43,8 @@ initialize "chat-api" {
     operation = "update"
     path      = "auth/jwt/config"
     data = {
-      oidc_discovery_url = "http://keycloak.memeo.local:8180/realms/agents"
-      bound_issuer       = "http://keycloak.memeo.local:8180/realms/agents"
+      oidc_discovery_url = "http://keycloak.chat.local:8180/realms/agents"
+      bound_issuer       = "http://keycloak.chat.local:8180/realms/agents"
     }
   }
   request "read-agent-tokens" {

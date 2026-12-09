@@ -6,7 +6,7 @@ what a real deployment uses: an AG-UI endpoint, a fixed token kept in the vault,
 
 [![Built with Docker Agent: your agent, from a YAML file](../../assets/docker-agent.svg)](https://docker.github.io/docker-agent/)
 
-Requirements: Docker with the Compose plugin, Node.js, `keycloak.memeo.local` pointing to `127.0.0.1` in
+Requirements: Docker with the Compose plugin, Node.js, `keycloak.chat.local` pointing to `127.0.0.1` in
 `/etc/hosts`, and an Anthropic API key.
 
 ## 1. Start Agent Chat

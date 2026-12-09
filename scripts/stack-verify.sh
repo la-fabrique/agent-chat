@@ -130,7 +130,7 @@ if [ "$mode" = ci ]; then
   # On CI the host user is not the scenario runner's user node: the reports folder must be writable by both.
   chmod a+rwx "$reports"
   # The browser signs in on the same issuer as the stack, reached from the host.
-  grep -q keycloak.memeo.local /etc/hosts || echo "127.0.0.1 keycloak.memeo.local" | sudo tee -a /etc/hosts >/dev/null
+  grep -q keycloak.chat.local /etc/hosts || echo "127.0.0.1 keycloak.chat.local" | sudo tee -a /etc/hosts >/dev/null
   status=0
   echo "==> Scenarios (Cucumber): full run, then @slow"
   "${compose[@]}" run --rm --build --no-deps test-agent || status=1

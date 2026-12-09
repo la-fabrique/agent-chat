@@ -26,7 +26,7 @@ export function recordResponses(): void {
 export const resetTrace = (page: Page) => page.evaluate(() => ((window as unknown as TracedWindow).__chatTrace = []));
 export const readTrace = (page: Page) => page.evaluate(() => (window as unknown as TracedWindow).__chatTrace);
 
-const KEYCLOAK_LOGIN = /keycloak\.memeo\.local:8180\/realms\/agents\//;
+const KEYCLOAK_LOGIN = /keycloak\.chat\.local:8180\/realms\/agents\//;
 
 /** Real sign-in on the Keycloak page of the agents realm (password = username), where the chat redirects right away. */
 export async function signIn(page: Page, username: string): Promise<void> {

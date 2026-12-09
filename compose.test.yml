@@ -15,7 +15,7 @@ services:
       OPENBAO_URL: http://openbao:8200
       # The vault's administrator token, created when the development vault initializes.
       OPENBAO_TOKEN: dev-agent-tokens-admin
-      OIDC_ISSUER: http://keycloak.memeo.local:8180/realms/agents
+      OIDC_ISSUER: http://keycloak.chat.local:8180/realms/agents
       CHAT_URL: ${CHAT_URL:-http://localhost:5175}
     volumes:
       - ./design/epics:/epics:ro
