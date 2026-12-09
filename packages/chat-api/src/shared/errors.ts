@@ -14,6 +14,7 @@ export type ChatErrorCode =
     | 'not_a_choice'
     | 'invalid_run'
     | 'invalid_page'
+    | 'invalid_preferences'
     | 'not_signed_in'
     | 'internal_error';
 
@@ -29,6 +30,7 @@ const REASONS: Record<ChatErrorCode, { status: number; title: Record<Language, s
     not_a_choice: { status: 400, title: { en: 'this answer is not one of the choices', fr: 'cette réponse ne fait pas partie des choix' } },
     invalid_run: { status: 400, title: { en: 'invalid request', fr: 'requête invalide' } },
     invalid_page: { status: 400, title: { en: 'invalid page of the list', fr: 'page de la liste invalide' } },
+    invalid_preferences: { status: 400, title: { en: 'invalid preferences', fr: 'préférences invalides' } },
     not_signed_in: { status: 401, title: { en: 'sign-in required', fr: 'connexion requise' } },
     internal_error: { status: 500, title: { en: 'internal error of the chat', fr: 'erreur interne du chat' } }
 };

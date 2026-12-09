@@ -66,10 +66,15 @@ const agentSelect = (page: Page) => page.getByRole('combobox', { name: 'Agent' }
 /** Option of an agent in the list of offered agents. */
 export const agentChoice = (page: Page, agent: string) => agentSelect(page).locator(`option[value="${agent}"]`);
 
-/** Rereads the list of offered agents, read when the chat opens: the page is reloaded. */
-export async function reloadAgents(page: Page): Promise<void> {
+/** Loads the chat again, as a new visit of the same tab. */
+export async function reloadChat(page: Page): Promise<void> {
     await page.reload();
     await expect(page.getByTestId('current-user')).toBeVisible();
+}
+
+/** Rereads the list of offered agents, read when the chat opens: the page is reloaded. */
+export async function reloadAgents(page: Page): Promise<void> {
+    await reloadChat(page);
     await expect(page.getByText('Loading the agents…')).toHaveCount(0);
 }
 

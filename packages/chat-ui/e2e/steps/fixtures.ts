@@ -1,19 +1,30 @@
 // Fixtures of the chat browser proofs: one page per person (a separate browser context, otherwise Marie's Keycloak
 // session would serve Jean), signed in on first use, and the agents of the scenario. Each scenario declares its own
 // agents in the agent registry, under a unique name, and removes them at its end: no state leaks from one scenario
-// to the next. The agents answer from dev-agent-mock, told how to behave by the scenario.
+// to the next. The agents answer from dev-agent-mock, told how to behave by the scenario. Speech recognition is a
+// double, set by the scenario.
 import { randomUUID } from 'node:crypto';
 import type { Page } from '@playwright/test';
 import { test as base, createBdd } from 'playwright-bdd';
 import { AgentMock, type AgentRun, type Behaviour, type Question } from '../../../dev-test-agent/steps/clients/agent-mock.ts';
 import { AgentRegistry } from '../../../dev-test-agent/steps/clients/agent-registry.ts';
+import { ChatApi, type Preferences } from '../../../dev-test-agent/steps/clients/chat-api.ts';
+import { signIn as signInForToken } from '../../../dev-test-agent/steps/clients/oidc.ts';
 import { BASE_URL, recordResponses, signIn } from '../chat-page.ts';
+import { installSpeechDouble } from '../speech-double.ts';
 
 const env = (name: string, fallback: string) => process.env[name] ?? fallback;
 const registry = new AgentRegistry(env('AGENT_REGISTRY_URL', 'http://localhost:12121'));
 const agentMock = new AgentMock(env('AGENT_MOCK_URL', 'http://localhost:8091'));
 // Where the chat reaches the agent: inside the stack, the mock's service name.
 const AGENT_HOST = env('AGENT_MOCK_HOST', 'dev-agent-mock');
+const CHAT_API_URL = env('CHAT_API_URL', 'http://localhost:8400');
+const OIDC_ISSUER = env('OIDC_ISSUER', 'http://keycloak.memeo.local:8180/realms/agents');
+
+async function chatApiAs(name: string): Promise<ChatApi> {
+    const username = name.toLowerCase();
+    return new ChatApi(CHAT_API_URL, await signInForToken(OIDC_ISSUER, username, username));
+}
 
 type OpenPage = (name: string) => Promise<Page>;
 
@@ -25,6 +36,8 @@ export class ChatWorld {
     /** Last message the person sent, read back by the steps that depend on it. */
     lastSent: string | undefined;
     private readonly open: OpenPage;
+    /** Preferences kept with an account the scenario changes, as they were before, restored at its end. */
+    private readonly previousPreferences = new Map<ChatApi, Preferences>();
 
     constructor(open: OpenPage) {
         this.open = open;
@@ -69,8 +82,15 @@ export class ChatWorld {
         return agentMock.runs(this.agentId(title));
     }
 
-    async removeAgents(): Promise<void> {
+    /** Preferences follow the account, beyond the scenario: called before the person changes them. */
+    async keepPreferencesOf(name: string): Promise<void> {
+        const chat = await chatApiAs(name);
+        this.previousPreferences.set(chat, await chat.preferences());
+    }
+
+    async cleanUp(): Promise<void> {
         await Promise.all([...this.agents.values()].map(name => registry.remove(name)));
+        await Promise.all([...this.previousPreferences].map(([chat, previous]) => chat.choose(previous)));
     }
 }
 
@@ -86,6 +106,7 @@ export const test = base.extend<Fixtures>({
             const context = await browser.newContext({ baseURL: BASE_URL, locale: 'en-US', viewport: { width: 1280, height: 900 } });
             contexts.push(context);
             await context.addInitScript(recordResponses);
+            await installSpeechDouble(context);
             const page = await context.newPage();
             await page.goto('/');
             await signIn(page, name.toLowerCase());
@@ -95,7 +116,7 @@ export const test = base.extend<Fixtures>({
         const world = new ChatWorld(open);
         await use(world);
         for (const context of contexts) await context.close();
-        await world.removeAgents();
+        await world.cleanUp();
     }
 });
 

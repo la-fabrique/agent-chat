@@ -1,5 +1,5 @@
-# Drift C4 — chatApi, chatUi
+# C4 drift — chatApi, chatUi
 
-Périmètre : Chat API, Chat UI.
+Scope: Chat API, Chat UI.
 
-Aucun drift.
+No drift.

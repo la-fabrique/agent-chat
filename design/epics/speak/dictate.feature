@@ -8,14 +8,14 @@ Feature: Dictate a message
 
   Rule: Marie can dictate her message instead of typing it
 
-    @todo @e2e
+    @e2e @ui-only
     Scenario: Marie dictates a message with the microphone
       Given Marie has a conversation with the "Leave" agent
       When Marie turns on the microphone and says "How many days of leave do I have left?"
       And Marie turns off the microphone
       Then the message box holds "How many days of leave do I have left?"
 
-    @todo @e2e
+    @e2e @ui-only
     Scenario: Marie refuses the chat access to her microphone
       Given Marie has a conversation with the "Leave" agent
       And Marie refuses the chat access to her microphone
@@ -25,7 +25,7 @@ Feature: Dictate a message
 
   Rule: Her words appear in the message box as she speaks
 
-    @todo @e2e
+    @e2e @ui-only
     Scenario: The words appear before Marie stops
       Given Marie has a conversation with the "Leave" agent
       When Marie turns on the microphone and starts saying "How many days of leave do I have left?"
@@ -33,21 +33,21 @@ Feature: Dictate a message
 
   Rule: Marie reads and corrects the dictated text before sending it
 
-    @todo @e2e
+    @e2e @ui-only
     Scenario: Dictated text waits for Marie to send it
       Given Marie has a conversation with the "Leave" agent
       When Marie turns on the microphone and says "How many days of leave do I have left?"
       And Marie turns off the microphone
       Then nothing is sent to the "Leave" agent
 
-    @todo @e2e
+    @e2e @ui-only
     Scenario: Marie corrects a misheard word before sending
       Given Marie has a conversation with the "Leave" agent
       And Marie has dictated "How many days of leaf do I have left?"
       When Marie corrects it to "How many days of leave do I have left?" and sends it
       Then the "Leave" agent receives "How many days of leave do I have left?"
 
-    @todo @e2e
+    @e2e @ui-only
     Scenario: Dictation adds to what Marie already typed
       Given Marie has a conversation with the "Leave" agent
       And Marie has typed "Hello." in the message box
@@ -57,7 +57,7 @@ Feature: Dictate a message
 
   Rule: Marie can choose to send her message as soon as she stops dictating
 
-    @todo @e2e
+    @e2e @ui-only
     Scenario: The message leaves when Marie turns off the microphone
       Given Marie has chosen to send as soon as she stops dictating
       And Marie has a conversation with the "Leave" agent
@@ -65,7 +65,7 @@ Feature: Dictate a message
       And Marie turns off the microphone
       Then the "Leave" agent receives "How many days of leave do I have left?"
 
-    @todo @e2e
+    @e2e @ui-only
     Scenario: Nothing leaves when Marie said nothing
       Given Marie has chosen to send as soon as she stops dictating
       And Marie has a conversation with the "Leave" agent
@@ -76,19 +76,17 @@ Feature: Dictate a message
 
   Rule: Marie's choice to send as soon as she stops follows her account
 
-    @todo @e2e
+    @e2e
     Scenario: Marie finds her choice in a later session
       Given Marie has chosen to send as soon as she stops dictating
       When Marie comes back to the chat in a later session
       Then the chat still sends as soon as she stops dictating
 
-    @todo
     Scenario: Marie finds her choice on another computer
       Given Marie has chosen to send as soon as she stops dictating
       When Marie signs in to the chat from another computer
       Then the chat still sends as soon as she stops dictating
 
-    @todo
     Scenario: Marie's choice is not Jean's
       Given Marie has chosen to send as soon as she stops dictating
       When Jean signs in to the chat
@@ -96,7 +94,7 @@ Feature: Dictate a message
 
   Rule: Dictation follows the language of Marie's browser
 
-    @todo @e2e
+    @e2e @ui-only
     Scenario: Marie dictates in French
       Given Marie's browser is in French
       And Marie has a conversation with the "Leave" agent
@@ -106,7 +104,6 @@ Feature: Dictate a message
 
   Rule: The agent receives a dictated message as a written message
 
-    @todo
     Scenario: The agent cannot tell a dictated message from a typed one
       Given Marie has a conversation with the "Leave" agent
       And Marie has dictated "How many days of leave do I have left?"
@@ -115,22 +112,22 @@ Feature: Dictate a message
 
   Rule: Marie always sees when the chat listens to her microphone
 
-    @todo @e2e
+    @e2e @ui-only
     Scenario: Marie sees the chat listening
       Given Marie has a conversation with the "Leave" agent
       When Marie turns on the microphone
       Then she sees that the chat is listening
 
-    @todo @e2e
+    @e2e @ui-only
     Scenario: The chat stops listening when Marie leaves the conversation
       Given Marie has a conversation with the "Leave" agent
       And Marie has turned on the microphone
-      When Marie opens her conversations
+      When Marie opens a new conversation with the "Leave" agent
       Then the chat no longer listens to her microphone
 
   Rule: Marie's voice is recognised on her computer and never leaves it
 
-    @todo @e2e
+    @e2e @ui-only
     Scenario: Marie downloads her language before her first dictation
       Given Marie's browser is in French
       And the French speech recognition is not yet on Marie's computer
@@ -139,7 +136,7 @@ Feature: Dictate a message
       Then she is asked to download the French speech recognition to her computer
       And the chat does not listen to her microphone until it is downloaded
 
-    @todo @e2e
+    @e2e @ui-only
     Scenario: Marie dictates once her language is downloaded
       Given Marie's browser is in French
       And the French speech recognition is not yet on Marie's computer
@@ -151,21 +148,21 @@ Feature: Dictate a message
 
   Rule: The chat offers dictation only where Marie's browser can recognise speech on her computer
 
-    @todo @e2e
+    @e2e @ui-only
     Scenario: No microphone where the browser cannot recognise speech
       Given Marie's browser cannot recognise speech
       When Marie opens a conversation with the "Leave" agent
       Then she does not see the microphone
       And Marie can write again in the conversation
 
-    @todo @e2e
+    @e2e @ui-only
     Scenario: No microphone where the browser recognises speech only through an outside service
       Given Marie's browser can recognise speech only by sending her voice to an outside service
       When Marie opens a conversation with the "Leave" agent
       Then she does not see the microphone
       And Marie can write again in the conversation
 
-    @todo @e2e
+    @e2e @ui-only
     Scenario: No microphone where Marie's language cannot be recognised on her computer
       Given Marie's browser is in a language it cannot recognise on her computer
       When Marie opens a conversation with the "Leave" agent

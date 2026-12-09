@@ -43,6 +43,22 @@
         "send": "Envoyer",
         "hint": "Entrée pour envoyer, Maj+Entrée pour aller à la ligne. Les réponses d'un agent peuvent contenir des erreurs."
     },
+    "dictation": {
+        "start": "Dicter",
+        "stop": "Arrêter la dictée",
+        "settings": "Réglages de la dictée",
+        "sendWhenStops": "Envoyer dès que j'arrête de dicter",
+        "listening": "Écoute de votre micro… Votre voix est reconnue sur votre ordinateur et ne le quitte jamais.",
+        "downloadAsk": "Pour dicter en {{language}}, téléchargez une fois sa reconnaissance vocale sur votre ordinateur. Votre voix ne le quitte alors jamais.",
+        "download": "Télécharger",
+        "downloading": "Téléchargement…",
+        "problem": {
+            "microphone": "Le chat n'entend pas votre micro : autorisez-le dans votre navigateur pour dicter.",
+            "noWords": "Aucun mot entendu : rien n'a été envoyé.",
+            "failed": "La dictée s'est arrêtée de façon inattendue. Vous pouvez réessayer ou écrire.",
+            "download": "La reconnaissance vocale en {{language}} n'a pas pu être téléchargée. Vous pouvez réessayer ou écrire."
+        }
+    },
     "response": {
         "copy": "Copier la réponse",
         "copyShort": "Copier",

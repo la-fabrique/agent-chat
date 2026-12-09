@@ -33,7 +33,7 @@ AI Chat: a signed-in person chats with the company's AI agents, listed in agentr
 | `npm run stack:verify -- <milestone\|epic>` | closes a spec run: `check`, then epic by epic every API scenario (`@slow` included) and every browser proof; counted by `spec:status`, one report per epic |
 | `npm run stack:verify -- <epic> --name "<scenario>"` | targeted run during work (cucumber-js options), like `stack:verify:failed`: not counted by `spec:status` |
 | `npm run ci:check` / `npm run ci:stack` | the two CI jobs: `check` without the stack; every API scenario (`@slow` included) and every browser proof on one stack |
-| `npm run chat-ui:e2e [-- --grep "<scenario>"]` | browser proofs (`@e2e` scenarios, Playwright), on the whole development stack (`docker compose -f compose.yml -f compose.dev.yml up -d --wait`: `chat:up` leaves out the agent mock); not counted by `spec:status` |
+| `npm run chat-ui:e2e [-- --grep "<scenario>"]` | browser proofs (`@e2e` scenarios, Playwright), on the whole development stack (`docker compose -f compose.yml -f compose.dev.yml up -d --wait`: `chat:up` leaves out the agent mock); not counted by `spec:status`. A headless browser has no microphone: speech recognition is a double (`packages/chat-ui/e2e/speech-double.ts`), and `@ui-only` scenarios are played only there |
 | `npm run landing:serve` | preview the public website on http://localhost:8090 |
 | `npm run spec:pull [-- <branch>]` | brings the test reports of the last CI run (`main` by default) |
 | `npm run spec:status` | progress of the epics (`design/status.md`), from the CI reports and the epics played whole; the most recent result of each scenario wins |

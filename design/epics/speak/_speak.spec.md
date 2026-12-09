@@ -1,6 +1,6 @@
 ---
 name: Speak to an agent
-status: todo
+status: done
 milestone: C4
 priority: 1
 adr: [13]
