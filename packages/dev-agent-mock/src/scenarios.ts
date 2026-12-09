@@ -73,6 +73,9 @@ export const SCENARIOS = {
         steps: [{ act: 'read_leave_balance' }, { text: 'You have 12 days left. ' }, { act: 'read_team_calendar' }, { text: 'Nobody is away.' }]
     },
     'act-then-ask': { delayMs: 50, steps: [{ act: 'read_leave_balance' }, { ask: true }], afterAnswer: [{ text: AFTER_ANSWER }] },
+    // The address arrives in two pieces: it must turn into a link once whole, while the reply is written.
+    link: { delayMs: 50, steps: [{ text: 'The policy is here: https://intranet.' }, { text: 'example.com/hr/leave-policy' }] },
+    'unsafe-link': { delayMs: 50, steps: [{ text: 'Read [the leave policy](javascript:alert(1)) first.' }] },
     // The second action joins the first one's line while the first is still open in the browser.
     'act-twice-slowly': { delayMs: 250, steps: [...SLOW_ACTION('read_leave_balance'), ...SLOW_ACTION('read_team_calendar'), ANSWER] }
 } satisfies Record<string, Scenario>;

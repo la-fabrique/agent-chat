@@ -28,6 +28,8 @@ export class ChatWorld {
     lastSent: string | undefined;
     /** Bytes of the last file the person downloaded. */
     downloaded: Buffer | undefined;
+    /** The tab the person's last click on a link opened. */
+    openedTab: Promise<Page> | undefined;
     private readonly open: OpenPage;
     /** What the scenario changed beyond itself (a person's preferences follow her account), put back at its end. */
     private readonly undos: (() => Promise<void>)[] = [];
