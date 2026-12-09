@@ -62,14 +62,21 @@ async function sendWhenStopsChoice(page: Page) {
     return choice;
 }
 
+/** Through the chat itself: the browser is the one that reaches the sign-in, the way Marie does. */
+async function chooseSendWhenStops(page: Page, send: boolean): Promise<void> {
+    const choice = await sendWhenStopsChoice(page);
+    if ((await choice.getAttribute('aria-checked')) !== String(send)) {
+        const saved = page.waitForResponse(r => r.url().endsWith('/api/me/preferences') && r.request().method() === 'PUT' && r.ok());
+        await choice.click();
+        await saved;
+    }
+    await page.keyboard.press('Escape');
+}
+
 Given('Marie has chosen to send as soon as she stops dictating', async ({ chat }) => {
     const page = await chat.page('Marie');
-    await chat.keepPreferencesOf('Marie');
-    const choice = await sendWhenStopsChoice(page);
-    const saved = page.waitForResponse(r => r.url().endsWith('/api/me/preferences') && r.request().method() === 'PUT' && r.ok());
-    await choice.click();
-    await saved;
-    await page.keyboard.press('Escape');
+    await chooseSendWhenStops(page, true);
+    chat.atEnd(() => chooseSendWhenStops(page, false));
 });
 
 Given('Marie refuses the chat access to her microphone', async ({ chat }) => {
