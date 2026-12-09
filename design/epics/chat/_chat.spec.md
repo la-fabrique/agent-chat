@@ -33,6 +33,7 @@ session to the next.
 - The opening message is never shown to Marie
 - A conversation is listed once Marie writes in it
 - The reply appears as the agent writes it
+- A web address in a reply opens in a new tab
 - The agent receives the whole conversation with every message
 - The chat authenticates to each agent the way the agent declares
 - An agent error is shown in the conversation

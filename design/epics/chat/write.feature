@@ -25,6 +25,21 @@ Feature: Write to an agent
       When Marie writes "How many days of leave do I have left?" to the "Leave" agent
       Then she sees the reply grow as the agent writes it
 
+  Rule: A web address in a reply opens in a new tab
+
+    @e2e @ui-only
+    Scenario: Marie opens the page the agent points to
+      Given the "Leave" agent gives the address of the leave policy in its reply
+      When Marie writes "Where is the leave policy?" to the "Leave" agent
+      And Marie clicks the address in the reply
+      Then the leave policy opens in a new tab and the conversation stays open
+
+    @e2e @ui-only
+    Scenario: An unsafe address in a reply is not a link
+      Given the "Leave" agent gives an unsafe address in its reply
+      When Marie writes "Where is the leave policy?" to the "Leave" agent
+      Then the unsafe address is not a link in the reply
+
   @ADR-3
   Rule: The agent receives the whole conversation with every message
 

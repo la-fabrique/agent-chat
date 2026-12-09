@@ -3,7 +3,8 @@
 /**
  * How the agent replies: in full, slowly enough to be stopped or left, with an error, cut off without a word, or by
  * asking the person a question through the chat's tool before it goes on, or asking, writing on slowly, then failing once
- * it has the answer. The `act` behaviours run the agent's own tools (leave balance, team calendar, leave policy) first.
+ * it has the answer. The `act` behaviours run the agent's own tools (leave balance, team calendar, leave policy) first;
+ * the `link` behaviours write a web address in the reply.
  */
 export type Behaviour =
     | 'reply'
@@ -20,7 +21,9 @@ export type Behaviour =
     | 'act-three'
     | 'act-write-act'
     | 'act-then-ask'
-    | 'act-twice-slowly';
+    | 'act-twice-slowly'
+    | 'link'
+    | 'unsafe-link';
 
 /** The question the agent asks when it behaves as `ask`. */
 export type Question = { question: string; choices: string[] };
@@ -32,6 +35,10 @@ export const SLOW_REPLY = `Let me check${'.'.repeat(20)}`;
 export const AFTER_ANSWER = 'Done.';
 /** What the agent writes after its question when it behaves as `ask-then-write`. */
 export const AFTER_QUESTION = `I will book it once you confirm${'.'.repeat(20)}`;
+
+/** The page the agent points to when it behaves as `link`, and the text of the link it writes as `unsafe-link`. */
+export const LEAVE_POLICY_ADDRESS = 'https://intranet.example.com/hr/leave-policy';
+export const UNSAFE_LINK_TEXT = 'the leave policy';
 
 /** What the agent writes after its actions when it behaves as `act`. */
 export const AFTER_ACTIONS = 'You have 12 days left.';
