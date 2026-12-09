@@ -1,4 +1,4 @@
--- Chat database: each person's conversations and their messages, which the chat sends again to the agent on every run.
+-- Chat database: each person's conversations, their messages and files, which the chat sends again to the agent on every run.
 -- Applied at every start, without effect when already in place.
 CREATE SCHEMA IF NOT EXISTS chat;
 
@@ -75,3 +75,21 @@ CREATE TABLE IF NOT EXISTS chat.preferences (
     -- The dictated message leaves as soon as the person turns off the microphone.
     send_when_dictation_stops boolean NOT NULL DEFAULT false
 );
+
+-- Files the person attached to a message, in the order attached, with their bytes: the person opens them again, and the
+-- agent reads them in the run that answers that message only, later runs naming them.
+CREATE TABLE IF NOT EXISTS chat.files (
+    conversation_id uuid NOT NULL,
+    message_id text NOT NULL,
+    -- Identifier given by the chat.
+    id text NOT NULL,
+    position smallint NOT NULL,
+    name text NOT NULL,
+    mime_type text NOT NULL,
+    size integer NOT NULL,
+    content bytea NOT NULL,
+    PRIMARY KEY (conversation_id, id),
+    FOREIGN KEY (conversation_id, message_id) REFERENCES chat.messages (conversation_id, id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS files_message_order ON chat.files (conversation_id, message_id, position);

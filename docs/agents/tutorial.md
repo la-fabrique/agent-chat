@@ -26,10 +26,10 @@ Agent Chat offers every agent a tool to ask the person a question, and the relea
 Build Docker Agent from the fork that accepts them, at the commit Agent Chat is tested with (a few minutes):
 
 ```bash
-docker build -t docker-agent:ag-ui-frontend-tools \
-  --build-arg GIT_TAG=ag-ui-frontend-tools \
-  --build-arg GIT_COMMIT=54907584c103a69ff8cad2521161187c6da965d1 \
-  https://github.com/la-fabrique/docker-agent.git#54907584c103a69ff8cad2521161187c6da965d1
+docker build -t docker-agent:ag-ui-attachments \
+  --build-arg GIT_TAG=ag-ui-attachments \
+  --build-arg GIT_COMMIT=079b14ad12fa36052a30642f7570b27ebc0c3c37 \
+  https://github.com/la-fabrique/docker-agent.git#079b14ad12fa36052a30642f7570b27ebc0c3c37
 ```
 
 ## 3. Write the agent
@@ -62,7 +62,7 @@ tools with `toolsets`: [tools](https://docker.github.io/docker-agent/configurati
 export ANTHROPIC_API_KEY=…
 docker run -d --name leave --network "$(basename "$PWD")_default" \
   -v "$PWD/leave/agent.yaml:/agent.yaml:ro" -e ANTHROPIC_API_KEY \
-  docker-agent:ag-ui-frontend-tools serve ag-ui /agent.yaml \
+  docker-agent:ag-ui-attachments serve ag-ui /agent.yaml \
   --listen 0.0.0.0:8080 --auth-token my-leave-token
 ```
 

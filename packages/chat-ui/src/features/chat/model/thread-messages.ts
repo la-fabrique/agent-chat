@@ -2,7 +2,7 @@
 // yet still has its place, so that its progress or its failure shows below the last message. Stable identifiers: a
 // piece that arrives does not recreate the block already shown, and actions in a row share the block of the first.
 import type { ThreadMessageLike } from '@assistant-ui/react';
-import type { StoredMessage } from '../../../shared/api/types.ts';
+import type { StoredFile, StoredMessage } from '../../../shared/api/types.ts';
 import { type Conversation, isWaiting, replyStart } from './conversation.ts';
 
 /** A question of the agent: `waiting` while Marie can still answer it. */
@@ -19,7 +19,7 @@ export type ThreadAction = { key: string; tool: string; input: string; result?: 
 
 /** `failure`: what the agent said when the reply failed; `last`: the reply Marie can ask again. */
 export type ThreadItem =
-    | { id: string; role: 'user'; text: string }
+    | { id: string; role: 'user'; text: string; files?: StoredFile[] }
     | {
           id: string;
           role: 'assistant';
@@ -44,7 +44,8 @@ export function threadItemsOf(conversation: Conversation, streaming: boolean): T
     const pending: Shown[] = waitingForReply ? [{ id: PENDING_REPLY, role: 'assistant', text: '' }] : [];
     const shown = [...withActionsInRows(conversation, streaming), ...pending];
     return shown.map((message, i): ThreadItem => {
-        if (message.role === 'user') return { id: message.id, role: 'user', text: message.text };
+        if (message.role === 'user')
+            return { id: message.id, role: 'user', text: message.text, ...('files' in message && message.files ? { files: message.files } : {}) };
         const last = i === shown.length - 1;
         const question = 'question' in message && message.question && { ...message.question, waiting: isWaiting(conversation, message.id) };
         return {
@@ -84,7 +85,7 @@ function withActionsInRows(conversation: Conversation, streaming: boolean): Show
 }
 
 export function toThreadMessage(item: ThreadItem): ThreadMessageLike {
-    if (item.role === 'user') return { id: item.id, role: 'user', content: [{ type: 'text', text: item.text }] };
+    if (item.role === 'user') return { id: item.id, role: 'user', content: item.text ? [{ type: 'text', text: item.text }] : [] };
     return {
         id: item.id,
         role: 'assistant',

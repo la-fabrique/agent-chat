@@ -109,5 +109,16 @@
         "ran_one": "{{count}} action exécutée",
         "ran_many": "{{count}} actions exécutées",
         "ran_other": "{{count}} actions exécutées"
+    },
+    "files": {
+        "attach": "Joindre des fichiers",
+        "accepted": "{{max}} fichiers au plus, {{size}} en tout : PDF, image, texte, CSV ou JSON",
+        "remove": "Retirer {{name}}",
+        "open": "Ouvrir {{name}}",
+        "attached": "Fichiers joints",
+        "drop": "Déposez les fichiers ici",
+        "refusedType": "{{name}} n'est pas d'un type que le chat accepte",
+        "tooMany": "Vous pouvez joindre {{max}} fichiers au plus",
+        "tooLarge": "Les fichiers sont trop lourds : {{size}} au plus en tout"
     }
 }

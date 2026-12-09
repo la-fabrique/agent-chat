@@ -71,12 +71,16 @@ const ids = { next: randomUUID };
 const conversations = createConversations<Caller>({ catalog, store, messages });
 const runs = createAgentRuns<Caller>({ agUi: createAgUiClient({ runner: createHttpAgentRunner() }), catalog, store, messages, tokens: identity, clock, ids });
 
-const app = Fastify({ logger: false });
+// A message carries its files in base64, a third heavier than the 20 MB they may weigh in all.
+const app = Fastify({ logger: false, bodyLimit: 30 * 1024 * 1024 });
+
+const tooLarge = (error: unknown) => typeof error === 'object' && error !== null && 'statusCode' in error && error.statusCode === 413;
 
 app.setErrorHandler((error, req, reply) => {
-    if (!(error instanceof ChatError)) log('http.error', { message: error instanceof Error ? error.message : String(error) });
+    const known = error instanceof ChatError;
+    if (!known && !tooLarge(error)) log('http.error', { message: error instanceof Error ? error.message : String(error) });
     const language = languageOf(req.headers['accept-language']);
-    const problem = problemOf(error instanceof ChatError ? error.code : 'internal_error', language);
+    const problem = problemOf(known ? error.code : tooLarge(error) ? 'files_too_large' : 'internal_error', language);
     return reply
         .status(problem.status)
         .header('content-type', 'application/problem+json; charset=utf-8')

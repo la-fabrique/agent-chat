@@ -5,14 +5,15 @@
 # with OpenAI Chat Completions: DEMO_AGENT_LLM=openai, DEMO_AGENT_BASE_URL, DEMO_AGENT_API_KEY and DEMO_AGENT_MODEL.
 services:
   demo-agent:
-    # Docker Agent with AG-UI frontend tools, built from la-fabrique/docker-agent (branch feat/ag-ui-frontend-tools)
-    # at a pinned commit, until a Docker Agent release includes them: the chat's question to the person needs them.
-    image: docker-agent:ag-ui-frontend-tools-5490758
+    # Docker Agent with AG-UI attachments, built from la-fabrique/docker-agent (branch feat/ag-ui-attachments, pull
+    # request docker/docker-agent#5162) at a pinned commit, until a Docker Agent release includes them: the files Marie
+    # attaches need them. The commit also holds the frontend tools the chat's question to the person needs.
+    image: docker-agent:ag-ui-attachments-079b14a
     build:
-      context: https://github.com/la-fabrique/docker-agent.git#54907584c103a69ff8cad2521161187c6da965d1
+      context: https://github.com/la-fabrique/docker-agent.git#079b14ad12fa36052a30642f7570b27ebc0c3c37
       args:
-        GIT_TAG: ag-ui-frontend-tools
-        GIT_COMMIT: 54907584c103a69ff8cad2521161187c6da965d1
+        GIT_TAG: ag-ui-attachments
+        GIT_COMMIT: 079b14ad12fa36052a30642f7570b27ebc0c3c37
     command:
       - serve
       - ag-ui

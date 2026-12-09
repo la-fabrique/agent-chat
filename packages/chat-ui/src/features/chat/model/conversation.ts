@@ -2,7 +2,7 @@
 // starts again from its first event: each event rewrites the agent's message it names instead of adding to it twice.
 // What the agent writes after a call, even in a message it began before, goes after the call, under an id the chat
 // derives the same way: the agent's message and call.
-import type { ConversationEvent, RunEvent, StoredAction, StoredMessage } from '../../../shared/api/types.ts';
+import type { ConversationEvent, RunEvent, StoredAction, StoredFile, StoredMessage } from '../../../shared/api/types.ts';
 
 export type ChatMessage = StoredMessage;
 
@@ -60,8 +60,10 @@ export function addAnswer(conversation: Conversation, questionId: string, choice
     return { ...conversation, failure: undefined, messages, replyFrom: messages.length };
 }
 
-export function addQuestion(conversation: Conversation, question: { id: string; text: string }): Conversation {
-    const messages: ChatMessage[] = [...conversation.messages, { ...question, role: 'user' }];
+/** The files of a message Marie just sent are shown at once; the chat gives them their identifiers once it kept them. */
+export function addQuestion(conversation: Conversation, question: { id: string; text: string; files?: StoredFile[] }): Conversation {
+    const { files, ...sent } = question;
+    const messages: ChatMessage[] = [...conversation.messages, { ...sent, role: 'user', ...(files?.length ? { files } : {}) }];
     return { ...conversation, failure: undefined, messages, replyFrom: messages.length };
 }
 

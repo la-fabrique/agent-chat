@@ -6,7 +6,7 @@ import i18n from 'i18next';
 import { useCallback, useRef, useState } from 'react';
 import { ApiError, api } from '../../../shared/api/client.ts';
 import { answerQuestion, followReply, openConversation, runAgent, type StreamEnd, type StreamOptions } from '../../../shared/api/events.ts';
-import type { AgentChoice, ConversationSummary, RunEvent } from '../../../shared/api/types.ts';
+import type { AgentChoice, ConversationSummary, OutgoingFile, RunEvent } from '../../../shared/api/types.ts';
 import {
     addAnswer,
     addQuestion,
@@ -143,7 +143,7 @@ export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
     );
 
     const ask = useCallback(
-        (agent: string, question: { id: string; text: string }, prepare: (c: Conversation) => Conversation) =>
+        (agent: string, question: { id: string; text: string; files?: OutgoingFile[] }, prepare: (c: Conversation) => Conversation) =>
             run(prepare, options => runAgent(agent, current.current.threadId, question, options)),
         [run]
     );
@@ -168,19 +168,24 @@ export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
         [run, showSaved]
     );
 
-    /** Refused before the agent received it, the message leaves the conversation and Marie can send it again. */
+    /**
+     * Refused before the agent received it, the message leaves the conversation and Marie can send it again. Its files
+     * are read again from the chat once the reply ends, so that Marie can open them.
+     */
     const send = useCallback(
-        async (agent: string, text: string) => {
-            const question = { id: crypto.randomUUID(), text };
+        async (agent: string, text: string, files: OutgoingFile[] = []) => {
+            const question = { id: crypto.randomUUID(), text, files };
+            const shown = files.map(({ name, mimeType, size }) => ({ id: crypto.randomUUID(), name, mimeType, size }));
             try {
-                await ask(agent, question, c => addQuestion(c, question));
+                await ask(agent, question, c => addQuestion(c, { ...question, files: shown }));
+                if (files.length && !active.current) await showSaved();
             } catch (e) {
                 setError(messageOf(e));
                 update(c => dropQuestion(c, question.id));
                 setUnsent({ agent, text });
             }
         },
-        [ask, update]
+        [ask, showSaved, update]
     );
 
     /**
@@ -192,7 +197,8 @@ export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
             const question = lastQuestion(current.current);
             if (!question) return;
             try {
-                await ask(agent, question, forgetLastReplies);
+                // The chat sends the agent the files it keeps for that message.
+                await ask(agent, { id: question.id, text: question.text }, forgetLastReplies);
             } catch (e) {
                 setError(messageOf(e));
                 await showSaved();

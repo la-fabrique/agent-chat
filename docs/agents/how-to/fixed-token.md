@@ -10,7 +10,7 @@ Before you start: the vault is set up for Agent Chat ([deployment](../../deploym
 1. **Your agent checks the token.** With Docker Agent (the build of the [tutorial](../tutorial.md#2-get-docker-agent)):
 
    ```bash
-   docker run … docker-agent:ag-ui-frontend-tools serve ag-ui /agent.yaml \
+   docker run … docker-agent:ag-ui-attachments serve ag-ui /agent.yaml \
      --listen 0.0.0.0:8080 --auth-token "$LEAVE_TOKEN"
    ```
 

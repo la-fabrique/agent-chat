@@ -2,6 +2,7 @@
 import type { ConversationStore, MessageStore } from '../src/conversations/application/ports.ts';
 import type { Conversation } from '../src/conversations/domain/conversation.ts';
 import { comesAfter, newestFirst } from '../src/conversations/domain/conversation-page.ts';
+import type { FileContent } from '../src/conversations/domain/file.ts';
 import type { ChatMessage } from '../src/conversations/domain/message.ts';
 import type { PreferenceStore } from '../src/preferences/application/ports.ts';
 import type { Preferences } from '../src/preferences/domain/preferences.ts';
@@ -53,14 +54,18 @@ export function inMemoryConversations(): ConversationStore {
 
 export function inMemoryMessages(): MessageStore {
     const byConversation = new Map<string, ChatMessage[]>();
+    const files = new Map<string, FileContent[]>();
     const of = (conversationId: string) => byConversation.get(conversationId) ?? [];
     return {
         list: async conversationId => of(conversationId).map(m => ({ ...m })),
-        startTurn: async (conversationId, question) => {
+        startTurn: async (conversationId, question, attached) => {
+            if (!files.has(`${conversationId}/${question.id}`)) files.set(`${conversationId}/${question.id}`, attached);
             const messages = of(conversationId);
             const index = messages.findIndex(m => m.id === question.id);
             byConversation.set(conversationId, index === -1 ? [...messages, question] : messages.slice(0, index + 1));
         },
+        fileContents: async (conversationId, fileIds) =>
+            [...files].flatMap(([key, kept]) => (key.startsWith(`${conversationId}/`) ? kept.filter(file => fileIds.includes(file.id)) : [])),
         saveReply: async (conversationId, reply) => {
             const messages = of(conversationId);
             const index = messages.findIndex(m => m.id === reply.id);

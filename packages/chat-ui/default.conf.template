@@ -25,6 +25,8 @@ server {
         # A slow or waiting task keeps the stream open for a long time between two chunks.
         proxy_read_timeout 1h;
         proxy_send_timeout 1h;
+        # A message carries its files in base64: 20 MB of files weigh about 27 MB, as the chat API accepts.
+        client_max_body_size 30m;
     }
 
     # Replaces the development file of the build. Without OIDC_AUTHORITY, nginx refuses to start (unknown variable).

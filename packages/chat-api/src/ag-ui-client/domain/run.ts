@@ -1,6 +1,7 @@
 // An AG-UI run as the chat relays it: input and events stay those of the protocol, so that the web app can consume
 // them with any AG-UI client. From the web app the chat only reads the thread and the person's last message or
 // answer; the messages sent to the agent are the ones the chat keeps.
+import { type SentFile, sentFilesOf } from './files.ts';
 
 export type ToolCall = { id: string; type: 'function'; function: { name: string; arguments: string } };
 
@@ -10,18 +11,19 @@ export type RunInput = { threadId: string; runId: string; messages: RunMessage[]
 
 export type RunEvent = { type: string; [field: string]: unknown };
 
-/** Text of the person's last message; empty when there is none, or when it carries no text. */
-export function lastUserText(input: RunInput): string {
-    return lastUserMessage(input)?.text ?? '';
+/** The person's last message says nothing: no text, no file, or no message at all. */
+export function lastUserMessageIsEmpty(input: RunInput): boolean {
+    const last = lastUserMessage(input);
+    return !last || (!last.text.trim() && !last.files?.length);
 }
 
 /** A run without any message: the web app opens the conversation and the agent speaks first. */
 export const isOpening = (input: RunInput): boolean => input.messages.length === 0;
 
-/** The person's last message, as the web app sends it. */
-export function lastUserMessage(input: RunInput): { id: string; text: string } | undefined {
+/** The person's last message, as the web app sends it; `files` undefined when one of them is not carried inline. */
+export function lastUserMessage(input: RunInput): { id: string; text: string; files: SentFile[] | undefined } | undefined {
     const last = input.messages.findLast(m => m.role === 'user');
-    return last && { id: last.id, text: textOf(last.content) };
+    return last && { id: last.id, text: textOf(last.content), files: sentFilesOf(last.content) };
 }
 
 /** Text of a message or a tool result: plain, or the text of its parts. */

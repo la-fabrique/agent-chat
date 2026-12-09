@@ -26,6 +26,8 @@ export class ChatWorld {
     readonly conversations: string[] = [];
     /** Last message the person sent, read back by the steps that depend on it. */
     lastSent: string | undefined;
+    /** Bytes of the last file the person downloaded. */
+    downloaded: Buffer | undefined;
     private readonly open: OpenPage;
     /** What the scenario changed beyond itself (a person's preferences follow her account), put back at its end. */
     private readonly undos: (() => Promise<void>)[] = [];
