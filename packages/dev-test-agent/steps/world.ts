@@ -13,7 +13,7 @@ setDefaultTimeout(20_000);
 
 const env = (name: string, fallback: string) => process.env[name] ?? fallback;
 const CHAT_API_URL = env('CHAT_API_URL', 'http://localhost:8400');
-const OIDC_ISSUER = env('OIDC_ISSUER', 'http://keycloak.memeo.local:8180/realms/agents');
+const OIDC_ISSUER = env('OIDC_ISSUER', 'http://keycloak.chat.local:8180/realms/agents');
 const registry = new AgentRegistry(env('AGENT_REGISTRY_URL', 'http://localhost:12121'));
 const agentMock = new AgentMock(env('AGENT_MOCK_URL', 'http://localhost:8091'));
 // An administrator's access to the vault of the fixed agent tokens.
