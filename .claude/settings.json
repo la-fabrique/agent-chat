@@ -66,7 +66,7 @@
     "c4-architecture": {
       "source": {
         "source": "github",
-        "repo": "deka/c4-diagram-skill"
+        "repo": "deka/c4-architecture"
       }
     }
   },
