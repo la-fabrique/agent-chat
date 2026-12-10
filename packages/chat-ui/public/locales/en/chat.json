@@ -26,6 +26,7 @@
         "resend": "Resend",
         "exchanges": "Exchanges",
         "thread": "Conversation",
+        "latest": "Go to the latest message",
         "archived": "· archived",
         "streamLost": "reply interrupted: the reply stream was cut"
     },
