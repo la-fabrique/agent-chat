@@ -36,6 +36,8 @@ AI Chat: Marie, signed in with her own account, chats with the company's AI agen
 - Files travel inside the AG-UI message; the chat API keeps them in the Chat database, and the agent gets their bytes
   only in the run that answers their message
   ([ADR 15](decisions/0015-files-carried-in-the-ag-ui-message-and-kept-in-the-chat-database.md)).
+- The links to other apps come from a file mounted in the chat API, which serves each person those of their Keycloak
+  groups ([ADR 16](decisions/0016-links-to-other-apps-served-by-the-chat-api-per-keycloak-group.md)).
 
 ## Hypotheses to confirm
 

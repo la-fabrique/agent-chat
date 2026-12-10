@@ -107,3 +107,16 @@ Hypotheses to resolve: none.
 Epics:
 
 - Send files to an agent
+
+### C6. Marie reaches the company's other apps
+
+Demo: at the bottom of the menu, Marie sees "Intranet" and "HR portal"; she opens "HR portal" in a new
+tab, while the chat stays open. Jean, in finance, sees "Intranet" but not "HR portal".
+
+Requires: nothing.
+
+Hypotheses to resolve: none.
+
+Epics:
+
+- Reach other apps
