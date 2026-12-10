@@ -26,7 +26,7 @@ function UserMessage({ files, onOpen }: { files?: StoredFile[]; onOpen?: (file: 
         <MessagePrimitive.Root className="flex flex-col items-end gap-2" data-testid="user-message">
             {files && <MessageFiles files={files} onOpen={onOpen} />}
             <MessagePrimitive.If hasContent>
-                <div className="max-w-[80%] whitespace-pre-wrap rounded-2xl bg-muted px-4 py-2 text-foreground" data-testid="user-text">
+                <div className="max-w-[80%] whitespace-pre-wrap break-words rounded-2xl bg-muted px-4 py-2 text-foreground" data-testid="user-text">
                     <MessagePrimitive.Parts />
                 </div>
             </MessagePrimitive.If>
