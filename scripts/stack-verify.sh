@@ -76,6 +76,9 @@ npm_ci() {
     return
   fi
   echo "    npm ci : ${PWD#"$root"/}"
+  # In a worktree node_modules links to the main copy's: installing this lockfile there would rewrite the main copy's
+  # dependencies. The worktree gets its own instead.
+  [ -L node_modules ] && rm node_modules
   npm ci --silent --no-audit --no-fund
   # A package without dependencies has no node_modules/ after npm ci, and the stamp lives there.
   mkdir -p node_modules
