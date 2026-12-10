@@ -120,3 +120,16 @@ Hypotheses to resolve: none.
 Epics:
 
 - Reach other apps
+
+### C7. Marie reaches the agents meant for her
+
+Demo: Marie, in HR, sees the "Payroll" agent and asks it when her next payslip comes; Jean, in finance,
+does not see it and cannot reach it.
+
+Requires: nothing.
+
+Hypotheses to resolve: none.
+
+Epics:
+
+- Offer agents by group
