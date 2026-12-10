@@ -48,7 +48,7 @@ Kubernetes); without the file, there is no link. Each link has:
 `GET /api/me/app-links` returns the signed-in person's links: those without `groups`, and those sharing a group with
 the `groups` claim of their token. Keycloak 26.8.1 adds this claim with its native *Group Membership* mapper
 ([Server Administration Guide, "Mapping claims and assertions"](https://www.keycloak.org/docs/latest/server_admin/#_protocol-mappers)),
-set on the client scope of the Chat API's audience, without the full path (`hr`, not `/hr`). The Chat UI passes the
+set on the Chat UI's client next to its Chat API audience, without the full path (`hr`, not `/hr`). The Chat UI passes the
 links to `AppShell`'s `otherApps`; without a link, the section is not shown.
 
 ## Consequences

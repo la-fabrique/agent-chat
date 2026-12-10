@@ -15,7 +15,7 @@ export function createIdentity(deps: { verifier: TokenVerifier; serviceAccount: 
         const token = bearerOf(authorization);
         if (!token) throw new ChatError('not_signed_in');
         try {
-            return { person: await verifier.verify(token) };
+            return await verifier.verify(token);
         } catch {
             throw new ChatError('not_signed_in');
         }

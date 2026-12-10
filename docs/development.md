@@ -45,7 +45,7 @@ Four files, loaded on top of each other, so that nothing simulated or test-only 
 | File | Contents | Loaded by |
 | --- | --- | --- |
 | `compose.yml` | The product's services only; the company's systems are reached at addresses from the environment | everything |
-| `compose.dev.yml` | Stand-ins for the company's systems (agentregistry, Keycloak, OpenBao, chat database), the agent mock, their wiring, ports on localhost | `chat:up`, tests |
+| `compose.dev.yml` | Stand-ins for the company's systems (agentregistry, Keycloak, OpenBao, chat database), the agent mock, the links to other apps (`packages/chat-api/app-links.dev.json`: the intranet for everyone, the HR portal for the `hr` group, which Marie is in and Jean and Paul are not), their wiring, ports on localhost | `chat:up`, tests |
 | `compose.test.yml` | Scenario runner (`test-agent`) | `stack:verify` |
 | `compose.demo.yml` | The demo agent (Docker Agent built from la-fabrique/docker-agent with AG-UI frontend tools); tests never use it | `demo-agent:up` |
 

@@ -120,5 +120,9 @@
         "refusedType": "{{name}} n'est pas d'un type que le chat accepte",
         "tooMany": "Vous pouvez joindre {{max}} fichiers au plus",
         "tooLarge": "Les fichiers sont trop lourds : {{size}} au plus en tout"
+    },
+    "appLinks": {
+        "intranet": "Intranet",
+        "hrPortal": "Portail RH"
     }
 }

@@ -1,6 +1,6 @@
 // Chat API: the only one to reach the agents of its catalog, over AG-UI, authenticated the way each agent declares;
 // authenticates every request with the person's token, obtained by the web app from Keycloak; keeps the list of
-// their conversations and messages, and what each person chose for the chat, in its database.
+// their conversations and messages, and what each person chose for the chat, in its database; serves each person the links to the company's other apps meant for them.
 //
 // Composition root: reads the configuration, creates the pool, wires the adapters and starts Fastify.
 import { randomUUID } from 'node:crypto';
@@ -8,6 +8,7 @@ import Fastify from 'fastify';
 import pg from 'pg';
 import { createAgUiClient, createHttpAgentRunner } from './ag-ui-client/index.ts';
 import { AgentRegistryCatalog, createAgentCatalog } from './agent-catalog/index.ts';
+import { createAppLinks, readAppLinksFile, registerAppLinkRoutes } from './app-links/index.ts';
 import {
     createAgentRuns,
     createConversations,
@@ -50,8 +51,12 @@ const config = {
     clientSecret: required('CHAT_API_CLIENT_SECRET'),
     // Vault of the fixed agent tokens, and the role the chat API signs in with.
     openBaoUrl: required('OPENBAO_URL'),
-    openBaoRole: env.OPENBAO_ROLE ?? 'chat-api'
+    openBaoRole: env.OPENBAO_ROLE ?? 'chat-api',
+    // The company's links to its other apps, mounted by the deployment; without it, no link.
+    appLinksFile: env.APP_LINKS_FILE
 };
+
+const appLinks = createAppLinks({ links: await readAppLinksFile(config.appLinksFile) });
 
 const pool = new pg.Pool({ connectionString: config.databaseUrl, max: 5 });
 await migrate(pool);
@@ -102,6 +107,7 @@ app.get('/health', async () => {
 
 registerIdentityRoutes(app, identity);
 registerPreferenceRoutes(app, createPreferences({ store: createPgPreferenceStore(pool) }), req => callerOf(identity, req));
+registerAppLinkRoutes(app, appLinks, req => callerOf(identity, req));
 registerConversationRoutes(app, conversations, {
     authenticate: req => callerOf(identity, req),
     runs

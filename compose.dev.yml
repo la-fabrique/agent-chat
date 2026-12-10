@@ -10,6 +10,10 @@ services:
       # Secret of the chat-api client in the development realm.
       CHAT_API_CLIENT_SECRET: chat-api-dev-secret
       OPENBAO_URL: http://openbao:8200
+      APP_LINKS_FILE: /etc/chat-api/app-links.json
+    # The company's links to its other apps: the intranet for everyone, the HR portal for the hr group.
+    volumes:
+      - ./packages/chat-api/app-links.dev.json:/etc/chat-api/app-links.json:ro
     ports:
       # Reached by the chat-ui development server (Vite /api proxy).
       - "127.0.0.1:8400:8400"

@@ -1,25 +1,43 @@
-import { AppShell } from 'core-ui/AppShell';
-import { MessagesSquareIcon } from 'lucide-react';
+import { AppShell, type ShellNavItem } from 'core-ui/AppShell';
+import { LinkIcon, MessagesSquareIcon } from 'lucide-react';
+import { DynamicIcon, type IconName } from 'lucide-react/dynamic';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import type { AppLink } from '../shared/api/types.ts';
+import { useAppLinks } from '../shared/model/app-links.ts';
 import { logout } from '../shared/model/auth.ts';
 import { useMe } from '../shared/model/session.tsx';
+
+const genericIcon = () => <LinkIcon />;
+
+/** The label in the chat's language, else the company's fallback, else the key: a missing text shows as such. */
+function otherApp(link: AppLink, translate: (key: string, fallback: string) => string): ShellNavItem {
+    // An unknown icon name shows the generic link icon.
+    const icon = <DynamicIcon name={(link.icon ?? 'link') as IconName} fallback={genericIcon} />;
+    const newTab = link.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {};
+    return { label: translate(link.label.key, link.label.fallback ?? link.label.key), icon, link: <a href={link.url} {...newTab} /> };
+}
 
 /**
  * Shell of the chat: the sidebar carries, below the logo, what the screen gives (new conversation, list); the header,
  * the title of the conversation and its actions. The conversation takes the whole height below the header: it scrolls
- * its thread itself, the composer staying at the bottom.
+ * its thread itself, the composer staying at the bottom. The links to the company's other apps meant for the person
+ * sit at the bottom of the sidebar, above them.
  */
 export function Layout({ title, headerEnd, sidebar, children }: { title: string; headerEnd?: ReactNode; sidebar?: ReactNode; children: ReactNode }) {
     const { t } = useTranslation();
     const me = useMe();
+    const appLinks = useAppLinks();
+    // The keys come from the company's settings, not from the code: they escape the type check of the texts.
+    const translate = (key: string, fallback: string) => t(key as never, { defaultValue: fallback }) as string;
     return (
         <AppShell
             title={t('appTitle')}
             logo={<MessagesSquareIcon />}
             home={<Link to="/" />}
             nav={[]}
+            otherApps={appLinks.length ? appLinks.map(link => otherApp(link, translate)) : undefined}
             sidebar={sidebar}
             crumbs={[{ label: title }]}
             headerEnd={headerEnd}

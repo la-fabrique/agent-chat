@@ -1,5 +1,6 @@
 {
   "model": "design/architecture/workspace.json",
+  "date": "2026-12-10",
   "scope": {
     "request": "chatApi, chatUi",
     "elements": [
@@ -56,7 +57,7 @@
       "to": "keycloak",
       "external": true,
       "code": "packages/chat-api/src/identity/adapters/keycloak.ts:7",
-      "model": "systems/ai-chat.json#/model/relationships/3",
+      "model": "systems/ai-chat.json#/model/relationships/4",
       "summary": "chatApi checks tokens against the Keycloak JWKS"
     },
     {
@@ -65,7 +66,7 @@
       "to": "chatDb",
       "external": false,
       "code": "packages/chat-api/src/main.ts:55",
-      "model": "systems/ai-chat.json#/model/relationships/4",
+      "model": "systems/ai-chat.json#/model/relationships/5",
       "summary": "chatApi reads and writes PostgreSQL through pg"
     },
     {
@@ -74,7 +75,7 @@
       "to": "aiAgent",
       "external": true,
       "code": "packages/chat-api/src/ag-ui-client/adapters/http-agent-runner.ts:16",
-      "model": "systems/ai-chat.json#/model/relationships/5",
+      "model": "systems/ai-chat.json#/model/relationships/6",
       "summary": "chatApi runs agents with the AG-UI HttpAgent"
     },
     {
@@ -83,7 +84,7 @@
       "to": "agentRegistry",
       "external": false,
       "code": "packages/chat-api/src/agent-catalog/adapters/agent-registry-catalog.ts:41",
-      "model": "systems/ai-chat.json#/model/relationships/6",
+      "model": "systems/ai-chat.json#/model/relationships/7",
       "summary": "chatApi reads the agents from the registry over HTTP/JSON"
     },
     {
@@ -92,7 +93,7 @@
       "to": "keycloak",
       "external": true,
       "code": "packages/chat-api/src/identity/adapters/keycloak-service-account.ts:17",
-      "model": "systems/ai-chat.json#/model/relationships/8",
+      "model": "systems/ai-chat.json#/model/relationships/9",
       "summary": "chatApi gets its service account token by client credentials"
     },
     {
@@ -101,8 +102,17 @@
       "to": "openBao",
       "external": true,
       "code": "packages/chat-api/src/identity/adapters/openbao-agent-tokens.ts:29",
-      "model": "systems/ai-chat.json#/model/relationships/9",
+      "model": "systems/ai-chat.json#/model/relationships/10",
       "summary": "chatApi reads agent tokens from OpenBao"
+    },
+    {
+      "status": "matched",
+      "from": "chatUi",
+      "to": "chatApi",
+      "external": false,
+      "code": "packages/chat-ui/src/shared/api/client.ts:74",
+      "model": "systems/ai-chat.json#/model/relationships/3",
+      "summary": "chatUi reads the person's links to other apps from chatApi over HTTPS/JSON"
     }
   ],
   "decisions": [
@@ -189,6 +199,29 @@
       "elements": [],
       "model": null,
       "summary": "consistent with the model"
+    },
+    {
+      "status": "consistent",
+      "adr": "design/architecture/decisions/0015-files-carried-in-the-ag-ui-message-and-kept-in-the-chat-database.md",
+      "elements": [
+        "chatUi",
+        "chatApi",
+        "chatDb",
+        "aiAgent"
+      ],
+      "model": null,
+      "summary": "the model shows what the decision states"
+    },
+    {
+      "status": "consistent",
+      "adr": "design/architecture/decisions/0016-links-to-other-apps-served-by-the-chat-api-per-keycloak-group.md",
+      "elements": [
+        "chatUi",
+        "chatApi",
+        "keycloak"
+      ],
+      "model": null,
+      "summary": "the model shows what the decision states"
     }
   ]
 }

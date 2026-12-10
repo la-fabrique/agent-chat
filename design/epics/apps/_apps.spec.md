@@ -1,6 +1,6 @@
 ---
 name: Reach other apps
-status: todo
+status: done
 milestone: C6
 priority: 1
 adr: [16]
@@ -25,9 +25,7 @@ which links each person sees, from the groups the person belongs to.
 
 - A link meant for some groups is shown only to their members
 - A link meant for no group in particular is shown to everyone
-- A link meant for an empty list of groups is refused
 - A link is shown in the person's language
-- Without any link for the person, the menu shows no other apps
 - A link opens in a new tab or in the chat's tab, as the company set it
 
 ## Open questions

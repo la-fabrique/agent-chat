@@ -47,11 +47,38 @@ Texts are files under `/usr/share/nginx/html/locales/`: mount a directory there 
 | `AGENT_REGISTRY_URL` | none, required | the agent registry API |
 | `OPENBAO_URL` | none, required | the vault |
 | `OPENBAO_ROLE` | `chat-api` | the vault's JWT role the chat API signs in with |
+| `APP_LINKS_FILE` | none | path of the links to other apps file; without it, no link |
 | `PORT` | `8400` | |
 | `OTEL_*` | | OpenTelemetry export (traces and metrics); `OTEL_SDK_DISABLED=true` without a collector |
 
 `GET /health` answers 200 once the database answers. The chat API creates and updates its schema (`chat`) itself at
 start: its database user needs the right to create a schema (owning the database is enough).
+
+**Links to other apps.** The bottom of the chat's menu shows links to the company's other apps, each to the people
+of its Keycloak groups. Mount a JSON file and point `APP_LINKS_FILE` to it; it is read at start, so restart the chat
+API after a change. A faulty link stops the start, naming it.
+
+```json
+[
+    { "label": { "key": "appLinks.intranet", "fallback": "Intranet" }, "url": "https://intranet.example.com/", "icon": "house" },
+    {
+        "label": { "key": "appLinks.hrPortal", "fallback": "HR portal" },
+        "url": "https://hr.example.com/",
+        "icon": "users",
+        "newTab": true,
+        "groups": ["hr"]
+    }
+]
+```
+
+| Field | | |
+|---|---|---|
+| `label.key` | required | key of the chat's texts (`locales/<language>/chat.json`), translated in the person's language |
+| `label.fallback` | | shown when the language has no text for the key; otherwise the key is shown |
+| `url` | required | `http` or `https` address |
+| `icon` | `link` | [Lucide](https://lucide.dev/icons/) icon name |
+| `newTab` | `false` | `true` opens the app in a new tab, otherwise in the chat's tab |
+| `groups` | everyone | Keycloak group names, without their path; a person in one of them sees the link. Never empty |
 
 ## Keycloak
 
@@ -59,7 +86,8 @@ In the realm the chat uses:
 
 - **`chat-ui`**: public client, standard flow, PKCE `S256`. Redirect URIs and post-logout redirect URIs: the
   chat's address followed by `/*`; web origin: the chat's address. An *audience* mapper adds `chat-api` to the access
-  token.
+  token, and a *Group Membership* mapper adds the person's groups (claim `groups`, full group path off), for the
+  links to other apps.
 - **`chat-api`**: confidential client, service account only (no standard flow, no direct access grants).
 - **`openbao`**: client scope with an *audience* mapper adding `openbao`, set as an **optional** scope of `chat-api`.
 - **One client scope per `oidc` agent**, named after the agent's `la-fabrique.github.io/audience`, with an

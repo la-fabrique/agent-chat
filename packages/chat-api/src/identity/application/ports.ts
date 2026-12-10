@@ -1,8 +1,8 @@
-import type { Person } from '../domain/caller.ts';
+import type { Caller } from '../domain/caller.ts';
 
 export interface TokenVerifier {
-    /** Person a valid token issued for the chat API designates; any other token is rejected. */
-    verify(token: string): Promise<Person>;
+    /** Person a valid token issued for the chat API designates, with their groups; any other token is rejected. */
+    verify(token: string): Promise<Caller>;
 }
 
 export interface ServiceAccount {

@@ -13,7 +13,7 @@ import { inMemoryConversations, inMemoryMessages } from './in-memory-stores.ts';
 const verifier: TokenVerifier = {
     verify: async token => {
         if (token !== 'marie-token') throw new Error('invalid token');
-        return { username: 'marie', name: 'Marie' };
+        return { person: { username: 'marie', name: 'Marie' }, groups: ['hr'] };
     }
 };
 // The chat API's account: a token per audience asked for.
@@ -30,7 +30,7 @@ describe('identity', () => {
     const identity = (deps: { vault?: AgentTokenVault } = {}) => createIdentity({ verifier, serviceAccount, vault: deps.vault ?? vault });
     it('authenticates the person by the token their web app presents', async () => {
         const caller = await identity().authenticate('Bearer marie-token');
-        assert.deepEqual(caller, { person: { username: 'marie', name: 'Marie' } });
+        assert.deepEqual(caller, { person: { username: 'marie', name: 'Marie' }, groups: ['hr'] });
     });
     it('asks to sign in without a token, or with a token the authorization server did not issue for the chat', async () => {
         await assert.rejects(identity().authenticate(undefined), { code: 'not_signed_in' });

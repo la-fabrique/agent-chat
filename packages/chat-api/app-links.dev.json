@@ -1,0 +1,14 @@
+[
+    {
+        "label": { "key": "appLinks.intranet", "fallback": "Intranet" },
+        "url": "https://intranet.example.com/",
+        "icon": "house"
+    },
+    {
+        "label": { "key": "appLinks.hrPortal", "fallback": "HR portal" },
+        "url": "https://hr.example.com/",
+        "icon": "users",
+        "newTab": true,
+        "groups": ["hr"]
+    }
+]
