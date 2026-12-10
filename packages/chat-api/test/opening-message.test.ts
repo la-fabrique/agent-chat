@@ -12,8 +12,8 @@ const agUiUrl = new URL('http://leave:8080/ag-ui');
 const leave: CatalogAgent = { agent: 'leave', name: 'Leave', description: '', agUiUrl, auth: { mode: 'none' }, openingMessage: OPENING };
 const payroll: CatalogAgent = { agent: 'payroll', name: 'Payroll', description: '', agUiUrl, auth: { mode: 'none' } };
 const agents = [leave, payroll];
-const catalog = { list: async () => agents, find: async (agent: string) => agents.find(a => a.agent === agent) as CatalogAgent };
-const marie = { person: { username: 'marie' } };
+const catalog = { list: async () => agents, find: async (_token: string, agent: string) => agents.find(a => a.agent === agent) as CatalogAgent };
+const marie = { person: { username: 'marie' }, token: 'marie-token' };
 
 /** How the agent behaves on its next run: it replies, fails once started, or asks the person a question. */
 type Behaviour = 'reply' | 'fail' | 'ask';
@@ -83,7 +83,7 @@ describe('an agent that speaks first', () => {
     const listed = async () => (await chat.conversations.list(marie, { archived: false })).conversations;
 
     it('tells the web app which agents speak first, without their opening message', async () => {
-        assert.deepEqual(await chat.conversations.agents(), [
+        assert.deepEqual(await chat.conversations.agents(marie), [
             { agent: 'leave', name: 'Leave', description: '', speaksFirst: true },
             { agent: 'payroll', name: 'Payroll', description: '', speaksFirst: false }
         ]);

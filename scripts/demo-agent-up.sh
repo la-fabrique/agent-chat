@@ -8,6 +8,8 @@ COMPOSE=(docker compose -f compose.yml -f compose.dev.yml -f compose.demo.yml)
 DEMO_AGENT_TOKEN=$(sed -n 's/^ *- --auth-token=\(.*\)$/\1/p' compose.demo.yml)
 : "${DEMO_AGENT_TOKEN:?no --auth-token in compose.demo.yml}"
 VAULT_ADMIN_TOKEN=dev-agent-tokens-admin
+# Only a holder of the agent-publisher role declares agents: the development realm's service account.
+PUBLISHER_SECRET=agent-publisher-dev-secret
 
 "${COMPOSE[@]}" up -d --build --wait chat-ui chat-api
 # Recreated every time: Compose does not see a change in its mounted configuration, and it keeps no data worth keeping.
@@ -18,8 +20,13 @@ curl --fail-with-body --silent --show-error --output /dev/null \
     --data "{\"token\": \"$DEMO_AGENT_TOKEN\"}" \
     http://localhost:8200/v1/agent-tokens/demo
 
+publisher_token=$(curl --fail-with-body --silent --show-error \
+    -d grant_type=client_credentials -d client_id=agent-publisher -d "client_secret=$PUBLISHER_SECRET" -d scope=agent-registry \
+    http://keycloak.chat.local:8180/realms/agents/protocol/openid-connect/token | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')
+: "${publisher_token:?no token for the agent-publisher service account}"
+
 result=$(curl --fail-with-body --silent --show-error \
-    -H 'content-type: application/yaml' --data-binary @packages/demo-agent/registry.yaml \
+    -H "authorization: Bearer $publisher_token" -H 'content-type: application/yaml' --data-binary @packages/demo-agent/registry.yaml \
     http://localhost:12121/v0/apply)
 if grep -q '"status":"failed"' <<<"$result"; then
     echo "The registry refused the demo agent: $result" >&2

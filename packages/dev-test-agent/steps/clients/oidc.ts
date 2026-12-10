@@ -1,5 +1,6 @@
 // Signs a person in the way the chat's web app does (authorization code with PKCE, public client): the realm grants
-// no password shortcut, so the test fills in Keycloak's login form like a browser would.
+// no password shortcut, so the test fills in Keycloak's login form like a browser would. A service account gets its
+// token by the client credentials grant, as a pipeline would.
 import { createHash, randomBytes } from 'node:crypto';
 
 const CLIENT_ID = 'chat-ui';
@@ -46,4 +47,14 @@ function cookiesOf(response: Response): string {
         .getSetCookie()
         .map(cookie => cookie.split(';')[0])
         .join('; ');
+}
+
+/** Token of a confidential client's service account; with a scope, the token also targets that scope's audience. */
+export async function serviceAccountToken(issuer: string, client: { id: string; secret: string; scope?: string }): Promise<string> {
+    const form = new URLSearchParams({ grant_type: 'client_credentials', client_id: client.id, client_secret: client.secret });
+    if (client.scope) form.set('scope', client.scope);
+    const response = await fetch(`${issuer}/protocol/openid-connect/token`, { method: 'POST', body: form });
+    const body = (await response.json()) as { access_token?: string };
+    if (!body.access_token) throw new Error(`no token for ${client.id} (status ${response.status})`);
+    return body.access_token;
 }

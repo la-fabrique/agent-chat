@@ -1,4 +1,5 @@
-// Agents and deployments read from the agent registry API, every page of each. Only the fields the chat relies on
+// Agents and deployments read from the agent registry API, every page of each, with a token on the person's behalf:
+// the registry answers with the agents meant for them only. Only the fields the chat relies on
 // are read; anything else in the answer is ignored.
 import { ChatError } from '../../shared/errors.ts';
 import type { AgentCatalogSource } from '../application/ports.ts';
@@ -18,18 +19,19 @@ export class AgentRegistryCatalog implements AgentCatalogSource {
         this.registryUrl = registryUrl;
     }
 
-    async list(): Promise<CatalogAgent[]> {
-        const [agents, deployments] = await Promise.all([this.readAll('/v0/agents'), this.readAll('/v0/deployments')]);
+    async list(registryToken: string): Promise<CatalogAgent[]> {
+        const read = (path: string) => this.readAll(path, registryToken);
+        const [agents, deployments] = await Promise.all([read('/v0/agents'), read('/v0/deployments')]);
         return offeredAgents(agents.flatMap(declaredAgentOf), deployments.flatMap(deploymentOf));
     }
 
-    private async readAll(path: string): Promise<Json[]> {
+    private async readAll(path: string, registryToken: string): Promise<Json[]> {
         const items: Json[] = [];
         let cursor: string | undefined;
         do {
             const url = new URL(path, this.registryUrl);
             if (cursor) url.searchParams.set('cursor', cursor);
-            const page = await readPage(url);
+            const page = await readPage(url, registryToken);
             items.push(...page.items);
             cursor = page.nextCursor;
         } while (cursor);
@@ -37,8 +39,8 @@ export class AgentRegistryCatalog implements AgentCatalogSource {
     }
 }
 
-async function readPage(url: URL): Promise<{ items: Json[]; nextCursor: string | undefined }> {
-    const response = await fetch(url).catch(() => undefined);
+async function readPage(url: URL, registryToken: string): Promise<{ items: Json[]; nextCursor: string | undefined }> {
+    const response = await fetch(url, { headers: { authorization: `Bearer ${registryToken}` } }).catch(() => undefined);
     if (!response?.ok) throw new ChatError('catalog_unavailable');
     const body: unknown = await response.json().catch(() => undefined);
     if (!isObject(body)) throw new ChatError('catalog_unavailable');

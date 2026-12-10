@@ -46,6 +46,8 @@ const config = {
     databaseUrl: required('DATABASE_URL'),
     // API of the agent registry: the agents offered and their address, each then reached directly.
     agentRegistryUrl: required('AGENT_REGISTRY_URL'),
+    // Scope that gives an exchanged token the registry's audience and the person's groups.
+    agentRegistryScope: env.AGENT_REGISTRY_SCOPE ?? 'agent-registry',
     // The chat API's own account at Keycloak: obtains the tokens of the oidc agents and opens the vault.
     clientId: env.CHAT_API_CLIENT_ID ?? 'chat-api',
     clientSecret: required('CHAT_API_CLIENT_SECRET'),
@@ -66,9 +68,10 @@ const serviceAccount = createKeycloakServiceAccount({ issuer: config.issuer, cli
 const identity = createIdentity({
     verifier: createKeycloakVerifier({ issuer: config.issuer, audience: config.audience }),
     serviceAccount,
-    vault: createOpenBaoAgentTokens({ url: config.openBaoUrl, role: config.openBaoRole, serviceAccount })
+    vault: createOpenBaoAgentTokens({ url: config.openBaoUrl, role: config.openBaoRole, serviceAccount }),
+    registryScope: config.agentRegistryScope
 });
-const catalog = createAgentCatalog({ source: new AgentRegistryCatalog(new URL(config.agentRegistryUrl)) });
+const catalog = createAgentCatalog({ source: new AgentRegistryCatalog(new URL(config.agentRegistryUrl)), registryToken: identity.registryToken });
 const store = createPgConversationStore(pool);
 const messages = createPgMessageStore(pool);
 const clock = { now: () => new Date() };

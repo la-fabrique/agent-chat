@@ -8,7 +8,7 @@ import type { FileContent } from '../domain/file.ts';
 import { type ShownMessage, shownMessage } from '../domain/message.ts';
 import type { ConversationStore, MessageStore } from './ports.ts';
 
-type CallerLike = { person: { username: string } };
+type CallerLike = { person: { username: string }; token: string };
 
 /** Agent offered in the chat's list; `speaksFirst`: it greets the person before they write. */
 export type AgentChoice = { agent: string; name: string; description: string; speaksFirst: boolean };
@@ -24,8 +24,13 @@ export function createConversations<S extends CallerLike>(deps: { catalog: Agent
         return conversation;
     }
 
-    async function agents(): Promise<AgentChoice[]> {
-        return (await catalog.list()).map(({ agent, name, description, openingMessage }) => ({ agent, name, description, speaksFirst: !!openingMessage }));
+    async function agents(caller: S): Promise<AgentChoice[]> {
+        return (await catalog.list(caller.token)).map(({ agent, name, description, openingMessage }) => ({
+            agent,
+            name,
+            description,
+            speaksFirst: !!openingMessage
+        }));
     }
 
     /** One page of the person's conversations; one row more than asked tells whether another page follows. */

@@ -8,20 +8,17 @@ Feature: Write to an agent meant for me
   @ADR-17
   Rule: Only a member of its groups can write to an agent
 
-    @todo
     Scenario: Marie, in HR, writes to the Payroll agent
       Given Marie is signed in to the chat
       When Marie writes "When is my next payslip?" to the "Payroll" agent
       Then the "Payroll" agent replies in a new conversation
 
-    @todo
     Scenario: Jean, in finance, cannot write to the Payroll agent
       When Jean signs in to the chat
       And Jean writes "When is my next payslip?" to the "Payroll" agent
       Then he is told the agent is not available to him
       And the "Payroll" agent receives nothing
 
-    @todo
     Scenario: Marie, no longer in HR, cannot go on with the Payroll agent
       Given Marie is signed in to the chat
       And Marie has a conversation with the "Payroll" agent

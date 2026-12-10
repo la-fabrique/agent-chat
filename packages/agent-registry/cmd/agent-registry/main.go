@@ -4,6 +4,8 @@ package main
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"log/slog"
 	"net"
 	"os"
@@ -13,6 +15,9 @@ import (
 	"github.com/agentregistry-dev/agentregistry/pkg/registry"
 	"github.com/agentregistry-dev/agentregistry/pkg/types"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/deka/ai-chat/agent-registry/internal/access"
 	"github.com/deka/ai-chat/agent-registry/internal/agentauth"
 	"github.com/deka/ai-chat/agent-registry/internal/external"
 	"github.com/deka/ai-chat/agent-registry/internal/opening"
@@ -27,15 +32,36 @@ func main() {
 		}
 		return
 	}
-	adapter := external.New()
-	err := registry.App(context.Background(), types.AppOptions{
-		DeploymentAdapters: map[string]types.DeploymentAdapter{adapter.Type(): adapter},
-		Prepares:           map[string]types.Prepare{v1alpha1.KindAgent: allOf(agentauth.Check, opening.Check)},
-	})
-	if err != nil {
+	if err := run(context.Background()); err != nil {
 		slog.Error("failed to start the agent registry", "error", err)
 		os.Exit(1)
 	}
+}
+
+func run(ctx context.Context) error {
+	issuer := os.Getenv("AGENT_REGISTRY_OIDC_ISSUER")
+	if issuer == "" {
+		return errors.New("AGENT_REGISTRY_OIDC_ISSUER is required: every call to the registry carries a Keycloak token")
+	}
+	audience := os.Getenv("AGENT_REGISTRY_OIDC_AUDIENCE")
+	if audience == "" {
+		audience = "agent-registry"
+	}
+	// The same database as agentregistry's: the access rules read who each agent is meant for.
+	db, err := pgxpool.New(ctx, os.Getenv("AGENT_REGISTRY_DATABASE_URL"))
+	if err != nil {
+		return fmt.Errorf("open the registry database: %w", err)
+	}
+	defer db.Close()
+	rules := access.NewRules(db)
+	adapter := external.New()
+	return registry.App(ctx, types.AppOptions{
+		DeploymentAdapters: map[string]types.DeploymentAdapter{adapter.Type(): adapter},
+		Prepares:           map[string]types.Prepare{v1alpha1.KindAgent: allOf(agentauth.Check, opening.Check, access.CheckGroups)},
+		AuthnProvider:      access.NewAuthn(ctx, issuer, audience),
+		Authorizers:        rules.Authorizers(),
+		ListFilters:        rules.ListFilters(),
+	})
 }
 
 // allOf runs the checks of an agent in order: the first refusal wins.

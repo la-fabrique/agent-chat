@@ -48,6 +48,7 @@ language without its file uses the chat's texts.
 | `CHAT_API_CLIENT_SECRET` | none, required | its secret |
 | `DATABASE_URL` | none, required | `postgres://user:password@host:5432/database` |
 | `AGENT_REGISTRY_URL` | none, required | the agent registry API |
+| `AGENT_REGISTRY_SCOPE` | `agent-registry` | Keycloak scope the person's token is exchanged for, to read the registry |
 | `OPENBAO_URL` | none, required | the vault |
 | `OPENBAO_ROLE` | `chat-api` | the vault's JWT role the chat API signs in with |
 | `APP_LINKS_FILE` | none | path of the links to other apps file; without it, no link |
@@ -91,7 +92,13 @@ In the realm the chat uses:
   chat's address followed by `/*`; web origin: the chat's address. An *audience* mapper adds `chat-api` to the access
   token, and a *Group Membership* mapper adds the person's groups (claim `groups`, full group path off), for the
   links to other apps.
-- **`chat-api`**: confidential client, service account only (no standard flow, no direct access grants).
+- **`chat-api`**: confidential client, service account only (no standard flow, no direct access grants), with
+  *Standard token exchange* on: it exchanges the person's token for one meant for the agent registry.
+- **`agent-registry`**: client scope with an *audience* mapper adding `agent-registry` and a *Group Membership*
+  mapper (claim `groups`, full group path off), set as an **optional** scope of `chat-api` and of whoever declares
+  agents.
+- **`agent-publisher`**: realm role of whoever declares, changes or removes agents in the registry; its holder sees
+  every agent. The development realm gives it to the service account of a confidential `agent-publisher` client.
 - **`openbao`**: client scope with an *audience* mapper adding `openbao`, set as an **optional** scope of `chat-api`.
 - **One client scope per `oidc` agent**, named after the agent's `la-fabrique.github.io/audience`, with an
   *audience* mapper adding that same audience, set as an optional scope of `chat-api`. The chat API asks for that
@@ -122,7 +129,16 @@ reads the API of [agentregistry](https://github.com/agentregistry-dev/agentregis
 - a deployment targets it (`spec.targetRef`, `kind: Agent`) with a `Ready=True` condition and an `AGUI` endpoint
   in `status.runtime.endpoints`, whose `url` is the address the chat API calls;
 - its `la-fabrique.github.io/auth` annotation is absent (no token), `static` (fixed token from the vault) or `oidc`
-  with a `la-fabrique.github.io/audience` annotation (token from Keycloak).
+  with a `la-fabrique.github.io/audience` annotation (token from Keycloak);
+- the registry lists it for the person: the chat API reads the registry with the person's token, exchanged for the
+  `agent-registry` scope.
+
+**Agents per group.** The `la-fabrique.github.io/groups` annotation names the Keycloak groups an agent is meant for,
+separated by commas (`hr,payroll`); without it, the agent is meant for everyone. Our registry build then lists an agent
+and its deployment, and lets them be read, only by a member of one of its groups. Every call to it carries a Keycloak
+token for the `agent-registry` audience; declaring, changing or removing anything takes the `agent-publisher` role.
+It reads `AGENT_REGISTRY_OIDC_ISSUER` (required, the realm URL identical to the tokens' `iss`) and
+`AGENT_REGISTRY_OIDC_AUDIENCE` (default `agent-registry`).
 
 Upstream agentregistry does not yet accept AG-UI endpoints. `packages/agent-registry` builds agentregistry from a
 fork that does, with an `External` runtime that starts nothing and turns `spec.runtimeConfig.host` into the

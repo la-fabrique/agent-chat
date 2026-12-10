@@ -1,6 +1,6 @@
 ---
 name: Offer agents by group
-status: todo
+status: done
 milestone: C7
 priority: 1
 adr: [2, 17]

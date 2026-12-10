@@ -16,8 +16,14 @@ const verifier: TokenVerifier = {
         return { person: { username: 'marie', name: 'Marie' }, groups: ['hr'] };
     }
 };
-// The chat API's account: a token per audience asked for.
-const serviceAccount: ServiceAccount = { token: async scope => `chat-api-token${scope ? `-for-${scope}` : ''}` };
+// The chat API's account: a token per audience asked for; it exchanges only a valid person's token.
+const serviceAccount: ServiceAccount = {
+    token: async scope => `chat-api-token${scope ? `-for-${scope}` : ''}`,
+    exchange: async (personToken, scope) => {
+        if (personToken !== 'marie-token') throw new Error('exchange refused');
+        return `${personToken}-for-${scope}`;
+    }
+};
 // The vault holds a fixed token for "payroll" only.
 const vault: AgentTokenVault = { fixedToken: async agent => (agent === 'payroll' ? 'payroll-secret' : undefined) };
 const unreachableVault: AgentTokenVault = {
@@ -27,10 +33,17 @@ const unreachableVault: AgentTokenVault = {
 };
 
 describe('identity', () => {
-    const identity = (deps: { vault?: AgentTokenVault } = {}) => createIdentity({ verifier, serviceAccount, vault: deps.vault ?? vault });
+    const identity = (deps: { vault?: AgentTokenVault } = {}) =>
+        createIdentity({ verifier, serviceAccount, vault: deps.vault ?? vault, registryScope: 'agent-registry' });
     it('authenticates the person by the token their web app presents', async () => {
         const caller = await identity().authenticate('Bearer marie-token');
-        assert.deepEqual(caller, { person: { username: 'marie', name: 'Marie' }, groups: ['hr'] });
+        assert.deepEqual(caller, { person: { username: 'marie', name: 'Marie' }, groups: ['hr'], token: 'marie-token' });
+    });
+    it("reads the agent registry with the person's token, exchanged for the registry's audience", async () => {
+        assert.equal(await identity().registryToken('marie-token'), 'marie-token-for-agent-registry');
+    });
+    it('reports the catalog unavailable when the token cannot be exchanged', async () => {
+        await assert.rejects(identity().registryToken('other-token'), { code: 'catalog_unavailable' });
     });
     it('asks to sign in without a token, or with a token the authorization server did not issue for the chat', async () => {
         await assert.rejects(identity().authenticate(undefined), { code: 'not_signed_in' });
@@ -62,7 +75,7 @@ describe('conversations', () => {
     };
     const catalog = {
         list: async () => [leave],
-        find: async (agent: string) => {
+        find: async (_token: string, agent: string) => {
             if (agent !== leave.agent) throw Object.assign(new Error('absent'), { code: 'agent_not_offered' });
             return leave;
         }
@@ -78,8 +91,8 @@ describe('conversations', () => {
             })();
         }
     };
-    const marie = { person: { username: 'marie' } };
-    const jean = { person: { username: 'jean' } };
+    const marie = { person: { username: 'marie' }, token: 'marie-token' };
+    const jean = { person: { username: 'jean' }, token: 'jean-token' };
     let tick = 0;
     const build = () => {
         const deps = {
@@ -104,7 +117,7 @@ describe('conversations', () => {
     const listed = async (chat: Chat, caller: typeof marie, archived = false) => (await chat.conversations.list(caller, { archived })).conversations;
 
     it('offers the agents of the catalog with their name and description', async () => {
-        assert.deepEqual(await build().conversations.agents(), [
+        assert.deepEqual(await build().conversations.agents(marie), [
             { agent: 'leave', name: 'Leave', description: 'Answers questions about your leave', speaksFirst: false }
         ]);
     });

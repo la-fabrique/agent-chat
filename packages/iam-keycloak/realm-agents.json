@@ -19,6 +19,10 @@
       {
         "name": "governance",
         "description": "Supervises resources and approvals"
+      },
+      {
+        "name": "agent-publisher",
+        "description": "Declares, changes and removes agents in the agent registry"
       }
     ]
   },
@@ -132,6 +136,14 @@
           "temporary": false
         }
       ]
+    },
+    {
+      "username": "service-account-agent-publisher",
+      "enabled": true,
+      "serviceAccountClientId": "agent-publisher",
+      "realmRoles": [
+        "agent-publisher"
+      ]
     }
   ],
   "clients": [
@@ -183,7 +195,7 @@
     {
       "clientId": "chat-api",
       "name": "chat-api",
-      "description": "Chat API: confidential client, service account only. Its token opens the secrets vault only when it asks for the openbao scope, and never targets the chat API itself.",
+      "description": "Chat API: confidential client, service account only. Opens the vault with the openbao scope; exchanges a person's token for the agent registry with the agent-registry scope.",
       "enabled": true,
       "publicClient": false,
       "clientAuthenticatorType": "client-secret",
@@ -193,7 +205,31 @@
       "implicitFlowEnabled": false,
       "serviceAccountsEnabled": true,
       "optionalClientScopes": [
-        "openbao"
+        "openbao",
+        "agent-registry"
+      ],
+      "attributes": {
+        "standard.token.exchange.enabled": "true"
+      }
+    },
+    {
+      "clientId": "agent-publisher",
+      "name": "agent-publisher",
+      "description": "Pipelines that declare agents in the agent registry: service account with the agent-publisher role, agent-registry scope.",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "agent-publisher-dev-secret",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "implicitFlowEnabled": false,
+      "serviceAccountsEnabled": true,
+      "defaultClientScopes": [
+        "basic",
+        "roles"
+      ],
+      "optionalClientScopes": [
+        "agent-registry"
       ]
     }
   ],
@@ -657,6 +693,39 @@
             "included.custom.audience": "openbao",
             "access.token.claim": "true",
             "id.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "name": "agent-registry",
+      "description": "Audience of the agent registry, with the person's groups",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience agent-registry",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "agent-registry",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
           }
         }
       ]

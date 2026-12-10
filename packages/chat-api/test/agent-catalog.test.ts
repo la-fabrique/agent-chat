@@ -42,6 +42,7 @@ describe('agent catalog read from the agent registry API', () => {
     let registry: Server;
     let status = 200;
     let registryUrl: URL;
+    let presented: string | undefined;
 
     before(async () => {
         // The deployments come in two pages, to follow nextCursor.
@@ -51,6 +52,7 @@ describe('agent catalog read from the agent registry API', () => {
             '/v0/deployments?cursor=page-2': { items: [PAYROLL] }
         };
         registry = createServer((request, response) => {
+            presented = request.headers.authorization;
             const page = pages[request.url ?? ''];
             response.writeHead(page && status === 200 ? 200 : status === 200 ? 404 : status, { 'content-type': 'application/json' });
             response.end(JSON.stringify(page && status === 200 ? page : { title: 'no' }));
@@ -62,7 +64,7 @@ describe('agent catalog read from the agent registry API', () => {
 
     it('offers the declared agents whose deployment is ready, with their address, authentication and opening message', async () => {
         status = 200;
-        const agents = await new AgentRegistryCatalog(registryUrl).list();
+        const agents = await new AgentRegistryCatalog(registryUrl).list('registry-token');
         assert.deepEqual(
             agents.map(a => ({ ...a, agUiUrl: a.agUiUrl.href })),
             [
@@ -81,14 +83,21 @@ describe('agent catalog read from the agent registry API', () => {
 
     it('reports the catalog unavailable when the registry does not answer the list', async () => {
         status = 503;
-        await assert.rejects(new AgentRegistryCatalog(registryUrl).list(), { code: 'catalog_unavailable' });
+        await assert.rejects(new AgentRegistryCatalog(registryUrl).list('registry-token'), { code: 'catalog_unavailable' });
+    });
+
+    it("reads the registry with the token given on the person's behalf", async () => {
+        status = 200;
+        await new AgentRegistryCatalog(registryUrl).list('registry-token');
+        assert.equal(presented, 'Bearer registry-token');
     });
 
     it('refuses an agent that is not, or no longer, in the catalog', async () => {
         status = 200;
-        const catalog = createAgentCatalog({ source: new AgentRegistryCatalog(registryUrl) });
-        assert.equal((await catalog.find('leave')).agent, 'leave');
-        await assert.rejects(catalog.find('expenses'), { code: 'agent_not_offered' });
+        const catalog = createAgentCatalog({ source: new AgentRegistryCatalog(registryUrl), registryToken: async token => `${token}-for-registry` });
+        assert.equal((await catalog.find('marie-token', 'leave')).agent, 'leave');
+        assert.equal(presented, 'Bearer marie-token-for-registry');
+        await assert.rejects(catalog.find('marie-token', 'expenses'), { code: 'agent_not_offered' });
     });
 });
 

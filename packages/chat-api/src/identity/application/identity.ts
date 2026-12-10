@@ -1,5 +1,5 @@
-// The person is authenticated by the token their web app presents on every request, which never leaves the API. Each
-// agent gets the token it declares it requires, never the person's.
+// The person is authenticated by the token their web app presents on every request. Each agent gets the token it
+// declares it requires, never the person's; the agent registry gets the person's, exchanged for its own audience.
 import type { AgentAuth, CatalogAgent } from '../../agent-catalog/index.ts';
 import { ChatError } from '../../shared/errors.ts';
 import { bearerOf, type Caller } from '../domain/caller.ts';
@@ -7,15 +7,15 @@ import type { AgentTokenVault, ServiceAccount, TokenVerifier } from './ports.ts'
 
 export type Identity = ReturnType<typeof createIdentity>;
 
-export function createIdentity(deps: { verifier: TokenVerifier; serviceAccount: ServiceAccount; vault: AgentTokenVault }) {
-    const { verifier, serviceAccount, vault } = deps;
+export function createIdentity(deps: { verifier: TokenVerifier; serviceAccount: ServiceAccount; vault: AgentTokenVault; registryScope: string }) {
+    const { verifier, serviceAccount, vault, registryScope } = deps;
 
     /** ChatError not_signed_in without a valid token in the Authorization header. */
     async function authenticate(authorization: string | undefined): Promise<Caller> {
         const token = bearerOf(authorization);
         if (!token) throw new ChatError('not_signed_in');
         try {
-            return await verifier.verify(token);
+            return { ...(await verifier.verify(token)), token };
         } catch {
             throw new ChatError('not_signed_in');
         }
@@ -38,5 +38,14 @@ export function createIdentity(deps: { verifier: TokenVerifier; serviceAccount: 
         return auth.mode === 'static' ? vault.fixedToken(agent) : serviceAccount.token(auth.audience);
     }
 
-    return { authenticate, agentToken };
+    /** ChatError catalog_unavailable when Keycloak does not exchange the token; the adapter logs why. */
+    async function registryToken(personToken: string): Promise<string> {
+        try {
+            return await serviceAccount.exchange(personToken, registryScope);
+        } catch {
+            throw new ChatError('catalog_unavailable');
+        }
+    }
+
+    return { authenticate, agentToken, registryToken };
 }

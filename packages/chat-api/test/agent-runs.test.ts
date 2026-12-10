@@ -10,8 +10,8 @@ import { inMemoryConversations, inMemoryMessages } from './in-memory-stores.ts';
 
 const leave: CatalogAgent = { agent: 'leave', name: 'Leave', description: '', agUiUrl: new URL('http://leave:8080/ag-ui'), auth: { mode: 'none' } };
 const catalog = { list: async () => [leave], find: async () => leave };
-const marie = { person: { username: 'marie' } };
-const jean = { person: { username: 'jean' } };
+const marie = { person: { username: 'marie' }, token: 'marie-token' };
+const jean = { person: { username: 'jean' }, token: 'jean-token' };
 
 /** How the agent behaves on its next run. */
 type Script = { reply: string[]; holdMidReply?: boolean; failBeforeStart?: boolean; failMidReply?: boolean; ask?: Ask };
