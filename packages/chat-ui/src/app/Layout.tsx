@@ -43,7 +43,16 @@ export function Layout({ title, headerEnd, sidebar, children }: { title: string;
             headerEnd={headerEnd}
             user={{ name: me.name ?? me.username, detail: me.username }}
             onLogout={() => void logout()}
-            texts={t('shell', { returnObjects: true })}
+            // Text by text: the company may replace one of them, and a whole group would come from its file alone.
+            texts={{
+                navigation: t('shell.navigation'),
+                otherApps: t('shell.otherApps'),
+                logout: t('shell.logout'),
+                breadcrumb: t('shell.breadcrumb'),
+                toggleMenu: t('shell.toggleMenu'),
+                menuTitle: t('shell.menuTitle'),
+                menuDescription: t('shell.menuDescription')
+            }}
             // Window height minus the header (3rem) and, on a large screen, the shell's margins (1rem).
             contentClassName="h-[calc(100svh-3rem)] gap-0 overflow-hidden p-0 md:h-[calc(100svh-4rem)] lg:p-0"
         >

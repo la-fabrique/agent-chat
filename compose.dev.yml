@@ -36,6 +36,8 @@ services:
     # The texts, mounted over those of the image: a language is added or a text fixed without a new build.
     volumes:
       - ./packages/chat-ui/public/locales:/usr/share/nginx/html/locales:ro
+      # The company's texts: the names of its links to other apps.
+      - ./packages/chat-ui/company-locales.dev:/usr/share/nginx/html/company-locales:ro
 
   # Plays the AG-UI agents of the test scenarios, one address per agent: http://dev-agent-mock:8080/agents/<id>/ag-ui.
   # Published for the browser tests, which configure it from the host.

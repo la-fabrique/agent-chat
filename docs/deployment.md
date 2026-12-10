@@ -33,7 +33,10 @@ For a deployment that never moves, use the digest: `ghcr.io/la-fabrique/agent-ch
 Listens on port 80. nginx resolves `CHAT_API_URL` with the nameservers of the container's `/etc/resolv.conf`, but
 ignores its search domains: on Kubernetes, give a full name (`http://chat-api.<namespace>.svc.cluster.local:8400`).
 
-Texts are files under `/usr/share/nginx/html/locales/`: mount a directory there to change a text or add a language.
+Texts are files under `/usr/share/nginx/html/locales/`: mount a directory there to add a language. The company's own
+texts go in `/usr/share/nginx/html/company-locales/<language>.json` (mount that directory): they name the links to
+other apps and override any text of the chat with the same key, e.g. `{ "shell": { "otherApps": "Our tools" } }`. A
+language without its file uses the chat's texts.
 
 ## chat-api
 
@@ -73,7 +76,7 @@ API after a change. A faulty link stops the start, naming it.
 
 | Field | | |
 |---|---|---|
-| `label.key` | required | key of the chat's texts (`locales/<language>/chat.json`), translated in the person's language |
+| `label.key` | required | key of the company's texts (`company-locales/<language>.json`, see chat-ui), translated in the person's language |
 | `label.fallback` | | shown when the language has no text for the key; otherwise the key is shown |
 | `url` | required | `http` or `https` address |
 | `icon` | `link` | [Lucide](https://lucide.dev/icons/) icon name |

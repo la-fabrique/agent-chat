@@ -37,8 +37,9 @@ real logo, − a request to another server, uneven sizes and contrasts). The Luc
 Option 2. The Chat API reads, at startup, a JSON file mounted by the deployment (a volume in Compose, a ConfigMap in
 Kubernetes); without the file, there is no link. Each link has:
 
-- `label`: `{ key, fallback }`. The Chat UI shows the translation of `key` in its locales, else `fallback`, else
-  `key`.
+- `label`: `{ key, fallback }`. The Chat UI shows the translation of `key` in the company's texts, else `fallback`,
+  else `key`. The company's texts are files of their own, mounted beside the Chat UI's: looked up first, they also
+  override any text of the chat with the same key, and a new version of the chat never overwrites them.
 - `url`.
 - `icon`: an optional Lucide icon name, `link` by default, shown with `DynamicIcon` (`lucide-react/dynamic`).
 - `newTab`: `true` opens a new tab; by default the link opens in the chat's tab.

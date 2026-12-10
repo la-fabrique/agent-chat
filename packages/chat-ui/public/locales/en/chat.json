@@ -119,9 +119,5 @@
         "refusedType": "{{name}} is not of a type the chat accepts",
         "tooMany": "You can attach up to {{max}} files",
         "tooLarge": "The files are too large: {{size}} in all at most"
-    },
-    "appLinks": {
-        "intranet": "Intranet",
-        "hrPortal": "HR portal"
     }
 }
