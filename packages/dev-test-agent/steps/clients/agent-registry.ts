@@ -1,5 +1,6 @@
-// Declares and deploys agents in the agent registry, as an administrator would with its declarative manifests. The
-// agents run outside the registry (External runtime): a deployment only gives the address where the agent answers.
+// Declares and deploys agents in the agent registry, as a publisher would with its declarative manifests. The agents
+// run outside the registry (External runtime): a deployment only gives the address where the agent answers. Only a
+// holder of the publisher role writes to the registry, and sees every agent.
 
 export type DeclaredAgent = {
     name: string;
@@ -11,6 +12,8 @@ export type DeclaredAgent = {
     auth?: 'static';
     /** The message the chat sends the agent to open a conversation; without it, the agent waits for the person. */
     openingMessage?: string;
+    /** The groups the agent is meant for; without them, it is meant for everyone. */
+    groups?: string[];
 };
 
 const API_VERSION = 'apiVersion: ar.dev/v1alpha1';
@@ -18,9 +21,11 @@ const AG_UI_PORT = 8080;
 
 export class AgentRegistry {
     private readonly url: string;
+    private readonly publisherToken: () => Promise<string>;
 
-    constructor(url: string) {
+    constructor(url: string, publisherToken: () => Promise<string>) {
         this.url = url;
+        this.publisherToken = publisherToken;
     }
 
     async declare(agent: DeclaredAgent): Promise<void> {
@@ -48,7 +53,7 @@ export class AgentRegistry {
     private async apply(method: 'POST' | 'DELETE', documents: string[]): Promise<ApplyResult[]> {
         const response = await fetch(`${this.url}/v0/apply`, {
             method,
-            headers: { 'content-type': 'application/yaml' },
+            headers: { 'content-type': 'application/yaml', authorization: `Bearer ${await this.publisherToken()}` },
             body: documents.join('---\n')
         });
         const body = await response.text();
@@ -58,7 +63,7 @@ export class AgentRegistry {
 
     private async untilDeploymentSettled(name: string): Promise<void> {
         for (let attempt = 0; attempt < 50; attempt++) {
-            const response = await fetch(`${this.url}/v0/deployments`);
+            const response = await fetch(`${this.url}/v0/deployments`, { headers: { authorization: `Bearer ${await this.publisherToken()}` } });
             const { items = [] } = (await response.json()) as { items?: Deployment[] };
             if (items.some(d => d.metadata?.name === name && d.status?.conditions?.some(c => c.type === 'Ready'))) return;
             await new Promise(resolve => setTimeout(resolve, 200));
@@ -77,9 +82,10 @@ type Deployment = { metadata?: { name?: string }; status?: { conditions?: { type
 
 const runtime = () => `${API_VERSION}\nkind: Runtime\nmetadata: {name: external}\nspec: {type: External}\n`;
 
-function agentManifest({ name, title, description, auth, openingMessage }: DeclaredAgent): string {
+function agentManifest({ name, title, description, auth, openingMessage, groups }: DeclaredAgent): string {
     const annotations = [
         auth ? `"la-fabrique.github.io/auth": ${auth}` : '',
+        groups ? `"la-fabrique.github.io/groups": ${JSON.stringify(groups.join(','))}` : '',
         openingMessage ? `"la-fabrique.github.io/opening-message": ${JSON.stringify(openingMessage)}` : ''
     ].filter(Boolean);
     const metadata = annotations.length > 0 ? `{name: ${name}, tag: v1, annotations: {${annotations.join(', ')}}}` : `{name: ${name}, tag: v1}`;

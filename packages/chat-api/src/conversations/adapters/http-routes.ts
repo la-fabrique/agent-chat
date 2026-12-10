@@ -9,7 +9,7 @@ import type { AgentRuns } from '../application/agent-runs.ts';
 import type { Conversations } from '../application/conversations.ts';
 import { type Conversation, shownTitle } from '../domain/conversation.ts';
 
-type CallerLike = { person: { username: string } };
+type CallerLike = { person: { username: string }; token: string };
 
 export type ConversationRoutesOptions<S extends CallerLike> = {
     /** Person of the request; ChatError not_signed_in without a valid token. */
@@ -35,8 +35,7 @@ export function registerConversationRoutes<S extends CallerLike>(
     const { authenticate } = options;
 
     app.get('/api/agents', async req => {
-        await authenticate(req);
-        return conversations.agents();
+        return conversations.agents(await authenticate(req));
     });
 
     app.post<{ Params: { agent: string } }>('/api/agents/:agent/ag-ui', async (req, reply) => {

@@ -12,6 +12,10 @@ Given('the {string} agent is declared and deployed', async ({ chat }, title: str
     await chat.deployAgent(title);
 });
 
+Given('the {string} agent is declared and deployed for the {string} group', async ({ chat }, title: string, group: string) => {
+    await chat.deployAgent(title, { groups: [group] });
+});
+
 Given('the {string} agent fails while replying', async ({ chat }, title: string) => {
     await chat.behave(title, 'fail');
 });

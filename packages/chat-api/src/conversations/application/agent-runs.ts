@@ -42,7 +42,7 @@ import { createLiveRuns, type LiveRun } from './live-runs.ts';
 import type { Clock, ConversationStore, IdGenerator, MessageStore, TokenSource } from './ports.ts';
 import { isOpeningTurn, openingFor, toAgentMessages, turnFor } from './turns.ts';
 
-type CallerLike = { person: { username: string } };
+type CallerLike = { person: { username: string }; token: string };
 
 /** `language`: the one the person's browser prefers, among those the chat speaks. */
 export type RunRequest = { agent: string; input: RunInput; language: Language };
@@ -83,7 +83,7 @@ export function createAgentRuns<S extends CallerLike>(deps: {
         const current = live.reserve(threadId, owner);
         let answered: Run | undefined;
         try {
-            const [conversation, entry] = await Promise.all([known(owner, threadId, request.agent), catalog.find(request.agent)]);
+            const [conversation, entry] = await Promise.all([known(owner, threadId, request.agent), catalog.find(caller.token, request.agent)]);
             const turn = isOpening(request.input)
                 ? openingFor(conversation, entry, request.language, ids.next())
                 : turnFor(conversation ? await messages.list(conversation.id) : [], request.input, ids);

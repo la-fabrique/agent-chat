@@ -62,6 +62,9 @@ services:
       AGENT_REGISTRY_DATABASE_URL: postgres://agentregistry:agentregistry@postgres:5432/agentregistry?sslmode=disable
       AGENT_REGISTRY_SERVER_ADDRESS: ":8080"
       AGENT_REGISTRY_ENABLE_REGISTRY_VALIDATION: "false"
+      # Every call carries a Keycloak token meant for the registry: the person's, exchanged by the chat API, or the
+      # agent-publisher's.
+      AGENT_REGISTRY_OIDC_ISSUER: http://keycloak.chat.local:8180/realms/agents
     ports:
       - "127.0.0.1:12121:8080"
     depends_on:

@@ -15,7 +15,7 @@ AI Chat: a signed-in person chats with the company's AI agents, listed in agentr
 | Package | Role |
 |---|---|
 | `chat-api`, `chat-ui` | the chat with the agents listed in agentregistry; `/?agent=<name>` preselects the agent of a new conversation |
-| `agent-registry` | our build of agentregistry (Go): the `External` runtime and the check of the agents' auth annotations |
+| `agent-registry` | our build of agentregistry (Go): the `External` runtime, the check of the agents' annotations, and access per Keycloak group (only the `agent-publisher` role writes) |
 | `iam-keycloak` | Keycloak realm and theme, development only |
 | `vault-openbao` | OpenBao configuration (agent tokens), development only |
 | `demo-agent` | Docker Agent configuration of the demo agent and its declaration in the registry, demos only |
@@ -45,7 +45,7 @@ Four files, loaded on top of each other, so that nothing simulated or test-only 
 | File | Contents | Loaded by |
 | --- | --- | --- |
 | `compose.yml` | The product's services only; the company's systems are reached at addresses from the environment | everything |
-| `compose.dev.yml` | Stand-ins for the company's systems (agentregistry, Keycloak, OpenBao, chat database), the agent mock, the links to other apps (`packages/chat-api/app-links.dev.json`: the intranet for everyone, the HR portal for the `hr` group, which Marie is in and Jean and Paul are not) and their names (`packages/chat-ui/company-locales.dev/`), their wiring, ports on localhost | `chat:up`, tests |
+| `compose.dev.yml` | Stand-ins for the company's systems (agentregistry, Keycloak, OpenBao, chat database), the agent mock, the links to other apps (`packages/chat-api/app-links.dev.json`: the intranet for everyone, the HR portal for the `hr` group, which Marie is in and Jean and Paul are not; agents are declared with the `agent-publisher` service account, secret `agent-publisher-dev-secret`) and their names (`packages/chat-ui/company-locales.dev/`), their wiring, ports on localhost | `chat:up`, tests |
 | `compose.test.yml` | Scenario runner (`test-agent`) | `stack:verify` |
 | `compose.demo.yml` | The demo agent (Docker Agent built from la-fabrique/docker-agent with AG-UI frontend tools); tests never use it | `demo-agent:up` |
 

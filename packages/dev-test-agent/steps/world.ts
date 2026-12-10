@@ -13,7 +13,8 @@ import {
     type StoredMessage,
     type UserMessage
 } from './clients/chat-api.ts';
-import { signIn } from './clients/oidc.ts';
+import { KeycloakAdmin } from './clients/keycloak-admin.ts';
+import { serviceAccountToken, signIn } from './clients/oidc.ts';
 
 defineParameterType({ name: 'quoted', regexp: /"([^"]+)"/, transformer: (text: string) => text });
 
@@ -23,7 +24,12 @@ setDefaultTimeout(20_000);
 const env = (name: string, fallback: string) => process.env[name] ?? fallback;
 const CHAT_API_URL = env('CHAT_API_URL', 'http://localhost:8400');
 const OIDC_ISSUER = env('OIDC_ISSUER', 'http://keycloak.chat.local:8180/realms/agents');
-const registry = new AgentRegistry(env('AGENT_REGISTRY_URL', 'http://localhost:12121'));
+// Agents are declared as a publisher's pipeline does, with the agent-publisher service account.
+const registry = new AgentRegistry(env('AGENT_REGISTRY_URL', 'http://localhost:12121'), () =>
+    serviceAccountToken(OIDC_ISSUER, { id: 'agent-publisher', secret: env('AGENT_PUBLISHER_SECRET', 'agent-publisher-dev-secret'), scope: 'agent-registry' })
+);
+// The company's administrator, who changes people's groups.
+const keycloakAdmin = new KeycloakAdmin(OIDC_ISSUER, { username: env('KEYCLOAK_ADMIN_USERNAME', 'admin'), password: env('KEYCLOAK_ADMIN_PASSWORD', 'admin') });
 const agentMock = new AgentMock(env('AGENT_MOCK_URL', 'http://localhost:8091'));
 // An administrator's access to the vault of the fixed agent tokens.
 const agentTokens = new AgentTokens(env('OPENBAO_URL', 'http://localhost:8200'), env('OPENBAO_TOKEN', 'dev-agent-tokens-admin'));
@@ -42,6 +48,8 @@ export class ScenarioWorld extends World {
     private readonly previousPreferences = new Map<ChatApi, Preferences>();
     /** Each scenario declares its own agents, so that no state leaks from one scenario to the next. */
     private readonly agents = new Map<string, string>();
+    /** Groups a person was taken out of during the scenario, by username: they are put back at its end. */
+    private readonly leftGroups: { username: string; group: string }[] = [];
     /** Fixed token each agent of the scenario requires, by registry name. */
     private readonly fixedTokens = new Map<string, string>();
     /** Title of the agent each conversation of the scenario talks with. */
@@ -106,6 +114,7 @@ export class ScenarioWorld extends World {
             description?: string;
             fixedToken?: 'stored' | 'missing';
             openingMessage?: string;
+            groups?: string[];
         } = {}
     ): Promise<string> {
         const name = options.titled === false ? title : `${title.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')}-${randomUUID().slice(0, 8)}`;
@@ -115,6 +124,7 @@ export class ScenarioWorld extends World {
             ...(options.titled === false ? {} : { title }),
             description: options.description,
             openingMessage: options.openingMessage,
+            groups: options.groups,
             ...(options.fixedToken ? { auth: 'static' } : {})
         };
         if (options.fixedToken) await this.requireFixedToken(name, options.fixedToken);
@@ -138,6 +148,13 @@ export class ScenarioWorld extends World {
     /** The runs the agent received, oldest first. */
     async runsOf(title: string): Promise<AgentRun[]> {
         return agentMock.runs(this.agentId(title));
+    }
+
+    /** Group membership follows the account, beyond the scenario: the scenario puts it back. */
+    async removeFromGroup(person: string, group: string): Promise<void> {
+        const username = person.toLowerCase();
+        await keycloakAdmin.removeFromGroup(username, group);
+        this.leftGroups.push({ username, group });
     }
 
     async undeploy(title: string): Promise<void> {
@@ -248,6 +265,7 @@ export class ScenarioWorld extends World {
         await Promise.all([...this.agents.values()].map(name => registry.remove(name)));
         await Promise.all([...this.fixedTokens.keys()].map(name => agentTokens.remove(name)));
         await Promise.all([...this.previousPreferences].map(([chat, previous]) => chat.choose(previous)));
+        await Promise.all(this.leftGroups.map(({ username, group }) => keycloakAdmin.addToGroup(username, group)));
     }
 }
 

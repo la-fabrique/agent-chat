@@ -38,6 +38,11 @@ AI Chat: Marie, signed in with her own account, chats with the company's AI agen
   ([ADR 15](decisions/0015-files-carried-in-the-ag-ui-message-and-kept-in-the-chat-database.md)).
 - The links to other apps come from a file mounted in the chat API, which serves each person those of their Keycloak
   groups ([ADR 16](decisions/0016-links-to-other-apps-served-by-the-chat-api-per-keycloak-group.md)).
+- The agent registry lists and gives each person only the agents meant for their Keycloak groups; the chat API asks it
+  with the person's token, exchanged for the registry's audience
+  ([ADR 17](decisions/0017-agents-filtered-per-keycloak-group-by-the-agent-registry.md)).
+- Only a holder of the Keycloak role `agent-publisher` declares, changes or removes agents in the registry
+  ([ADR 18](decisions/0018-only-the-agent-publisher-role-writes-to-the-agent-registry.md)).
 
 ## Hypotheses to confirm
 
@@ -62,8 +67,6 @@ None for now.
 
 ## Open points
 
-- **P1.** agentregistry's read API: is it authenticated, and how does the chat API present its credentials outside
-  development?
 - **P2.** How the chat gets an https address for each agent outside development.
 - **P3.** Which gateway validates the Keycloak tokens of the `oidc` agents, and from which version
   ([ADR 4](decisions/0004-per-agent-authentication.md)).

@@ -10,7 +10,7 @@ import { inMemoryConversations, inMemoryMessages } from './in-memory-stores.ts';
 
 const leave: CatalogAgent = { agent: 'leave', name: 'Leave', description: '', agUiUrl: new URL('http://leave:8080/ag-ui'), auth: { mode: 'none' } };
 const catalog = { list: async () => [leave], find: async () => leave };
-const marie = { person: { username: 'marie' } };
+const marie = { person: { username: 'marie' }, token: 'marie-token' };
 
 /** How the agent ends the action it runs after its first words. */
 type Ending = 'result' | 'no result' | 'fail' | 'hold' | 'agent error' | 'agent error once stopped' | 'around one message';

@@ -36,8 +36,8 @@ Given('Marie has a conversation titled {quoted}', async function (this: Scenario
     assert.equal((await this.write('Marie', 'Leave', text)).text, FULL_REPLY);
 });
 
-When('Marie writes {quoted} to the {quoted} agent', async function (this: ScenarioWorld, text: string, title: string) {
-    await this.write('Marie', title, text);
+When('{word} writes {quoted} to the {quoted} agent', async function (this: ScenarioWorld, person: string, text: string, title: string) {
+    await this.write(person, title, text);
 });
 
 When('Marie writes {quoted} in that conversation', async function (this: ScenarioWorld, text: string) {

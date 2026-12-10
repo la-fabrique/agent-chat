@@ -113,7 +113,7 @@
       {
         "from": "chatApi",
         "to": "agentRegistry",
-        "description": "Reads the available agents and their address from",
+        "description": "Reads the agents meant for the person from",
         "technology": "HTTP/JSON"
       },
       {
@@ -127,6 +127,18 @@
         "to": "keycloak",
         "description": "Gets its service account token from",
         "technology": "OAuth 2.0 client credentials, HTTPS"
+      },
+      {
+        "from": "chatApi",
+        "to": "keycloak",
+        "description": "Exchanges the person's token for the registry's with",
+        "technology": "OAuth 2.0 token exchange, HTTPS"
+      },
+      {
+        "from": "agentRegistry",
+        "to": "keycloak",
+        "description": "Checks people's tokens with",
+        "technology": "JWKS, HTTPS"
       },
       {
         "from": "chatApi",

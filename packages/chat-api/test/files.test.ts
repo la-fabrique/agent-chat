@@ -57,8 +57,8 @@ describe('files the chat accepts', () => {
 
 describe('files sent to the agent', () => {
     const leave: CatalogAgent = { agent: 'leave', name: 'Leave', description: '', agUiUrl: new URL('http://leave:8080/ag-ui'), auth: { mode: 'none' } };
-    const marie = { person: { username: 'marie' } };
-    const jean = { person: { username: 'jean' } };
+    const marie = { person: { username: 'marie' }, token: 'marie-token' };
+    const jean = { person: { username: 'jean' }, token: 'jean-token' };
     let received: RunInput[];
     let chat: { runs: ReturnType<typeof createAgentRuns>; conversations: ReturnType<typeof createConversations> };
 

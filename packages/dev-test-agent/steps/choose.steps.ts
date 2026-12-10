@@ -19,17 +19,17 @@ Given('an agent named {quoted} without a title is declared and deployed', async 
     await this.declareAgent(name, { deployed: 'ready', titled: false });
 });
 
-When('Marie opens the list of agents', async function (this: ScenarioWorld) {
-    this.offered = await (await this.chat('Marie')).agents();
+When('{word} opens the list of agents', async function (this: ScenarioWorld, person: string) {
+    this.offered = await (await this.chat(person)).agents();
 });
 
 const offered = (world: ScenarioWorld, title: string) => world.offered.find(a => a.agent === world.agentId(title));
 
-Then('she sees the {quoted} agent', function (this: ScenarioWorld, title: string) {
+Then('she/he sees the {quoted} agent', function (this: ScenarioWorld, title: string) {
     assert.equal(offered(this, title)?.name, title);
 });
 
-Then('she does not see the {quoted} agent', function (this: ScenarioWorld, title: string) {
+Then('she/he does not see the {quoted} agent', function (this: ScenarioWorld, title: string) {
     assert.equal(offered(this, title), undefined);
 });
 

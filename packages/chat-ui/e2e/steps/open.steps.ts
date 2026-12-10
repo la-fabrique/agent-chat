@@ -6,7 +6,7 @@ import { setUpSpeech } from '../speech-double.ts';
 import { Given, Then, When } from './fixtures.ts';
 
 Given('the {string} agent is declared and deployed with the opening message {string}', async ({ chat }, title: string, opening: string) => {
-    await chat.deployAgent(title, opening);
+    await chat.deployAgent(title, { openingMessage: opening });
 });
 
 Given("Marie's browser is in French", async ({ chat }) => {

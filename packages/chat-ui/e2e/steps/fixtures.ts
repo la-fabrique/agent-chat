@@ -8,11 +8,16 @@ import type { Page } from '@playwright/test';
 import { test as base, createBdd } from 'playwright-bdd';
 import { AgentMock, type AgentRun, type Behaviour, type Question } from '../../../dev-test-agent/steps/clients/agent-mock.ts';
 import { AgentRegistry } from '../../../dev-test-agent/steps/clients/agent-registry.ts';
+import { serviceAccountToken } from '../../../dev-test-agent/steps/clients/oidc.ts';
 import { BASE_URL, recordResponses, signIn } from '../chat-page.ts';
 import { installSpeechDouble } from '../speech-double.ts';
 
 const env = (name: string, fallback: string) => process.env[name] ?? fallback;
-const registry = new AgentRegistry(env('AGENT_REGISTRY_URL', 'http://localhost:12121'));
+const OIDC_ISSUER = env('OIDC_ISSUER', 'http://keycloak.chat.local:8180/realms/agents');
+// Agents are declared as a publisher's pipeline does, with the agent-publisher service account.
+const registry = new AgentRegistry(env('AGENT_REGISTRY_URL', 'http://localhost:12121'), () =>
+    serviceAccountToken(OIDC_ISSUER, { id: 'agent-publisher', secret: env('AGENT_PUBLISHER_SECRET', 'agent-publisher-dev-secret'), scope: 'agent-registry' })
+);
 const agentMock = new AgentMock(env('AGENT_MOCK_URL', 'http://localhost:8091'));
 // Where the chat reaches the agent: inside the stack, the mock's service name.
 const AGENT_HOST = env('AGENT_MOCK_HOST', 'dev-agent-mock');
@@ -55,11 +60,11 @@ export class ChatWorld {
         return id;
     }
 
-    /** With an opening message, the agent speaks first. */
-    async deployAgent(title: string, openingMessage?: string): Promise<void> {
+    /** With an opening message, the agent speaks first; with groups, it is meant for their members only. */
+    async deployAgent(title: string, options: { openingMessage?: string; groups?: string[] } = {}): Promise<void> {
         const name = `${title.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')}-${randomUUID().slice(0, 8)}`;
         this.agents.set(title, name);
-        await registry.deploy({ name, title, host: AGENT_HOST, openingMessage });
+        await registry.deploy({ name, title, host: AGENT_HOST, ...options });
         await agentMock.behave(name, 'reply');
     }
 
