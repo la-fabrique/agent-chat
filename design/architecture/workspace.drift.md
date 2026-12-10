@@ -1,5 +1,5 @@
 # C4 drift — chatApi, chatUi
 
-Scope: Chat API, Chat UI.
+Date: 2026-12-10. Scope: Chat API, Chat UI.
 
 No drift.

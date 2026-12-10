@@ -22,6 +22,12 @@ export type ConversationEvent = { conversationId: string; title: string; listed:
 
 export type Me = { username: string; name?: string };
 
+/**
+ * Link to another app of the company meant for the signed-in person (GET /api/me/app-links). `label.key` is a key of
+ * the texts, `fallback` shown when the language has none; `icon` is a Lucide icon name.
+ */
+export type AppLink = { label: { key: string; fallback?: string }; url: string; icon?: string; newTab?: boolean };
+
 /** Agent offered by the chat, named by its catalog identifier (GET /api/agents); `speaksFirst`: it greets Marie. */
 export type AgentChoice = { agent: string; name: string; description: string; speaksFirst: boolean };
 

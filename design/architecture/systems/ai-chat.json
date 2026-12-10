@@ -87,6 +87,12 @@
         "technology": "HTTPS/JSON, SSE"
       },
       {
+        "from": "chatUi",
+        "to": "chatApi",
+        "description": "Reads the person's links to other apps from",
+        "technology": "HTTPS/JSON"
+      },
+      {
         "from": "chatApi",
         "to": "keycloak",
         "description": "Checks people's tokens with",

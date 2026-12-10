@@ -10,6 +10,10 @@ services:
       # Secret of the chat-api client in the development realm.
       CHAT_API_CLIENT_SECRET: chat-api-dev-secret
       OPENBAO_URL: http://openbao:8200
+      APP_LINKS_FILE: /etc/chat-api/app-links.json
+    # The company's links to its other apps: the intranet for everyone, the HR portal for the hr group.
+    volumes:
+      - ./packages/chat-api/app-links.dev.json:/etc/chat-api/app-links.json:ro
     ports:
       # Reached by the chat-ui development server (Vite /api proxy).
       - "127.0.0.1:8400:8400"
@@ -32,6 +36,8 @@ services:
     # The texts, mounted over those of the image: a language is added or a text fixed without a new build.
     volumes:
       - ./packages/chat-ui/public/locales:/usr/share/nginx/html/locales:ro
+      # The company's texts: the names of its links to other apps.
+      - ./packages/chat-ui/company-locales.dev:/usr/share/nginx/html/company-locales:ro
 
   # Plays the AG-UI agents of the test scenarios, one address per agent: http://dev-agent-mock:8080/agents/<id>/ag-ui.
   # Published for the browser tests, which configure it from the host.

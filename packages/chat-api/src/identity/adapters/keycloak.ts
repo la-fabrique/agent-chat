@@ -9,7 +9,9 @@ export function createKeycloakVerifier(options: { issuer: string; audience: stri
         async verify(token) {
             const { payload } = await jwtVerify(token, jwks, { issuer: options.issuer, audience: options.audience });
             const username = typeof payload.preferred_username === 'string' ? payload.preferred_username : String(payload.sub);
-            return { username, name: typeof payload.name === 'string' ? payload.name : username };
+            // A person in no group gets no claim at all.
+            const groups = Array.isArray(payload.groups) ? payload.groups.filter(group => typeof group === 'string') : [];
+            return { person: { username, name: typeof payload.name === 'string' ? payload.name : username }, groups };
         }
     };
 }

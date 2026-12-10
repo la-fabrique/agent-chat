@@ -1,7 +1,7 @@
 // Chat browser proofs against http://localhost:5175 ("chat" image or development server), with the stack started
 // (Keycloak, chat API, agent registry, dev-agent-mock).
 //   epics project: @e2e scenarios of the chat's epics (design/epics/chat, design/epics/confirm, design/epics/actions, design/epics/speak,
-//                  design/epics/files) played in the browser
+//                  design/epics/files, design/epics/apps) played in the browser
 //                  by playwright-bdd, with the steps of e2e/steps/. Their message report (ndjson) feeds
 //                  npm run spec:status when it plays whole epics.
 import { defineConfig, devices } from '@playwright/test';
@@ -14,7 +14,8 @@ const epicsTestDir = defineBddConfig({
         '../../design/epics/confirm/*.feature',
         '../../design/epics/actions/*.feature',
         '../../design/epics/speak/*.feature',
-        '../../design/epics/files/*.feature'
+        '../../design/epics/files/*.feature',
+        '../../design/epics/apps/*.feature'
     ],
     steps: 'e2e/steps/**/*.ts',
     tags: '@e2e and not @todo',

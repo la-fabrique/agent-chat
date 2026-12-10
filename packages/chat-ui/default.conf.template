@@ -41,9 +41,9 @@ server {
         try_files $uri =404;
     }
 
-    # Texts are files any deployment can replace or extend: always checked, and a missing language is a 404, not the
-    # app's index.html.
-    location /locales/ {
+    # Texts, the chat's and the company's, are files any deployment can replace or extend: always checked, and a
+    # missing language is a 404, not the app's index.html (without the company's file, the chat's texts apply).
+    location ~ ^/(company-)?locales/ {
         add_header Cache-Control "no-cache";
         try_files $uri =404;
     }

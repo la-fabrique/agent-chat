@@ -1,7 +1,7 @@
 // Chat browser steps: the web addresses the agent writes in its reply, opened in a new tab or left inert.
 import { expect } from '@playwright/test';
 import { LEAVE_POLICY_ADDRESS, UNSAFE_LINK_TEXT } from '../../../dev-test-agent/steps/clients/agent-mock.ts';
-import { lastAgentMessage, waitForResponseEnd } from '../chat-page.ts';
+import { lastAgentMessage, serveStandIns, waitForResponseEnd } from '../chat-page.ts';
 import { Given, Then, When } from './fixtures.ts';
 
 Given('the {string} agent gives the address of the leave policy in its reply', async ({ chat }, title: string) => {
@@ -14,8 +14,7 @@ Given('the {string} agent gives an unsafe address in its reply', async ({ chat }
 
 When('Marie clicks the address in the reply', async ({ chat }) => {
     const page = await chat.page('Marie');
-    // The intranet does not exist: the browser is served a stand-in page, so that the tab opens on its address.
-    await page.context().route(`${LEAVE_POLICY_ADDRESS}**`, route => route.fulfill({ contentType: 'text/html', body: '<h1>Leave policy</h1>' }));
+    await serveStandIns(page, [LEAVE_POLICY_ADDRESS]);
     const link = lastAgentMessage(page).getByRole('link', { name: LEAVE_POLICY_ADDRESS });
     await expect(link).toHaveAttribute('href', LEAVE_POLICY_ADDRESS);
     chat.openedTab = page.context().waitForEvent('page');

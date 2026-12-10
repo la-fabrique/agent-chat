@@ -63,6 +63,9 @@ export class ScenarioWorld extends World {
     /** What the person dictated, waiting in the message box for them to send it. */
     dictated?: string;
 
+    /** The person who signed in last: "she" or "he" of the next step. */
+    person?: string;
+
     /** Signs the person in on first use; their password is their name. */
     async chat(person: string): Promise<ChatApi> {
         const known = this.people.get(person);

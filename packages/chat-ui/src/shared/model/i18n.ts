@@ -20,9 +20,13 @@ export async function startI18n(): Promise<void> {
             fallbackLng: languages.fallback,
             // fr-FR and fr-BE share one file.
             load: 'languageOnly',
-            ns: ['chat'],
-            defaultNS: 'chat',
-            backend: { loadPath: '/locales/{{lng}}/{{ns}}.json' },
+            // The company's texts, mounted by the deployment, come first: they name its own links to other apps and
+            // may replace any text of the chat. A language without them falls back on the chat's.
+            ns: ['company', 'chat'],
+            defaultNS: 'company',
+            fallbackNS: 'chat',
+            // The company's texts sit in a folder of their own, mounted whole without touching the chat's.
+            backend: { loadPath: (_: string[], [ns]: string[]) => (ns === 'company' ? '/company-locales/{{lng}}.json' : '/locales/{{lng}}/{{ns}}.json') },
             // ?lng=de tries a language whatever the browser says; nothing is remembered between visits.
             detection: { order: ['querystring', 'navigator'], caches: [] },
             // React already escapes what it renders.

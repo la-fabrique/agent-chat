@@ -21,6 +21,8 @@ export type StoredMessage = {
 /** A file as the web app sends it. */
 export type SentFile = { name: string; mimeType: string; data: Buffer };
 export type UserMessage = { id: string; text: string; files?: SentFile[] };
+/** A link to another app of the company, as the web app shows it. */
+export type AppLink = { label: { key: string; fallback?: string }; url: string; icon?: string; newTab?: boolean };
 /** What the person chose for the chat, kept with their account. */
 export type Preferences = { sendWhenDictationStops: boolean };
 export type ReplyEvent = { type: string; delta?: string; code?: string; name?: string; value?: { conversationId?: string } };
@@ -102,6 +104,11 @@ export class ChatApi {
 
     archive(conversationId: string): Promise<ConversationSummary> {
         return this.json('POST', `/api/conversations/${conversationId}/archive`);
+    }
+
+    /** Links to the company's other apps meant for the person. */
+    appLinks(): Promise<AppLink[]> {
+        return this.json('GET', '/api/me/app-links');
     }
 
     preferences(): Promise<Preferences> {

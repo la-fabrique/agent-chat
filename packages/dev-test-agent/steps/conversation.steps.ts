@@ -7,7 +7,13 @@ import type { ScenarioWorld } from './world.ts';
 const FIRST_MESSAGE = 'How many days of leave do I have left?';
 
 Given('Marie is signed in to the chat', async function (this: ScenarioWorld) {
+    this.person = 'Marie';
     await this.chat('Marie');
+});
+
+When('{word} signs in to the chat', async function (this: ScenarioWorld, person: string) {
+    this.person = person;
+    await this.chat(person);
 });
 
 Given('the {quoted} agent is declared and deployed', async function (this: ScenarioWorld, title: string) {
