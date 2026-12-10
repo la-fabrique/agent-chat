@@ -26,10 +26,6 @@ When('Marie signs in to the chat from another computer', async function (this: S
     await signInAgain(this, 'Marie');
 });
 
-When('Jean signs in to the chat', async function (this: ScenarioWorld) {
-    await this.chat('Jean');
-});
-
 When('Marie sends it', async function (this: ScenarioWorld) {
     assert.ok(this.dictated, 'Marie dictated nothing');
     await this.writeIn('Marie', this.conversation, this.dictated);

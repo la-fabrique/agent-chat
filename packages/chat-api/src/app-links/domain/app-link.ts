@@ -20,11 +20,11 @@ const isText = (value: unknown): value is string => typeof value === 'string' &&
 export function parseAppLinks(content: unknown): OfferedAppLink[] {
     if (!Array.isArray(content)) throw new Error('links to other apps: a list is expected');
     return content.map((entry, index) => {
-        const name = isObject(entry) && isObject(entry.label) && isText(entry.label.key) ? `"${entry.label.key}"` : `#${index + 1}`;
-        const fail = (reason: string) => new Error(`link to another app ${name}: ${reason}`);
-        if (!isObject(entry) || !isObject(entry.label) || !isText(entry.label.key)) throw fail('label.key is required');
-        const { label, url, icon, newTab, groups } = entry;
-        const key = label.key as string;
+        const label = isObject(entry) && isObject(entry.label) ? entry.label : undefined;
+        const key = isText(label?.key) ? label.key : undefined;
+        const fail = (reason: string) => new Error(`link to another app ${key ? `"${key}"` : `#${index + 1}`}: ${reason}`);
+        if (!label || !key) throw fail('label.key is required');
+        const { url, icon, newTab, groups } = entry as Record<string, unknown>;
         if (label.fallback !== undefined && !isText(label.fallback)) throw fail('label.fallback must be a text');
         // Only web addresses: a javascript: or data: address would run in the chat's page.
         if (!isText(url) || !/^https?:\/\//i.test(url) || !URL.canParse(url)) throw fail('url must be an http or https address');

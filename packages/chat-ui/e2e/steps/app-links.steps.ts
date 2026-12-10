@@ -1,6 +1,7 @@
 // Chat browser steps: the links to the company's other apps at the bottom of the menu. The stack's links file offers
 // the "Intranet" to everyone, in the chat's tab, and the "HR portal" to the "hr" group, in a new tab.
 import { expect, type Page } from '@playwright/test';
+import { serveStandIns } from '../chat-page.ts';
 import { Then, When } from './fixtures.ts';
 
 const INTRANET = 'https://intranet.example.com/';
@@ -19,9 +20,7 @@ When("Marie's chat is in French", async ({ chat }) => {
 
 When('Marie opens the other app {string}', async ({ chat }, name: string) => {
     const page = await chat.page('Marie');
-    // The apps do not exist: the browser is served stand-in pages, so that a tab opens on their address.
-    for (const address of [INTRANET, HR_PORTAL])
-        await page.context().route(`${address}**`, route => route.fulfill({ contentType: 'text/html', body: `<h1>${address}</h1>` }));
+    await serveStandIns(page, [INTRANET, HR_PORTAL]);
     chat.openedTab = page.context().waitForEvent('page');
     // A link opened in the chat's tab opens no other: the wait ends when the scenario closes the browser.
     chat.openedTab.catch(() => undefined);

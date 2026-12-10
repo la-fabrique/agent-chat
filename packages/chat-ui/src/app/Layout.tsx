@@ -14,7 +14,7 @@ const genericIcon = () => <LinkIcon />;
 /** The label in the chat's language, else the company's fallback, else the key: a missing text shows as such. */
 function otherApp(link: AppLink, translate: (key: string, fallback: string) => string): ShellNavItem {
     // An unknown icon name shows the generic link icon.
-    const icon = <DynamicIcon name={(link.icon ?? 'link') as IconName} fallback={genericIcon} />;
+    const icon = link.icon ? <DynamicIcon name={link.icon as IconName} fallback={genericIcon} /> : <LinkIcon />;
     const newTab = link.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {};
     return { label: translate(link.label.key, link.label.fallback ?? link.label.key), icon, link: <a href={link.url} {...newTab} /> };
 }

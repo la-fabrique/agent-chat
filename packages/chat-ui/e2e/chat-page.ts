@@ -175,3 +175,9 @@ export function conversationIdOf(page: Page): string {
 /** The conversation in the sidebar list. */
 export const sidebarItem = (page: Page, conversationId: string) =>
     sidebarList(page).locator(`[data-testid="conversation-item"][data-conversation-id="${conversationId}"]`);
+
+/** The sites a link opens do not exist: the browser is served a stand-in page for each, so a tab opens on its address. */
+export async function serveStandIns(page: Page, addresses: string[]): Promise<void> {
+    for (const address of addresses)
+        await page.context().route(`${address}**`, route => route.fulfill({ contentType: 'text/html', body: `<h1>${address}</h1>` }));
+}
