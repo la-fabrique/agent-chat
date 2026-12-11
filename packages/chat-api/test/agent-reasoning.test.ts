@@ -113,7 +113,12 @@ describe('reasoning of the agent', () => {
         ]);
         const id = randomUUID();
         await drain(await start(id, 'Three weeks in August?'));
-        assert.deepEqual(await shown(id), ['user: Three weeks in August?', 'assistant: Let me think. ', 'reasoning: Three weeks is 15 days.', 'assistant: No.']);
+        assert.deepEqual(await shown(id), [
+            'user: Three weeks in August?',
+            'assistant: Let me think. ',
+            'reasoning: Three weeks is 15 days.',
+            'assistant: No.'
+        ]);
         assert.equal((await history(id)).at(-1)?.id, 'm1~t1~reasoning');
     });
     it('keeps no reasoning the person cannot read', async () => {
