@@ -5,6 +5,7 @@ package agentauth
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strings"
 	"unicode"
 
@@ -21,6 +22,10 @@ const (
 	// The former prefix is refused rather than ignored: an agent declared with it would be called without a token.
 	formerPrefix = "ai-build.dev/"
 )
+
+// Scopes of the platform itself: a person's token exchanged for one of them would let the agent act on the registry or
+// the vault in that person's name.
+var platformScopes = []string{"agent-registry", "openbao"}
 
 // Check is a Prepare hook for agents: it runs after the registry's own validation, before the agent is stored.
 func Check(_ context.Context, obj v1alpha1.Object) error {
@@ -61,6 +66,9 @@ func checkPersonAudience(annotations map[string]string) error {
 	audience, declared := annotations[PersonAudienceAnnotation]
 	if declared && (audience == "" || strings.ContainsFunc(audience, unicode.IsSpace)) {
 		return fmt.Errorf("%s must be a single audience, got %q", PersonAudienceAnnotation, audience)
+	}
+	if slices.Contains(platformScopes, audience) {
+		return fmt.Errorf("%s cannot be %q: it is reserved to the platform", PersonAudienceAnnotation, audience)
 	}
 	return nil
 }

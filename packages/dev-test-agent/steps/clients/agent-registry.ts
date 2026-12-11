@@ -87,7 +87,7 @@ const runtime = () => `${API_VERSION}\nkind: Runtime\nmetadata: {name: external}
 function agentManifest({ name, title, description, auth, personAudience, openingMessage, groups }: DeclaredAgent): string {
     const annotations = [
         auth ? `"la-fabrique.github.io/auth": ${auth}` : '',
-        personAudience ? `"la-fabrique.github.io/person-audience": ${personAudience}` : '',
+        personAudience ? `"la-fabrique.github.io/person-audience": ${JSON.stringify(personAudience)}` : '',
         groups ? `"la-fabrique.github.io/groups": ${JSON.stringify(groups.join(','))}` : '',
         openingMessage ? `"la-fabrique.github.io/opening-message": ${JSON.stringify(openingMessage)}` : ''
     ].filter(Boolean);

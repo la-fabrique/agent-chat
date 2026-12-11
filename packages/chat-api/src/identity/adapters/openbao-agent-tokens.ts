@@ -4,7 +4,7 @@
 import { log } from '../../observability/index.ts';
 import type { AgentTokenVault, ServiceAccount } from '../application/ports.ts';
 
-const VAULT_SCOPE = 'openbao';
+export const VAULT_SCOPE = 'openbao';
 const EXPIRY_MARGIN_S = 30;
 
 type Session = { token: string; expiresAt: number };

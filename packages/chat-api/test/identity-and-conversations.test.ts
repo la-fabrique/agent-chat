@@ -35,7 +35,7 @@ const unreachableVault: AgentTokenVault = {
 
 describe('identity', () => {
     const identity = (deps: { vault?: AgentTokenVault } = {}) =>
-        createIdentity({ verifier, serviceAccount, vault: deps.vault ?? vault, registryScope: 'agent-registry' });
+        createIdentity({ verifier, serviceAccount, vault: deps.vault ?? vault, registryScope: 'agent-registry', vaultScope: 'openbao' });
     it('authenticates the person by the token their web app presents', async () => {
         const caller = await identity().authenticate('Bearer marie-token');
         assert.deepEqual(caller, { person: { username: 'marie', name: 'Marie' }, groups: ['hr'], token: 'marie-token' });
@@ -68,6 +68,11 @@ describe('identity', () => {
     });
     it("does not reach an agent when the person's token cannot be exchanged for its audience", async () => {
         await assert.rejects(identity().personTokenFor({ personAudience: 'leave-api' }, 'other-token'), { code: 'agent_unreachable' });
+    });
+    it("never exchanges the person's token for several scopes or for a scope of the platform", async () => {
+        for (const personAudience of ['leave-api agent-registry', 'agent-registry', 'openbao']) {
+            await assert.rejects(identity().personTokenFor({ personAudience }, 'marie-token'), { code: 'agent_unreachable' });
+        }
     });
     it('does not reach an agent whose fixed token is missing or the vault out of reach', async () => {
         await assert.rejects(identity().agentToken({ agent: 'leave', auth: { mode: 'static' } }), { code: 'agent_unreachable' });
