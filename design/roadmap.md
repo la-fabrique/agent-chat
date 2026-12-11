@@ -133,3 +133,16 @@ Hypotheses to resolve: none.
 Epics:
 
 - Offer agents by group
+
+### C9. Marie finds a conversation by searching
+
+Demo: Marie types "payslip" above the list of her conversations; the list keeps only those that mention it, in their
+title or in what she and the agent wrote. She opens the one from last month and goes on.
+
+Requires: nothing.
+
+Hypotheses to resolve: none.
+
+Epics:
+
+- Search conversations
