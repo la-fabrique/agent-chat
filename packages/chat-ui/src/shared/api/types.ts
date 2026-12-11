@@ -3,7 +3,8 @@
 
 /** AG-UI event of a reply; the types the web app does not show (encrypted reasoning, other tool events) are ignored. */
 export type RunEvent =
-    | { type: 'RUN_STARTED' | 'RUN_FINISHED' }
+    | { type: 'RUN_STARTED'; runId: string }
+    | { type: 'RUN_FINISHED' }
     | { type: 'TOOL_CALL_START'; toolCallId: string; toolCallName: string }
     | { type: 'TOOL_CALL_ARGS'; toolCallId: string; delta: string }
     | { type: 'TOOL_CALL_END'; toolCallId: string }

@@ -2,7 +2,7 @@
 // starts again from its first event: each event rewrites the agent's message it names instead of adding to it twice.
 // What the agent writes after a call or a reasoning, even in a message it began before, goes after it, under an id the
 // chat derives the same way: the agent's message and call, or reasoning. A reasoning, under an id derived from the
-// agent's, shows only once it has text Marie can read.
+// agent's and the run, shows only once it has text Marie can read, and ends once the agent writes or acts.
 import type { ConversationEvent, RunEvent, StoredAction, StoredFile, StoredMessage, StoredReasoning } from '../../../shared/api/types.ts';
 
 export type ChatMessage = StoredMessage;
@@ -26,10 +26,10 @@ export type Conversation = {
 };
 
 /**
- * In the run followed: the message each of the agent's messages goes on in, the agent's last call or reasoning, the
- * reasoning met so far and the last one, which a chunk without its message goes on.
+ * In the run followed: the run, the message each of the agent's messages goes on in, the agent's last call or
+ * reasoning, the reasoning met so far and the last one, which a chunk without its message goes on.
  */
-type Writing = { open: Record<string, string>; after?: string; thought?: Record<string, true>; reasoning?: string };
+type Writing = { run?: string; open: Record<string, string>; after?: string; thought?: Record<string, true>; reasoning?: string };
 
 export const newConversation = (): Conversation => ({ threadId: crypto.randomUUID(), messages: [] });
 
@@ -103,12 +103,12 @@ export function conversationEventOf(event: RunEvent): ConversationEvent | undefi
 export function applyEvent(conversation: Conversation, event: RunEvent): Conversation {
     const saved = conversationEventOf(event);
     if (saved) return { ...conversation, id: saved.conversationId, title: saved.title, listed: saved.listed };
-    if (event.type === 'RUN_STARTED') return { ...conversation, writing: undefined };
-    if (event.type === 'TEXT_MESSAGE_START' && 'messageId' in event) return writeReply(conversation, event.messageId, '');
+    if (event.type === 'RUN_STARTED') return { ...conversation, writing: { run: 'runId' in event ? event.runId : undefined, open: {} } };
+    if (event.type === 'TEXT_MESSAGE_START' && 'messageId' in event) return writeReply(stopThinking(conversation), event.messageId, '');
     if ((event.type === 'TEXT_MESSAGE_CONTENT' || event.type === 'TEXT_MESSAGE_CHUNK') && 'delta' in event)
-        return writeReply(conversation, event.messageId, event.delta);
+        return writeReply(stopThinking(conversation), event.messageId, event.delta);
     if (event.type === 'TOOL_CALL_START' && 'toolCallId' in event && typeof event.toolCallId === 'string')
-        return followAction({ ...conversation, writing: { ...conversation.writing, open: {}, after: event.toolCallId } }, event);
+        return followAction({ ...stopThinking(conversation), writing: { ...conversation.writing, open: {}, after: event.toolCallId } }, event);
     if (event.type === 'REASONING_MESSAGE_CONTENT' || event.type === 'REASONING_MESSAGE_CHUNK' || event.type === 'REASONING_MESSAGE_END')
         return followReasoning(conversation, event);
     if (event.type === 'RUN_ERROR' && 'message' in event) return { ...conversation, failure: event.message };
@@ -167,15 +167,18 @@ function resultText(content: unknown): string {
     return content.map(part => (typeof part === 'object' && part !== null && 'text' in part && typeof part.text === 'string' ? part.text : '')).join('');
 }
 
-/** Same as the chat's: set apart from the text of a message under the same identifier. */
-const reasoningId = (messageId: string): string => `${messageId}~reasoning`;
+/**
+ * Same as the chat's: set apart from the text of a message under the same identifier, and from a reasoning of another
+ * run, since an agent may number its reasoning afresh on every run.
+ */
+const reasoningId = (run: string, messageId: string): string => `${messageId}~${run}~reasoning`;
 
 /** Adds to the agent's reasoning; first met in the run followed, it is rewritten from its start, after what came before. */
 function followReasoning(conversation: Conversation, event: RunEvent): Conversation {
     const writing = conversation.writing ?? { open: {} };
     const messageId = 'messageId' in event && typeof event.messageId === 'string' ? event.messageId : writing.reasoning;
     if (messageId === undefined) return conversation;
-    const id = reasoningId(messageId);
+    const id = reasoningId(writing.run ?? '', messageId);
     const index = conversation.messages.findIndex((m, i) => i >= replyStart(conversation) && m.id === id);
     if (event.type === 'REASONING_MESSAGE_END') return index < 0 ? conversation : changeReasoning(conversation, index, r => ({ ...r, ended: true }));
     const delta = 'delta' in event && typeof event.delta === 'string' ? event.delta : '';
@@ -185,10 +188,19 @@ function followReasoning(conversation: Conversation, event: RunEvent): Conversat
         ...conversation,
         writing: met
             ? { ...writing, reasoning: messageId }
-            : { open: {}, after: id, thought: { ...writing.thought, [id]: true as const }, reasoning: messageId }
+            : { ...writing, open: {}, after: id, thought: { ...writing.thought, [id]: true as const }, reasoning: messageId }
     };
     if (index < 0) return { ...next, messages: [...next.messages, { id, role: 'assistant', text: '', reasoning: { text: delta } }] };
     return changeReasoning(next, index, r => ({ text: (met ? r.text : '') + delta }));
+}
+
+/** The agent writes or acts: it no longer thinks, even without saying so, as a reasoning streamed in chunks never does. */
+function stopThinking(conversation: Conversation): Conversation {
+    const from = replyStart(conversation);
+    const messages = conversation.messages.map((m, i) =>
+        i >= from && m.reasoning && !m.reasoning.ended ? { ...m, reasoning: { ...m.reasoning, ended: true as const } } : m
+    );
+    return { ...conversation, messages };
 }
 
 function changeReasoning(conversation: Conversation, index: number, change: (reasoning: StoredReasoning) => StoredReasoning): Conversation {
@@ -197,10 +209,10 @@ function changeReasoning(conversation: Conversation, index: number, change: (rea
 
 /** Adds to the message the agent goes on in; first written in the run followed, it is rewritten from its start. */
 function writeReply(conversation: Conversation, messageId: string, delta: string): Conversation {
-    const { open = {}, after } = conversation.writing ?? {};
-    const goneOn = open[messageId];
-    const id = goneOn ?? (after ? `${messageId}~${after}` : messageId);
-    const writing = { open: { ...open, [messageId]: id }, after };
+    const current = conversation.writing ?? { open: {} };
+    const goneOn = current.open[messageId];
+    const id = goneOn ?? (current.after ? `${messageId}~${current.after}` : messageId);
+    const writing = { ...current, open: { ...current.open, [messageId]: id } };
     const messages = conversation.messages;
     const index = messages.findIndex(m => m.id === id);
     if (index < 0) return { ...conversation, writing, messages: [...messages, { id, role: 'assistant', text: delta }] };

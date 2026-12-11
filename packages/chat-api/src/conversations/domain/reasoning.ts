@@ -5,16 +5,20 @@ import type { ReasoningMessage } from './message.ts';
 /** A step of one of the agent's reasoning messages, as the agent streams it; text without its message goes on the last. */
 export type ReasoningStep = { kind: 'text'; messageId: string | undefined; delta: string } | { kind: 'end'; messageId: string };
 
-/** The reasoning of one run, by the agent's message; `last`: the one a chunk without its message goes on. */
-export type RunReasoning = { messages: Map<string, ReasoningMessage>; last?: string };
+/**
+ * The reasoning of one run, by the agent's message; `runId`: the run, as the agent started it; `last`: the message a
+ * chunk without its message goes on.
+ */
+export type RunReasoning = { runId: string; messages: Map<string, ReasoningMessage>; last?: string };
 
-export const newRunReasoning = (): RunReasoning => ({ messages: new Map() });
+export const newRunReasoning = (): RunReasoning => ({ runId: '', messages: new Map() });
 
 /**
  * Derived from the agent's message, so that the web app following the run, which derives it the same way, finds it
- * again; set apart from the text of a message under the same identifier.
+ * again; set apart from the text of a message under the same identifier. The run is part of it, since an agent may
+ * number its reasoning afresh on every run: a later reasoning never replaces an earlier one.
  */
-export const reasoningId = (messageId: string): string => `${messageId}~reasoning`;
+export const reasoningId = (runId: string, messageId: string): string => `${messageId}~${runId}~reasoning`;
 
 /** Follows the step into the run's reasoning; returns the message it changed, and whether it just appeared. */
 export function followReasoning(run: RunReasoning, step: ReasoningStep): { changed: ReasoningMessage; started: boolean } | undefined {
@@ -27,14 +31,19 @@ export function followReasoning(run: RunReasoning, step: ReasoningStep): { chang
     }
     run.last = messageId;
     if (!current && !step.delta) return undefined;
-    const started: ReasoningMessage = current ?? { id: reasoningId(messageId), role: 'assistant', text: '', reasoning: { text: '' } };
-    const changed = { ...started, reasoning: { ...started.reasoning, text: started.reasoning.text + step.delta } };
+    const started: ReasoningMessage = current ?? { id: reasoningId(run.runId, messageId), role: 'assistant', text: '', reasoning: { text: '' } };
+    const changed = { ...started, reasoning: { text: started.reasoning.text + step.delta } };
     return { changed: keep(run, messageId, changed), started: !current };
 }
 
-/** The reply ended, however: the agent no longer thinks. */
+/**
+ * The agent writes, acts or its reply ended: it no longer thinks, even without saying so, as a reasoning streamed in
+ * chunks never does. Returns the reasoning it ends.
+ */
 export function endReasoning(run: RunReasoning): ReasoningMessage[] {
-    return [...run.messages.values()].filter(m => !m.reasoning.ended).map(m => ({ ...m, reasoning: { ...m.reasoning, ended: true } }));
+    return [...run.messages]
+        .filter(([, m]) => !m.reasoning.ended)
+        .map(([messageId, m]) => keep(run, messageId, { ...m, reasoning: { ...m.reasoning, ended: true } }));
 }
 
 function keep(run: RunReasoning, messageId: string, message: ReasoningMessage): ReasoningMessage {

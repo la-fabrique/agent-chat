@@ -14,11 +14,13 @@ export {
     isRunFinished,
     isRunStarted,
     isTextMessageEnd,
+    isTextMessageStart,
     lastUserMessage,
     type RunEvent,
     type RunInput,
     type RunMessage,
     runError,
+    startedRun,
     textDelta,
     toThread
 } from './domain/run.ts';
