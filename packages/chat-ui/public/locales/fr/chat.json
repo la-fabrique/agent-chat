@@ -110,6 +110,10 @@
         "ran_many": "{{count}} actions exécutées",
         "ran_other": "{{count}} actions exécutées"
     },
+    "reasoning": {
+        "thinking": "Réflexion…",
+        "thought": "Réflexion"
+    },
     "files": {
         "attach": "Joindre des fichiers",
         "accepted": "{{max}} fichiers au plus, {{size}} en tout : PDF, image, texte, CSV ou JSON",

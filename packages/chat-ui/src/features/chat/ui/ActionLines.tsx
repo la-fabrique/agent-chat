@@ -11,7 +11,8 @@ import type { ThreadAction } from '../model/thread-messages.ts';
 
 export type OpenLines = { open: ReadonlySet<string>; onOpenChange: (keys: string[], open: boolean) => void };
 
-function Line({
+/** A folded line under the agent's message, which opens to what it holds. */
+export function Line({
     label,
     open,
     onOpenChange,

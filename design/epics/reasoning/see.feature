@@ -7,13 +7,13 @@ Feature: See the agent's reasoning
 
   Rule: The agent's reasoning appears in the conversation, where it happened
 
-    @e2e @todo
+    @e2e
     Scenario: Marie sees the reasoning of the agent before its reply
       Given the "Leave" agent thinks before it replies
       When Marie writes "Can I take three weeks off in August?" to the "Leave" agent
       Then Marie sees the reasoning of the agent done, before the reply of the "Leave" agent
 
-    @todo
+   
     Scenario: An agent that sends no reasoning replies as usual
       When Marie writes "Can I take three weeks off in August?" to the "Leave" agent
       Then the "Leave" agent replies in a new conversation
@@ -21,13 +21,13 @@ Feature: See the agent's reasoning
 
   Rule: A reasoning says in its label whether the agent is thinking or has thought
 
-    @e2e @todo
+    @e2e
     Scenario: Marie sees the agent thinking
       Given the "Leave" agent thinks slowly
       When Marie writes "Can I take three weeks off in August?" to the "Leave" agent, which thinks
       Then Marie sees the agent thinking
 
-    @e2e @todo
+    @e2e
     Scenario: A reasoning under way when Marie stops the reply is over
       Given the "Leave" agent thinks slowly
       And Marie has written "Can I take three weeks off in August?" to the "Leave" agent, which thinks
@@ -36,7 +36,7 @@ Feature: See the agent's reasoning
 
   Rule: Only reasoning Marie can read is shown
 
-    @todo
+   
     Scenario: Reasoning the agent keeps unreadable shows nothing
       Given the "Leave" agent thinks unreadably before it replies
       When Marie writes "Can I take three weeks off in August?" to the "Leave" agent
@@ -45,13 +45,13 @@ Feature: See the agent's reasoning
 
   Rule: The reasoning stays in the conversation
 
-    @e2e @todo
+    @e2e
     Scenario: Marie finds the reasoning of the agent when she comes back
       Given the "Leave" agent has thought in its reply to Marie
       When Marie reopens that conversation
       Then Marie sees the reasoning of the agent done, before the reply of the "Leave" agent
 
-    @e2e @todo
+    @e2e
     Scenario: A reasoning under way when the conversation is reopened still goes on
       Given the "Leave" agent thinks slowly
       And Marie has written "Can I take three weeks off in August?" to the "Leave" agent, which thinks
