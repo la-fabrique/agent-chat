@@ -1,6 +1,6 @@
 ---
 name: Tell an agent who writes
-status: todo
+status: done
 milestone: C8
 priority: 1
 adr: [4, 8, 19]
