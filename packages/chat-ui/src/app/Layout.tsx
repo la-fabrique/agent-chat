@@ -53,8 +53,9 @@ export function Layout({ title, headerEnd, sidebar, children }: { title: string;
                 menuTitle: t('shell.menuTitle'),
                 menuDescription: t('shell.menuDescription')
             }}
-            // Window height minus the header (3rem) and, on a large screen, the shell's margins (1rem).
-            contentClassName="h-[calc(100svh-3rem)] gap-0 overflow-hidden p-0 md:h-[calc(100svh-4rem)] lg:p-0"
+            // Window height minus the header (3rem) and, on a large screen, the shell's margins (1rem). Without flex-none,
+            // the shell's flex-1 would let the content grow with the conversation, and the whole page scroll instead.
+            contentClassName="h-[calc(100svh-3rem)] flex-none gap-0 overflow-hidden p-0 md:h-[calc(100svh-4rem)] lg:p-0"
         >
             {children}
         </AppShell>

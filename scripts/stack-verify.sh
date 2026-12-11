@@ -76,6 +76,9 @@ npm_ci() {
     return
   fi
   echo "    npm ci : ${PWD#"$root"/}"
+  # In a worktree node_modules links to the main copy's: installing this lockfile there would rewrite the main copy's
+  # dependencies. The worktree gets its own instead.
+  [ -L node_modules ] && rm node_modules
   npm ci --silent --no-audit --no-fund
   # A package without dependencies has no node_modules/ after npm ci, and the stamp lives there.
   mkdir -p node_modules
@@ -117,6 +120,24 @@ browser_proofs() {
   done
   return $status
 }
+# The host ports are fixed (the Keycloak client and the browser proofs only accept localhost:5175): a stack started
+# from another worktree, which down below does not reach, would make this one fail halfway with "port already allocated".
+holders=$("${compose[@]}" config --format json | node -e '
+  const config = JSON.parse(require("node:fs").readFileSync(0, "utf8"));
+  const ours = new Set(Object.values(config.services).flatMap(s => (s.ports ?? []).map(p => String(p.published))));
+  const holders = new Set();
+  for (const line of process.argv[1].split("\n").filter(Boolean)) {
+    const [project, ports] = line.split("\t");
+    if (project === config.name) continue;
+    for (const [, port] of (ports ?? "").matchAll(/:(\d+)->/g)) if (ours.has(port)) holders.add(project || "(no compose project)");
+  }
+  console.log([...holders].join(" "));' "$(docker ps --format '{{.Label "com.docker.compose.project"}}	{{.Ports}}')")
+if [ -n "$holders" ]; then
+  echo "✗ Another stack holds this stack's ports: $holders. One stack at a time across worktrees: stop it with" >&2
+  for holder in $holders; do echo "    docker compose -p $holder down" >&2; done
+  exit 1
+fi
+
 trap 'echo "==> Arrêt de la pile"; "${compose[@]}" down --remove-orphans >/dev/null 2>&1' EXIT
 
 # Left to Docker, the mounted folder would belong to root, and the scenario runner (user node) could not write to it.

@@ -26,6 +26,7 @@
         "resend": "Renvoyer",
         "exchanges": "Échanges",
         "thread": "Conversation",
+        "latest": "Aller au dernier message",
         "archived": "· archivée",
         "streamLost": "réponse interrompue : le flux de la réponse est coupé"
     },

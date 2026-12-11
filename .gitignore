@@ -16,3 +16,4 @@ design/status.md
 .env.local
 .claude/sounds/
 .claude/worktrees/
+.claude/settings.local.json

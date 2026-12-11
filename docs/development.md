@@ -49,6 +49,15 @@ Four files, loaded on top of each other, so that nothing simulated or test-only 
 | `compose.test.yml` | Scenario runner (`test-agent`) | `stack:verify` |
 | `compose.demo.yml` | The demo agent (Docker Agent built from la-fabrique/docker-agent with AG-UI frontend tools); tests never use it | `demo-agent:up` |
 
+## Worktrees
+
+Claude Code worktrees live in `.claude/worktrees/<name>/`; `npm run worktree:merge -- <name>` merges one into `main` and deletes it.
+
+- **Dependencies**: each `node_modules` links to the main copy's (`worktree.symlinkDirectories` in `.claude/settings.json`). When a worktree changes a lockfile, `stack:verify` replaces the link with a local install, leaving the main copy's untouched.
+- **One stack at a time**: host ports are fixed (Keycloak and the browser proofs only accept http://localhost:5175). `stack:verify` refuses to start while a stack from another worktree runs, and prints the `docker compose -p <project> down` to run.
+- **Reports**: test reports are not versioned and go away with the worktree. After a merge, `spec:status` on `main` counts them again through `npm run spec:pull -- <branch>` (CI of the pull request) or a new `stack:verify`.
+- **Local settings**: `.worktreeinclude` copies `.claude/settings.local.json` into each new worktree.
+
 ## Images and releases
 
 | Workflow | Trigger | Publishes |

@@ -1,11 +1,14 @@
 // Thread of the conversation and the composer, shown by assistant-ui on the chat's own runtime (useChatRuntime). An
 // empty conversation centres its welcome and the composer; from the first message, the thread fills the column and
 // the composer stays at the bottom. The welcome stays above a greeting of the agent until Marie writes. While a reply
-// is written, the send button becomes "Stop". Files dropped anywhere on the conversation join the message being written.
+// is written, the send button becomes "Stop". The thread follows the reply as it is written, unless Marie scrolled up
+// to read back: a button then brings her to the latest message. Files dropped anywhere on the conversation join the message being written.
 // Where Marie's computer recognises her language, a microphone sits beside the send button.
 import { AssistantRuntimeProvider, ComposerPrimitive, MessagePrimitive, ThreadPrimitive } from '@assistant-ui/react';
 import { cn } from 'cn';
 import { ErrorAlert } from 'core-ui/Feedback';
+import { Button } from 'core-ui/primitives/button';
+import { ArrowDownIcon } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { StoredFile } from '../../../shared/api/types.ts';
@@ -26,7 +29,7 @@ function UserMessage({ files, onOpen }: { files?: StoredFile[]; onOpen?: (file: 
         <MessagePrimitive.Root className="flex flex-col items-end gap-2" data-testid="user-message">
             {files && <MessageFiles files={files} onOpen={onOpen} />}
             <MessagePrimitive.If hasContent>
-                <div className="max-w-[80%] whitespace-pre-wrap rounded-2xl bg-muted px-4 py-2 text-foreground" data-testid="user-text">
+                <div className="max-w-[80%] whitespace-pre-wrap break-words rounded-2xl bg-muted px-4 py-2 text-foreground" data-testid="user-text">
                     <MessagePrimitive.Parts />
                 </div>
             </MessagePrimitive.If>
@@ -117,6 +120,21 @@ export function ChatThread({ conversation, agentName, welcome, notices, onStop, 
                             </ThreadPrimitive.Messages>
                         </div>
                     </ThreadPrimitive.Viewport>
+                    <div className="relative mx-auto flex w-full max-w-3xl justify-center">
+                        <ThreadPrimitive.ScrollToBottom
+                            render={
+                                <Button
+                                    aria-label={t('chat.latest')}
+                                    title={t('chat.latest')}
+                                    size="icon"
+                                    variant="outline"
+                                    className="absolute bottom-2 rounded-full shadow-sm disabled:hidden"
+                                />
+                            }
+                        >
+                            <ArrowDownIcon />
+                        </ThreadPrimitive.ScrollToBottom>
+                    </div>
                     <div className="mx-auto flex w-full max-w-3xl flex-col gap-3 px-4 pb-4">
                         {notices}
                         {opener.error && <ErrorAlert data-testid="file-error">{opener.error}</ErrorAlert>}
