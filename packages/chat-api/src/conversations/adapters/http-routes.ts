@@ -1,5 +1,5 @@
 // Contract between the chat's web app and its API: agents offered, a message and the stream of its reply (AG-UI over
-// SSE), following again the reply in progress, stopping it, the list of conversations (active or archived, by pages),
+// SSE), following again the reply in progress, stopping it, the list of conversations (active or archived, searched, by pages),
 // a conversation, its messages and their files, renaming and archiving. The web app names an agent by its catalog identifier.
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { parseRunInput } from '../../ag-ui-client/index.ts';
@@ -72,9 +72,9 @@ export function registerConversationRoutes<S extends CallerLike>(
             .send(file.data);
     });
 
-    app.get<{ Querystring: { archived?: string; pageSize?: string; pageToken?: string } }>('/api/conversations', async req => {
-        const { archived, pageSize, pageToken } = req.query;
-        const page = await conversations.list(await authenticate(req), { archived: archived === 'true', pageSize, pageToken });
+    app.get<{ Querystring: { archived?: string; search?: string; pageSize?: string; pageToken?: string } }>('/api/conversations', async req => {
+        const { archived, search, pageSize, pageToken } = req.query;
+        const page = await conversations.list(await authenticate(req), { archived: archived === 'true', search, pageSize, pageToken });
         return { conversations: page.conversations.map(summary), ...(page.nextPageToken ? { nextPageToken: page.nextPageToken } : {}) };
     });
 

@@ -11,20 +11,24 @@ export const MAX_PAGE_SIZE = 100;
 /** Place of a conversation in the list: the date of its last message, then its identifier. */
 export type ListPosition = { updatedAt: Date; id: string };
 
-/** Requested page: the person's conversations, active or archived, after a position. */
-export type ListQuery = { owner: string; archived: boolean; size: number; after?: ListPosition };
+/** Requested page: the person's conversations, active or archived, that mention the search if any, after a position. */
+export type ListQuery = { owner: string; archived: boolean; search?: string; size: number; after?: ListPosition };
 
-export type ListRequest = { archived: boolean; pageSize?: string; pageToken?: string };
+export type ListRequest = { archived: boolean; search?: string; pageSize?: string; pageToken?: string };
 
 export type ConversationPage = { conversations: Conversation[]; nextPageToken?: string };
 
-/** Content of the token: valid only for the person and the list (active or archived) that received it. */
-type Token = { owner: string; archived: boolean; updatedAt: string; id: string };
+/** Content of the token: valid only for the person, the list (active or archived) and the search that received it. */
+type Token = { owner: string; archived: boolean; search?: string; updatedAt: string; id: string };
 
-/** Page requested by the person; an unreadable size or token is refused. */
+/**
+ * Page requested by the person; an unreadable size or token is refused. A search looks through the active
+ * conversations only: an archived one comes back to the list before it can be found.
+ */
 export function listQueryOf(owner: string, request: ListRequest): ListQuery {
     const size = pageSizeOf(request.pageSize);
-    const query = { owner, archived: request.archived, size };
+    const search = request.search?.trim();
+    const query = search ? { owner, archived: false, search, size } : { owner, archived: request.archived, size };
     return request.pageToken ? { ...query, after: positionOf(request.pageToken, query) } : query;
 }
 
@@ -52,15 +56,23 @@ function pageSizeOf(requested: string | undefined): number {
 }
 
 function tokenOf(query: ListQuery, last: Conversation): string {
-    const token: Token = { owner: query.owner, archived: query.archived, updatedAt: last.updatedAt.toISOString(), id: last.id };
+    const token: Token = { owner: query.owner, archived: query.archived, search: query.search, updatedAt: last.updatedAt.toISOString(), id: last.id };
     return Buffer.from(JSON.stringify(token)).toString('base64url');
 }
 
-function positionOf(pageToken: string, query: Pick<ListQuery, 'owner' | 'archived'>): ListPosition {
+function positionOf(pageToken: string, query: Pick<ListQuery, 'owner' | 'archived' | 'search'>): ListPosition {
     const token = readToken(pageToken);
     const updatedAt = new Date(token?.updatedAt ?? Number.NaN);
     const id = token?.id;
-    if (!token || token.owner !== query.owner || token.archived !== query.archived || Number.isNaN(updatedAt.getTime()) || typeof id !== 'string' || !id)
+    if (
+        !token ||
+        token.owner !== query.owner ||
+        token.archived !== query.archived ||
+        token.search !== query.search ||
+        Number.isNaN(updatedAt.getTime()) ||
+        typeof id !== 'string' ||
+        !id
+    )
         throw new ChatError('invalid_page');
     return { updatedAt, id };
 }

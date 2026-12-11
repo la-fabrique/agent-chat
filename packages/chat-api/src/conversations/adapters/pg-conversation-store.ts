@@ -83,14 +83,19 @@ export function createPgConversationStore(pool: Pick<pg.Pool, 'query'>): Convers
             return fromRow(rows[0] as Row);
         },
         // Cursor on (updated_at, id), in the order of newestFirst: the conversations_owner_listed index serves it.
-        async listFor({ owner, archived, after, limit }) {
+        // A search matches the shown title or a message the person reads (neither the opening message nor an action),
+        // upper and lower case aside, as conversationMentions does.
+        async listFor({ owner, archived, search, after, limit }) {
             // A tampered token must not reach the uuid conversion of the database.
             if (after && !isConversationId(after.id)) throw new ChatError('invalid_page');
             const { rows } = await pool.query<Row>(
-                `SELECT ${COLUMNS} FROM chat.conversations
+                `SELECT ${COLUMNS} FROM chat.conversations c
                  WHERE owner = $1 AND archived = $2 AND listed AND ($3::timestamptz IS NULL OR (updated_at, id) < ($3::timestamptz, $4::uuid))
+                   AND ($6::text IS NULL OR strpos(lower(coalesce(custom_title, title)), lower($6)) > 0
+                     OR EXISTS (SELECT 1 FROM chat.messages m WHERE m.conversation_id = c.id AND NOT m.opening AND m.tool IS NULL
+                                AND strpos(lower(m.text), lower($6)) > 0))
                  ORDER BY updated_at DESC, id DESC LIMIT $5`,
-                [owner, archived, after?.updatedAt ?? null, after?.id ?? null, limit]
+                [owner, archived, after?.updatedAt ?? null, after?.id ?? null, limit, search ?? null]
             );
             return rows.map(fromRow);
         },

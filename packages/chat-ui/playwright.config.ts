@@ -16,7 +16,8 @@ const epicsTestDir = defineBddConfig({
         '../../design/epics/speak/*.feature',
         '../../design/epics/files/*.feature',
         '../../design/epics/apps/*.feature',
-        '../../design/epics/access/*.feature'
+        '../../design/epics/access/*.feature',
+        '../../design/epics/search/*.feature'
     ],
     steps: 'e2e/steps/**/*.ts',
     tags: '@e2e and not @todo',
