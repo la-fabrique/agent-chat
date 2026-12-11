@@ -1,6 +1,6 @@
 ---
 name: See an agent's reasoning
-status: todo
+status: done
 milestone: C8
 priority: 1
 adr: [3, 11, 19]
