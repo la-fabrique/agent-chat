@@ -3,7 +3,7 @@ name: See an agent's reasoning
 status: todo
 milestone: C8
 priority: 1
-adr: [3, 11]
+adr: [3, 11, 19]
 packages: [chat-api, chat-ui]
 ---
 
