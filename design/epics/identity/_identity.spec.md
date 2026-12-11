@@ -1,9 +1,9 @@
 ---
 name: Tell an agent who writes
 status: done
-milestone: C8
+milestone: C10
 priority: 1
-adr: [4, 8, 19]
+adr: [4, 8, 20]
 packages: [agent-registry, chat-api]
 ---
 

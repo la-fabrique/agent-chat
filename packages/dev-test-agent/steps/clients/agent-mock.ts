@@ -4,7 +4,8 @@
  * How the agent replies: in full, slowly enough to be stopped or left, with an error, cut off without a word, or by
  * asking the person a question through the chat's tool before it goes on, or asking, writing on slowly, then failing once
  * it has the answer. The `act` behaviours run the agent's own tools (leave balance, team calendar, leave policy) first;
- * the `link` behaviours write a web address in the reply.
+ * the `link` behaviours write a web address in the reply. The `think` behaviours reason before they refuse, in full or
+ * slowly; `think-unreadably` keeps its reasoning encrypted, then replies in full.
  */
 export type Behaviour =
     | 'reply'
@@ -22,6 +23,9 @@ export type Behaviour =
     | 'act-write-act'
     | 'act-then-ask'
     | 'act-twice-slowly'
+    | 'think'
+    | 'think-slowly'
+    | 'think-unreadably'
     | 'link'
     | 'unsafe-link';
 
@@ -42,6 +46,10 @@ export const UNSAFE_LINK_TEXT = 'the leave policy';
 
 /** What the agent writes after its actions when it behaves as `act`. */
 export const AFTER_ACTIONS = 'You have 12 days left.';
+
+/** What the agent thinks, then writes, when it behaves as `think`. */
+export const REASONING = 'Marie has 12 days left; three weeks is 15 days.';
+export const AFTER_REASONING = 'No, you have 12 days left.';
 
 /** A part of a message: text, or a file with its bytes in base64 and its name. */
 export type ReceivedPart = { type: string; text?: string; source?: { type: string; value: string; mimeType?: string }; metadata?: { name?: string } };

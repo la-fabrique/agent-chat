@@ -81,6 +81,8 @@
         "title": "Mes conversations",
         "none": "Aucune conversation.",
         "noneArchived": "Aucune conversation archivée.",
+        "search": "Rechercher dans mes conversations",
+        "noneFound": "Aucune conversation ne mentionne « {{search}} ».",
         "showMore": "Afficher plus",
         "loading": "Chargement…",
         "end": "Pas d'autre conversation.",
@@ -110,6 +112,10 @@
         "ran_one": "{{count}} action exécutée",
         "ran_many": "{{count}} actions exécutées",
         "ran_other": "{{count}} actions exécutées"
+    },
+    "reasoning": {
+        "thinking": "Réflexion…",
+        "thought": "Réflexion"
     },
     "files": {
         "attach": "Joindre des fichiers",

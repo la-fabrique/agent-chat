@@ -1,7 +1,8 @@
 // Messages of a conversation as the chat keeps them: the person's messages and the files attached to them, the agent's
-// replies, text only, the questions the agent asked the person, with their choices and the answer, and the actions the
-// agent ran. The agent receives them all on every run but its actions, and a file's bytes only in the run that answers
-// its message: later runs name the file, so that a conversation does not grow by its files on every run.
+// replies, text only, the questions the agent asked the person, with their choices and the answer, the actions the
+// agent ran and what it thought. The agent receives them all on every run but its actions and reasoning, and a file's
+// bytes only in the run that answers its message: later runs name the file, so that a conversation does not grow by
+// its files on every run.
 import { ChatError } from '../../shared/errors.ts';
 import { type AttachedFile, attachedFile, type FileContent } from './file.ts';
 
@@ -17,6 +18,9 @@ export type Question = { toolCallId: string; choices: string[]; answer?: string 
  */
 export type Action = { toolCallId: string; tool: string; input: string; result?: string; failed?: true; finished?: true };
 
+/** What the agent thought, as it could be read; `ended` once it stopped thinking, or its reply ended. */
+export type Reasoning = { text: string; ended?: true };
+
 /** `opening`: the message the chat sent the agent for it to speak first, which the person never wrote nor sees. */
 export type ChatMessage = {
     id: string;
@@ -25,6 +29,7 @@ export type ChatMessage = {
     files?: AttachedFile[];
     question?: Question;
     action?: Action;
+    reasoning?: Reasoning;
     opening?: true;
 };
 
@@ -32,8 +37,10 @@ export type QuestionMessage = ChatMessage & { question: Question };
 
 export type ActionMessage = ChatMessage & { action: Action };
 
-/** What the agent gets back of the conversation: everything but its own actions. */
-export const forAgent = (history: ChatMessage[]): ChatMessage[] => history.filter(m => !m.action);
+export type ReasoningMessage = ChatMessage & { reasoning: Reasoning };
+
+/** What the agent gets back of the conversation: everything but its own actions and reasoning. */
+export const forAgent = (history: ChatMessage[]): ChatMessage[] => history.filter(m => !m.action && !m.reasoning);
 
 /**
  * What starts a run, the person's message or their answer to a question, and the conversation the agent receives.

@@ -4,11 +4,13 @@ import type { Conversation } from '../src/conversations/domain/conversation.ts';
 import { comesAfter, newestFirst } from '../src/conversations/domain/conversation-page.ts';
 import type { FileContent } from '../src/conversations/domain/file.ts';
 import type { ChatMessage } from '../src/conversations/domain/message.ts';
+import { conversationMentions } from '../src/conversations/domain/search.ts';
 import type { PreferenceStore } from '../src/preferences/application/ports.ts';
 import type { Preferences } from '../src/preferences/domain/preferences.ts';
 import { ChatError } from '../src/shared/errors.ts';
 
-export function inMemoryConversations(): ConversationStore {
+/** With the messages of the conversations, so that a search looks through them as the database does. */
+export function inMemoryConversations(messages?: MessageStore): ConversationStore {
     const rows = new Map<string, Conversation>();
     return {
         // Like the database upsert: going on with a conversation dates it and unarchives it; the person's first
@@ -29,11 +31,12 @@ export function inMemoryConversations(): ConversationStore {
             rows.set(existing.id, resumed);
             return resumed;
         },
-        listFor: async ({ owner, archived, after, limit }) =>
-            [...rows.values()]
-                .filter(r => r.owner === owner && r.archived === archived && r.listed && (!after || comesAfter(r, after)))
-                .sort(newestFirst)
-                .slice(0, limit),
+        listFor: async ({ owner, archived, search, after, limit }) => {
+            const page = [...rows.values()].filter(r => r.owner === owner && r.archived === archived && r.listed && (!after || comesAfter(r, after)));
+            const found = [];
+            for (const r of page) if (!search || conversationMentions(r, (await messages?.list(r.id)) ?? [], search)) found.push(r);
+            return found.sort(newestFirst).slice(0, limit);
+        },
         find: async id => rows.get(id),
         remove: async id => {
             rows.delete(id);
@@ -70,7 +73,8 @@ export function inMemoryMessages(): MessageStore {
             const messages = of(conversationId);
             const index = messages.findIndex(m => m.id === reply.id);
             if (index === -1) byConversation.set(conversationId, [...messages, reply]);
-            else if (messages[index]?.role === 'assistant' && !messages[index]?.question && !messages[index]?.action) messages[index] = reply;
+            else if (messages[index]?.role === 'assistant' && !messages[index]?.question && !messages[index]?.action && !messages[index]?.reasoning)
+                messages[index] = reply;
         },
         saveQuestion: async (conversationId, question) => {
             const messages = of(conversationId);
@@ -82,6 +86,12 @@ export function inMemoryMessages(): MessageStore {
             const index = messages.findIndex(m => m.id === action.id);
             if (index === -1) byConversation.set(conversationId, [...messages, action]);
             else if (messages[index]?.action) messages[index] = action;
+        },
+        saveReasoning: async (conversationId, reasoning) => {
+            const messages = of(conversationId);
+            const index = messages.findIndex(m => m.id === reasoning.id);
+            if (index === -1) byConversation.set(conversationId, [...messages, reasoning]);
+            else if (messages[index]?.reasoning) messages[index] = reasoning;
         },
         saveAnswer: async (conversationId, questionId, choice) => {
             const messages = of(conversationId);

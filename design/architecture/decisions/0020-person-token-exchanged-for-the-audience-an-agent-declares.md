@@ -5,7 +5,7 @@ elements: [chatApi, keycloak, aiAgent, agentRegistry]
 supersedes: null
 superseded-by: null
 ---
-# 0019. The person's token, exchanged for the audience an agent declares
+# 0020. The person's token, exchanged for the audience an agent declares
 
 ## Context
 

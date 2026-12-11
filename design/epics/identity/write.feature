@@ -2,7 +2,7 @@ Feature: Write to an agent that knows who writes
   Marie writes to the "Leave" agent, which asks to know who writes for its leave tools. The agent learns it is Marie,
   in a form only its leave tools accept, and learns it again with each message.
 
-  @ADR-19
+  @ADR-20
   Rule: An agent that asks to know who writes learns it with each message
 
     Scenario: The Leave agent learns that Marie writes
@@ -24,7 +24,7 @@ Feature: Write to an agent that knows who writes
       Then the "Payroll" agent replies in a new conversation
       And the "Payroll" agent learns that Marie writes, for its "leave-api" tools only
 
-  @ADR-19
+  @ADR-20
   Rule: An agent that does not ask never learns who writes
 
     Scenario: The Leave agent does not learn who writes
@@ -33,7 +33,7 @@ Feature: Write to an agent that knows who writes
       Then the "Leave" agent replies in a new conversation
       And the "Leave" agent does not learn who writes
 
-  @ADR-19
+  @ADR-20
   Rule: An agent the chat cannot tell who writes cannot be reached
 
     Scenario: The tools the agent names are unknown to the company's accounts

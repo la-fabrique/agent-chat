@@ -81,6 +81,8 @@
         "title": "My conversations",
         "none": "No conversation.",
         "noneArchived": "No archived conversation.",
+        "search": "Search my conversations",
+        "noneFound": "No conversation mentions “{{search}}”.",
         "showMore": "Show more",
         "loading": "Loading…",
         "end": "No other conversation.",
@@ -109,6 +111,10 @@
         "interrupted": ", interrupted",
         "ran_one": "Ran {{count}} action",
         "ran_other": "Ran {{count}} actions"
+    },
+    "reasoning": {
+        "thinking": "Thinking…",
+        "thought": "Thought"
     },
     "files": {
         "attach": "Attach files",

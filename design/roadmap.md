@@ -134,7 +134,34 @@ Epics:
 
 - Offer agents by group
 
-### C8. An agent knows who writes to it
+### C8. Marie sees why an agent answers
+
+Demo: Marie asks the "Leave" agent whether she can take three weeks off in August; while it works, a folded line
+"Thinking…" appears under its message. She opens it and reads why the agent answers no. She finds the line again when
+she reopens the conversation.
+
+Requires: nothing.
+
+Hypotheses to resolve: none.
+
+Epics:
+
+- See an agent's reasoning
+
+### C9. Marie finds a conversation by searching
+
+Demo: Marie types "payslip" above the list of her conversations; the list keeps only those that mention it, in their
+title or in what she and the agent wrote. She opens the one from last month and goes on.
+
+Requires: nothing.
+
+Hypotheses to resolve: none.
+
+Epics:
+
+- Search conversations
+
+### C10. An agent knows who writes to it
 
 Demo: Marie asks the "Leave" agent how many days she has left; its leave tools check that Marie asks and answer with
 her own balance. Jean asks the same and gets his own. An agent that does not ask never learns who writes.
