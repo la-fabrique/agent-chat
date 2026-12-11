@@ -1,7 +1,7 @@
 // Signs a person in the way the chat's web app does (authorization code with PKCE, public client): the realm grants
 // no password shortcut, so the test fills in Keycloak's login form like a browser would. A service account gets its
 // token by the client credentials grant, as a pipeline would.
-import { createHash, randomBytes } from 'node:crypto';
+import { createHash, createPublicKey, createVerify, randomBytes } from 'node:crypto';
 
 const CLIENT_ID = 'chat-ui';
 const REDIRECT_URI = 'http://localhost:5175/';
@@ -57,4 +57,29 @@ export async function serviceAccountToken(issuer: string, client: { id: string; 
     const body = (await response.json()) as { access_token?: string };
     if (!body.access_token) throw new Error(`no token for ${client.id} (status ${response.status})`);
     return body.access_token;
+}
+
+export type VerifiedClaims = { sub: string; aud: string[] };
+
+/**
+ * Claims of a token checked the way an agent's tool checks any OIDC token: signed with one of the realm's keys, issued
+ * by it and not expired. Throws otherwise.
+ */
+export async function verifiedClaims(issuer: string, token: string): Promise<VerifiedClaims> {
+    const [header, payload, signature] = token.split('.');
+    if (!header || !payload || !signature) throw new Error('not a JWT');
+    const { kid, alg } = JSON.parse(Buffer.from(header, 'base64url').toString()) as { kid?: string; alg?: string };
+    if (alg !== 'RS256') throw new Error(`unexpected algorithm ${alg}`);
+    const { keys } = (await (await fetch(`${issuer}/protocol/openid-connect/certs`)).json()) as { keys: { kid?: string; kty: string; n: string; e: string }[] };
+    const jwk = keys.find(key => key.kid === kid);
+    if (!jwk) throw new Error(`no key ${kid} in the realm`);
+    const signed = createVerify('RSA-SHA256')
+        .update(`${header}.${payload}`)
+        .verify(createPublicKey({ key: jwk, format: 'jwk' }), Buffer.from(signature, 'base64url'));
+    if (!signed) throw new Error('signature does not match');
+    const claims = JSON.parse(Buffer.from(payload, 'base64url').toString()) as { iss?: string; exp?: number; sub?: string; aud?: string | string[] };
+    if (claims.iss !== issuer) throw new Error(`issued by ${claims.iss}`);
+    if (!claims.exp || claims.exp * 1000 < Date.now()) throw new Error('expired');
+    if (!claims.sub) throw new Error('no subject');
+    return { sub: claims.sub, aud: typeof claims.aud === 'string' ? [claims.aud] : (claims.aud ?? []) };
 }

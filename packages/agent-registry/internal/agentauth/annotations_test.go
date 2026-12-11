@@ -21,6 +21,13 @@ func TestCheck(t *testing.T) {
 		{"empty mode", map[string]string{AuthAnnotation: ""}, false},
 		{"audience with a fixed token", map[string]string{AuthAnnotation: "static", AudienceAnnotation: "payroll"}, false},
 		{"audience alone", map[string]string{AudienceAnnotation: "payroll"}, false},
+		{"person audience alone", map[string]string{PersonAudienceAnnotation: "leave-api"}, true},
+		{"person audience with a fixed token", map[string]string{AuthAnnotation: "static", PersonAudienceAnnotation: "leave-api"}, true},
+		{"person audience with oidc", map[string]string{AuthAnnotation: "oidc", AudienceAnnotation: "payroll", PersonAudienceAnnotation: "leave-api"}, true},
+		{"empty person audience", map[string]string{PersonAudienceAnnotation: ""}, false},
+		{"person audience of the registry", map[string]string{PersonAudienceAnnotation: "agent-registry"}, false},
+		{"person audience of the vault", map[string]string{PersonAudienceAnnotation: "openbao"}, false},
+		{"several person audiences", map[string]string{PersonAudienceAnnotation: "leave-api payroll-api"}, false},
 		{"former auth key", map[string]string{"ai-build.dev/auth": "static"}, false},
 		{"former key next to the current ones", map[string]string{AuthAnnotation: "static", "ai-build.dev/auth": "static"}, false},
 	}

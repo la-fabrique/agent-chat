@@ -49,10 +49,12 @@ export interface MessageStore {
     withdrawAnswer(conversationId: string, questionId: string): Promise<void>;
 }
 
-/** Token presented to an agent, as the agent declares it. */
+/** Tokens presented to an agent, as the agent declares them. */
 export interface TokenSource {
     /** Undefined when the agent requires no token. */
     agentToken(agent: CatalogAgent): Promise<string | undefined>;
+    /** The person's token, issued for the agent; undefined when the agent does not need to know who writes. */
+    personTokenFor(agent: CatalogAgent, personToken: string): Promise<string | undefined>;
 }
 
 export interface Clock {

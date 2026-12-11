@@ -6,7 +6,7 @@ its services behind an OpenID Connect gateway.
 
 ![Agent Chat gets a token for hr-leave from Keycloak with client credentials, then calls the gateway, which checks iss and aud before the agent](../../../assets/oidc.svg)
 
-The token identifies Agent Chat, not the person: your agent does not learn who it talks to.
+The token identifies Agent Chat, not the person: to also learn who writes, see [learn who writes](person-token.md).
 
 Before you start: Keycloak is set up for Agent Chat ([deployment](../../deployment.md#keycloak)), with its client
 `chat-api`.

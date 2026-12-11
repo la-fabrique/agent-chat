@@ -7,6 +7,8 @@ type Outcome = 'replying' | 'finished' | 'stopped' | 'failed' | 'cut';
 
 interface Run extends RunInput {
     outcome: Outcome;
+    /** The person's token the chat forwarded, as a tool of the agent would get it. */
+    personToken?: string;
 }
 
 // Each agent has its own address and behaviour, so that one test scenario can talk with several agents at once.
@@ -71,7 +73,8 @@ async function run(id: string, request: IncomingMessage, response: ServerRespons
     }
     const input = runInputOf(await readJson(request));
     if (input === undefined) return send(response, 400, { error: 'threadId, runId and messages are required' });
-    const record: Run = { ...input, outcome: 'replying' };
+    const personToken = request.headers['x-forwarded-access-token'];
+    const record: Run = { ...input, outcome: 'replying', ...(typeof personToken === 'string' ? { personToken } : {}) };
     agent.runs.push(record);
     const scenario: { delayMs: number; steps: Step[]; afterAnswer?: Step[] } = SCENARIOS[agent.scenario];
     const steps = bringsAnswer(input) ? (scenario.afterAnswer ?? scenario.steps) : scenario.steps;

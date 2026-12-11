@@ -160,3 +160,16 @@ Hypotheses to resolve: none.
 Epics:
 
 - Search conversations
+
+### C10. An agent knows who writes to it
+
+Demo: Marie asks the "Leave" agent how many days she has left; its leave tools check that Marie asks and answer with
+her own balance. Jean asks the same and gets his own. An agent that does not ask never learns who writes.
+
+Requires: nothing.
+
+Hypotheses to resolve: none.
+
+Epics:
+
+- Tell an agent who writes

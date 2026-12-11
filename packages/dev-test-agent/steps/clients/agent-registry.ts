@@ -10,6 +10,8 @@ export type DeclaredAgent = {
     host?: string;
     /** How the chat authenticates to the agent; without it, the agent is called without a token. */
     auth?: 'static';
+    /** Audience of the person's token the agent gets; without it, the agent never learns who writes. */
+    personAudience?: string;
     /** The message the chat sends the agent to open a conversation; without it, the agent waits for the person. */
     openingMessage?: string;
     /** The groups the agent is meant for; without them, it is meant for everyone. */
@@ -82,9 +84,10 @@ type Deployment = { metadata?: { name?: string }; status?: { conditions?: { type
 
 const runtime = () => `${API_VERSION}\nkind: Runtime\nmetadata: {name: external}\nspec: {type: External}\n`;
 
-function agentManifest({ name, title, description, auth, openingMessage, groups }: DeclaredAgent): string {
+function agentManifest({ name, title, description, auth, personAudience, openingMessage, groups }: DeclaredAgent): string {
     const annotations = [
         auth ? `"la-fabrique.github.io/auth": ${auth}` : '',
+        personAudience ? `"la-fabrique.github.io/person-audience": ${JSON.stringify(personAudience)}` : '',
         groups ? `"la-fabrique.github.io/groups": ${JSON.stringify(groups.join(','))}` : '',
         openingMessage ? `"la-fabrique.github.io/opening-message": ${JSON.stringify(openingMessage)}` : ''
     ].filter(Boolean);

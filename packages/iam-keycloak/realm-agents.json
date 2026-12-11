@@ -206,7 +206,8 @@
       "serviceAccountsEnabled": true,
       "optionalClientScopes": [
         "openbao",
-        "agent-registry"
+        "agent-registry",
+        "leave-api"
       ],
       "attributes": {
         "standard.token.exchange.enabled": "true"
@@ -712,6 +713,39 @@
           "protocolMapper": "oidc-audience-mapper",
           "config": {
             "included.custom.audience": "agent-registry",
+            "access.token.claim": "true",
+            "id.token.claim": "false"
+          }
+        },
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "config": {
+            "claim.name": "groups",
+            "full.path": "false",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "userinfo.token.claim": "false"
+          }
+        }
+      ]
+    },
+    {
+      "name": "leave-api",
+      "description": "Audience of the Leave agent's tools, with the person's groups",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "name": "audience leave-api",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "leave-api",
             "access.token.claim": "true",
             "id.token.claim": "false"
           }

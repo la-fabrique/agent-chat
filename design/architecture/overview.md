@@ -45,6 +45,9 @@ AI Chat: Marie, signed in with her own account, chats with the company's AI agen
   ([ADR 17](decisions/0017-agents-filtered-per-keycloak-group-by-the-agent-registry.md)).
 - Only a holder of the Keycloak role `agent-publisher` declares, changes or removes agents in the registry
   ([ADR 18](decisions/0018-only-the-agent-publisher-role-writes-to-the-agent-registry.md)).
+- An agent that needs to know who writes declares an audience; the chat API sends it the person's token, exchanged
+  for that audience, in an HTTP header beside its own authentication
+  ([ADR 20](decisions/0020-person-token-exchanged-for-the-audience-an-agent-declares.md)).
 
 ## Hypotheses to confirm
 

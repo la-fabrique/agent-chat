@@ -18,8 +18,9 @@ Each feature as the person in the chat lives it, and what your agent has to do f
 
 ## Good to know
 
-- **Your agent does not know who it talks to.** It receives the conversation, not the person's identity: with the
-  `oidc` [auth mode](how-to/oidc.md), the token identifies Agent Chat, not the person.
+- **Your agent does not know who it talks to, unless it asks.** It receives the conversation, not the person's
+  identity: with the `oidc` [auth mode](how-to/oidc.md), the token identifies Agent Chat, not the person. To learn who
+  writes, declare an audience: Agent Chat then sends the person's token for it ([learn who writes](how-to/person-token.md)).
 - **What an action shows, the person reads.** Its label is the tool's name (`read_leave_balance` reads "Read leave
   balance"), and its input and result are shown as they are: no secret in either.
 - **An action is "done" once it has a result**, even an error message: the protocol has no way to say a result

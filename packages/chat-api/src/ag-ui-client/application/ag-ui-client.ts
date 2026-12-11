@@ -1,10 +1,10 @@
 import { ChatError } from '../../shared/errors.ts';
 import { answerOf } from '../domain/ask-person.ts';
 import { lastUserMessageIsEmpty, type RunEvent, type RunInput } from '../domain/run.ts';
-import type { AgentRunner } from './ports.ts';
+import type { AgentCredentials, AgentRunner } from './ports.ts';
 
-/** Token the agent requires; undefined when it requires none. */
-export type Credentials = () => Promise<string | undefined>;
+/** Obtained only once the run is sure to be sent, so that no token is asked for a run refused beforehand. */
+export type Credentials = () => Promise<AgentCredentials>;
 
 export type AgUiClient = ReturnType<typeof createAgUiClient>;
 

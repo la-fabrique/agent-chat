@@ -24,7 +24,8 @@ import {
     createKeycloakServiceAccount,
     createKeycloakVerifier,
     createOpenBaoAgentTokens,
-    registerIdentityRoutes
+    registerIdentityRoutes,
+    VAULT_SCOPE
 } from './identity/index.ts';
 import { log } from './observability/index.ts';
 import { createPgPreferenceStore, createPreferences, registerPreferenceRoutes } from './preferences/index.ts';
@@ -69,7 +70,8 @@ const identity = createIdentity({
     verifier: createKeycloakVerifier({ issuer: config.issuer, audience: config.audience }),
     serviceAccount,
     vault: createOpenBaoAgentTokens({ url: config.openBaoUrl, role: config.openBaoRole, serviceAccount }),
-    registryScope: config.agentRegistryScope
+    registryScope: config.agentRegistryScope,
+    vaultScope: VAULT_SCOPE
 });
 const catalog = createAgentCatalog({ source: new AgentRegistryCatalog(new URL(config.agentRegistryUrl)), registryToken: identity.registryToken });
 const store = createPgConversationStore(pool);

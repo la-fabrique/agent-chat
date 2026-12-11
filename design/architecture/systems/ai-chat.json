@@ -107,7 +107,7 @@
       {
         "from": "chatApi",
         "to": "aiAgent",
-        "description": "Chats with the chosen agent, with its token, via",
+        "description": "Chats with the agent, with its and the person's tokens, via",
         "technology": "AG-UI, HTTP/SSE"
       },
       {
@@ -131,7 +131,7 @@
       {
         "from": "chatApi",
         "to": "keycloak",
-        "description": "Exchanges the person's token for the registry's with",
+        "description": "Exchanges the person's token for a registry or agent one with",
         "technology": "OAuth 2.0 token exchange, HTTPS"
       },
       {

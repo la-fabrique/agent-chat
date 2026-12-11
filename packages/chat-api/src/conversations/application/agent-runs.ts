@@ -10,6 +10,7 @@
 // A run without any message opens a new conversation with an agent that speaks first: the chat sends it the opening
 // message the agent declares, which the person never sees.
 import {
+    type AgentCredentials,
     type AgUiClient,
     type AskCalls,
     type AskedQuestion,
@@ -109,7 +110,7 @@ export function createAgentRuns<S extends CallerLike>(deps: {
             }
             const contents = await contentsOf(threadId, turn);
             const input = withChatTools(toThread(request.input, agentThreadId, toAgentMessages(turn.history, contents)));
-            const events = await agUi.run(entry.agUiUrl, input, () => tokens.agentToken(entry), current.signal);
+            const events = await agUi.run(entry.agUiUrl, input, () => credentialsFor(entry, caller.token), current.signal);
             void relay(sent, events, current);
         } catch (e) {
             if (answered) await withdraw(answered).catch(() => undefined);
@@ -117,6 +118,12 @@ export function createAgentRuns<S extends CallerLike>(deps: {
             throw e;
         }
         return current.follow();
+    }
+
+    /** Each run gets a new person's token, so that a long conversation never hands the agent an expired one. */
+    async function credentialsFor(entry: CatalogAgent, personToken: string): Promise<AgentCredentials> {
+        const [bearer, forwarded] = await Promise.all([tokens.agentToken(entry), tokens.personTokenFor(entry, personToken)]);
+        return { ...(bearer ? { bearer } : {}), ...(forwarded ? { personToken: forwarded } : {}) };
     }
 
     /** Reads the agent's run to its end, whoever follows it, saving the conversation and the reply on the way. */
