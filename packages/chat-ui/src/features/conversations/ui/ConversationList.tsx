@@ -63,7 +63,6 @@ export function ConversationList({ version, onChanged }: { version: number; onCh
     const { t } = useTranslation();
     const [search, setSearch] = useState('');
     const state = useConversations(version, search);
-    const searching = search.trim() !== '';
     return (
         <section aria-label={t('conversations.title')} className="flex flex-col">
             <div className="px-2 pb-1">
@@ -78,7 +77,7 @@ export function ConversationList({ version, onChanged }: { version: number; onCh
             {state.status === 'error' && <ErrorAlert className="mx-2">{state.message}</ErrorAlert>}
             {state.status === 'ready' && state.conversations.length === 0 && (
                 <p className="px-4 py-2 text-sm text-muted-foreground" data-testid="no-conversation">
-                    {searching ? t('conversations.noneFound', { search: search.trim() }) : t('conversations.none')}
+                    {state.search ? t('conversations.noneFound', { search: state.search }) : t('conversations.none')}
                 </p>
             )}
             {state.status === 'ready' && state.conversations.length > 0 && (

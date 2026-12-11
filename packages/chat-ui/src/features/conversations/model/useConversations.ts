@@ -8,7 +8,11 @@ import type { ConversationSummary } from '../../../shared/api/types.ts';
 /** Number of conversations in the sidebar; "Show more" opens the conversations page. */
 export const RECENT_COUNT = 15;
 
-export type ConversationsState = { status: 'loading' } | { status: 'ready'; conversations: ConversationSummary[] } | { status: 'error'; message: string };
+/** `search`: the search the conversations answer, which the box may no longer show while the next one waits. */
+export type ConversationsState =
+    | { status: 'loading' }
+    | { status: 'ready'; conversations: ConversationSummary[]; search: string }
+    | { status: 'error'; message: string };
 
 /** Wait after the last key typed, so that a search is not sent for every letter. */
 export const SEARCH_DELAY_MS = 300;
@@ -21,7 +25,7 @@ export function useConversations(version: number, search: string): Conversations
         // The version triggers the new read: a conversation created or continued moves up in the list.
         void version;
         api.conversations({ pageSize: RECENT_COUNT, search: searched || undefined }).then(
-            page => !cancelled && setState({ status: 'ready', conversations: page.conversations }),
+            page => !cancelled && setState({ status: 'ready', conversations: page.conversations, search: searched }),
             (e: unknown) => !cancelled && setState({ status: 'error', message: e instanceof Error ? e.message : String(e) })
         );
         return () => {

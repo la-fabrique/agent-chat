@@ -3,7 +3,7 @@
 // a conversation, its messages and their files, renaming and archiving. The web app names an agent by its catalog identifier.
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { parseRunInput } from '../../ag-ui-client/index.ts';
-import { isChatErrorCode, titleOf } from '../../shared/errors.ts';
+import { ChatError, isChatErrorCode, titleOf } from '../../shared/errors.ts';
 import { type Language, languageOf } from '../../shared/language.ts';
 import type { AgentRuns } from '../application/agent-runs.ts';
 import type { Conversations } from '../application/conversations.ts';
@@ -72,8 +72,8 @@ export function registerConversationRoutes<S extends CallerLike>(
             .send(file.data);
     });
 
-    app.get<{ Querystring: { archived?: string; search?: string; pageSize?: string; pageToken?: string } }>('/api/conversations', async req => {
-        const { archived, search, pageSize, pageToken } = req.query;
+    app.get<{ Querystring: Partial<Record<'archived' | 'search' | 'pageSize' | 'pageToken', string | string[]>> }>('/api/conversations', async req => {
+        const [archived, search, pageSize, pageToken] = [req.query.archived, req.query.search, req.query.pageSize, req.query.pageToken].map(singleValue);
         const page = await conversations.list(await authenticate(req), { archived: archived === 'true', search, pageSize, pageToken });
         return { conversations: page.conversations.map(summary), ...(page.nextPageToken ? { nextPageToken: page.nextPageToken } : {}) };
     });
@@ -89,6 +89,12 @@ export function registerConversationRoutes<S extends CallerLike>(
     app.post<{ Params: { id: string } }>('/api/conversations/:id/unarchive', async req =>
         summary(await conversations.unarchive(await authenticate(req), req.params.id))
     );
+}
+
+/** A parameter given twice in the query string reaches the route as an array: the list refuses it. */
+function singleValue(value: unknown): string | undefined {
+    if (value === undefined || typeof value === 'string') return value;
+    throw new ChatError('invalid_page');
 }
 
 /** SSE stream: one JSON event per message. A browser that leaves stops following; the run goes on without it. */

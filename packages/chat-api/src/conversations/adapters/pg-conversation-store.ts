@@ -39,6 +39,35 @@ const fromRow = (r: Row): Conversation => ({
 // IF NOT EXISTS does not protect two simultaneous creations of the same schema in PostgreSQL.
 const MIGRATION_LOCK = 8400;
 
+// Page of the list, after the cursor on (updated_at, id), in the order of newestFirst: the conversations_owner_listed
+// index serves it.
+const PAGE = 'owner = $1 AND archived = $2 AND listed AND ($3::timestamptz IS NULL OR (updated_at, id) < ($3::timestamptz, $4::uuid))';
+const ORDER = 'ORDER BY updated_at DESC, id DESC LIMIT $5';
+
+// A search finds the text, upper and lower case aside, in what the person reads: the shown title, a message that is
+// neither the opening message the agent received nor one of its actions, or the person's answer to a question.
+const TITLE_MENTIONS = 'coalesce(custom_title, title) ILIKE $6';
+const MESSAGE_MENTIONS = `EXISTS (SELECT 1 FROM chat.messages m WHERE m.conversation_id = c.id
+                         AND ((NOT m.opening AND m.tool IS NULL AND m.text ILIKE $6) OR m.answer ILIKE $6))`;
+
+// Shortest search the trigram indexes of the messages can serve.
+const TRIGRAM = 3;
+
+// Shorter than a trigram, no index serves the search: the person's list is read newest first, their messages only.
+const SHORT_SEARCH = `SELECT ${COLUMNS} FROM chat.conversations c WHERE ${PAGE} AND (${TITLE_MENTIONS} OR ${MESSAGE_MENTIONS}) ${ORDER}`;
+
+// The title and the messages are searched apart so that the planner can either read the person's list newest first
+// and stop at the page (a frequent text) or start from the trigram index (a rare one): an EXISTS under an OR leaves it
+// only the first way, a scan of all the person's messages when the text is rare.
+const INDEXED_SEARCH = `SELECT ${COLUMNS} FROM (
+    (SELECT ${COLUMNS} FROM chat.conversations WHERE ${PAGE} AND ${TITLE_MENTIONS} ${ORDER})
+    UNION
+    (SELECT ${COLUMNS} FROM chat.conversations c WHERE ${PAGE} AND ${MESSAGE_MENTIONS} ${ORDER})
+) found ${ORDER}`;
+
+/** ILIKE pattern of a text found anywhere: its own % and _ are plain characters. */
+const containing = (search: string): string => `%${search.replace(/[\\%_]/g, '\\$&')}%`;
+
 /** Applies the schema, idempotent; waits until the database accepts connections. */
 export async function migrate(pool: pg.Pool): Promise<void> {
     await waitForDatabase(pool);
@@ -82,21 +111,13 @@ export function createPgConversationStore(pool: Pick<pg.Pool, 'query'>): Convers
             );
             return fromRow(rows[0] as Row);
         },
-        // Cursor on (updated_at, id), in the order of newestFirst: the conversations_owner_listed index serves it.
-        // A search matches the shown title or a message the person reads (neither the opening message nor an action),
-        // upper and lower case aside, as conversationMentions does.
         async listFor({ owner, archived, search, after, limit }) {
             // A tampered token must not reach the uuid conversion of the database.
             if (after && !isConversationId(after.id)) throw new ChatError('invalid_page');
-            const { rows } = await pool.query<Row>(
-                `SELECT ${COLUMNS} FROM chat.conversations c
-                 WHERE owner = $1 AND archived = $2 AND listed AND ($3::timestamptz IS NULL OR (updated_at, id) < ($3::timestamptz, $4::uuid))
-                   AND ($6::text IS NULL OR strpos(lower(coalesce(custom_title, title)), lower($6)) > 0
-                     OR EXISTS (SELECT 1 FROM chat.messages m WHERE m.conversation_id = c.id AND NOT m.opening AND m.tool IS NULL
-                                AND strpos(lower(m.text), lower($6)) > 0))
-                 ORDER BY updated_at DESC, id DESC LIMIT $5`,
-                [owner, archived, after?.updatedAt ?? null, after?.id ?? null, limit, search ?? null]
-            );
+            const params = [owner, archived, after?.updatedAt ?? null, after?.id ?? null, limit];
+            const { rows } = !search
+                ? await pool.query<Row>(`SELECT ${COLUMNS} FROM chat.conversations WHERE ${PAGE} ${ORDER}`, params)
+                : await pool.query<Row>(search.length < TRIGRAM ? SHORT_SEARCH : INDEXED_SEARCH, [...params, containing(search)]);
             return rows.map(fromRow);
         },
         async find(id) {

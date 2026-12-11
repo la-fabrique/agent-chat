@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { describe, it } from 'node:test';
 import { createAgentCatalog } from '../src/agent-catalog/index.ts';
 import { createConversations } from '../src/conversations/application/conversations.ts';
+import { MAX_SEARCH_LENGTH } from '../src/conversations/domain/conversation-page.ts';
 import type { ChatMessage } from '../src/conversations/domain/message.ts';
 import { inMemoryConversations, inMemoryMessages } from './in-memory-stores.ts';
 
@@ -77,7 +78,25 @@ describe('searching the conversation list', () => {
         const id = await chat.converse('marie', ['When does my payslip come?']);
         await chat.conversations.archive(marie, id);
         assert.deepEqual(await chat.found(marie, 'payslip'), []);
-        assert.deepEqual(await chat.found(marie, 'payslip', true), []);
+        await assert.rejects(chat.found(marie, 'payslip', true), { code: 'invalid_page' });
+    });
+    it('finds a conversation by the answer Marie chose to a question of the agent', async () => {
+        const chat = build();
+        const id = await chat.converse('marie', ['When does my payslip come?']);
+        const questionId = randomUUID();
+        await chat.messages.saveQuestion(id, {
+            id: questionId,
+            role: 'assistant',
+            text: 'Which month?',
+            question: { toolCallId: 'call-1', choices: ['October', 'November'] }
+        });
+        await chat.messages.saveAnswer(id, questionId, 'November');
+        assert.deepEqual(await chat.found(marie, 'november'), [id]);
+    });
+    it('refuses a search longer than any word or phrase looked for', async () => {
+        const chat = build();
+        await assert.rejects(chat.found(marie, 'a'.repeat(MAX_SEARCH_LENGTH + 1)), { code: 'invalid_page' });
+        assert.deepEqual(await chat.found(marie, 'a'.repeat(MAX_SEARCH_LENGTH)), []);
     });
     it('does not search the opening message, which Marie never reads', async () => {
         const chat = build();

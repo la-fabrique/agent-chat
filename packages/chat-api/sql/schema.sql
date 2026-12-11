@@ -68,6 +68,13 @@ ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS tool_result text;
 ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS failed boolean NOT NULL DEFAULT false;
 ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS finished boolean NOT NULL DEFAULT false;
 
+-- Search of the conversation list: a text found anywhere (ILIKE '%…%') in the messages the person reads and in their
+-- answers. Trigram indexes serve it from three characters; pg_trgm is a trusted extension, which the owner of the
+-- database may create.
+CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA chat;
+CREATE INDEX IF NOT EXISTS messages_searched_text ON chat.messages USING gin (text chat.gin_trgm_ops) WHERE NOT opening AND tool IS NULL;
+CREATE INDEX IF NOT EXISTS messages_searched_answer ON chat.messages USING gin (answer chat.gin_trgm_ops) WHERE answer IS NOT NULL;
+
 -- What each person chose for the chat, with their account: one row once they chose, none before.
 CREATE TABLE IF NOT EXISTS chat.preferences (
     -- The person's username (preferred_username of the realm).

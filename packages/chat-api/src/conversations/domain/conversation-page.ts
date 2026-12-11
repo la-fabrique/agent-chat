@@ -7,6 +7,8 @@ import type { Conversation } from './conversation.ts';
 
 export const DEFAULT_PAGE_SIZE = 30;
 export const MAX_PAGE_SIZE = 100;
+/** Longer than any word or phrase a person looks for; the search also travels in every page token. */
+export const MAX_SEARCH_LENGTH = 200;
 
 /** Place of a conversation in the list: the date of its last message, then its identifier. */
 export type ListPosition = { updatedAt: Date; id: string };
@@ -22,12 +24,14 @@ export type ConversationPage = { conversations: Conversation[]; nextPageToken?: 
 type Token = { owner: string; archived: boolean; search?: string; updatedAt: string; id: string };
 
 /**
- * Page requested by the person; an unreadable size or token is refused. A search looks through the active
- * conversations only: an archived one comes back to the list before it can be found.
+ * Page requested by the person; an unreadable size or token, or a search too long, is refused. A search looks
+ * through the active conversations only: an archived one comes back to the list before it can be found, so a search
+ * of the archived list is refused rather than answered with active conversations.
  */
 export function listQueryOf(owner: string, request: ListRequest): ListQuery {
     const size = pageSizeOf(request.pageSize);
     const search = request.search?.trim();
+    if (search && (request.archived || search.length > MAX_SEARCH_LENGTH)) throw new ChatError('invalid_page');
     const query = search ? { owner, archived: false, search, size } : { owner, archived: request.archived, size };
     return request.pageToken ? { ...query, after: positionOf(request.pageToken, query) } : query;
 }
