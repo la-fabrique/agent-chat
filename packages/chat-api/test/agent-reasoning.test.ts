@@ -65,7 +65,7 @@ describe('reasoning of the agent', () => {
             catalog,
             store: inMemoryConversations(),
             messages: inMemoryMessages(),
-            tokens: { agentToken: async () => undefined },
+            tokens: { agentToken: async () => undefined, personTokenFor: async () => undefined },
             clock: { now: () => new Date(Date.UTC(2026, 10, 14) + ++tick * 1000) },
             ids: { next: randomUUID }
         };
