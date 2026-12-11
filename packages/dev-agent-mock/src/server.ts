@@ -105,13 +105,18 @@ async function play(
             continue;
         }
         if ('text' in step) stream.text(step.text);
+        else if ('reason' in step) stream.reason(step.reason);
+        else if ('encrypted' in step) stream.encrypted();
         else act(step, stream);
     }
     record.outcome = 'finished';
     stream.finish();
 }
 
-function act(step: Exclude<Step, { text: string } | { error: string } | { cut: true } | { ask: true }>, stream: EventStream): void {
+function act(
+    step: Exclude<Step, { text: string } | { reason: string } | { encrypted: true } | { error: string } | { cut: true } | { ask: true }>,
+    stream: EventStream
+): void {
     if ('wait' in step) return;
     const tool = 'act' in step ? step.act : 'call' in step ? step.call : step.result;
     if (!('inMessage' in step)) stream.endMessage();

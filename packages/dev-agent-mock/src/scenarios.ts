@@ -1,5 +1,5 @@
 /**
- * One step of a reply: a piece of text, an agent error, the connection closed without a word, a call to the
+ * One step of a reply: a piece of text, a piece of the agent's reasoning, a reasoning the agent keeps encrypted, an agent error, the connection closed without a word, a call to the
  * application's tool that asks the person the question the test configured, or one of the agent's own tools: called
  * with its result at once (`act`), called only (`call`) and given its result later (`result`). `inMessage`: called
  * in the middle of the message being written, which goes on after the result, as AG-UI allows. `wait` lets a step's
@@ -7,6 +7,8 @@
  */
 export type Step =
     | { text: string }
+    | { reason: string }
+    | { encrypted: true }
     | { error: string }
     | { cut: true }
     | { ask: true }
@@ -43,6 +45,11 @@ const SLOW_ACTION = (tool: ToolName): Step[] => [{ call: tool }, ...Array.from({
 
 const ANSWER: Step = { text: 'You have 12 days left.' };
 
+/** What the agent thinks before it answers that Marie cannot take three weeks off, in two pieces. */
+const REASONING: [Step, Step] = [{ reason: 'Marie has 12 days left; ' }, { reason: 'three weeks is 15 days.' }];
+
+const REFUSAL: Step = { text: 'No, you have 12 days left.' };
+
 export const SCENARIOS = {
     reply: { delayMs: 50, steps: [{ text: 'Yes, ' }, { text: 'all is ' }, { text: 'well.' }] },
     slow: {
@@ -76,6 +83,11 @@ export const SCENARIOS = {
     // The address arrives in two pieces: it must turn into a link once whole, while the reply is written.
     link: { delayMs: 50, steps: [{ text: 'The policy is here: https://intranet.' }, { text: 'example.com/hr/leave-policy' }] },
     'unsafe-link': { delayMs: 50, steps: [{ text: 'Read [the leave policy](javascript:alert(1)) first.' }] },
+    think: { delayMs: 50, steps: [...REASONING, REFUSAL] },
+    // The agent thinks as long as the slow reply above is written, between the two pieces of its reasoning.
+    'think-slowly': { delayMs: 250, steps: [REASONING[0], ...Array.from({ length: 20 }, () => ({ wait: true as const })), REASONING[1], REFUSAL] },
+    // Replies as `reply` does, once it has kept its reasoning to itself.
+    'think-unreadably': { delayMs: 50, steps: [{ encrypted: true }, { text: 'Yes, all is well.' }] },
     // The second action joins the first one's line while the first is still open in the browser.
     'act-twice-slowly': { delayMs: 250, steps: [...SLOW_ACTION('read_leave_balance'), ...SLOW_ACTION('read_team_calendar'), ANSWER] }
 } satisfies Record<string, Scenario>;

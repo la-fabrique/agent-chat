@@ -297,6 +297,40 @@
           "description": "Opens an action to see its input and result"
         }
       ]
+    },
+    {
+      "type": "dynamic",
+      "key": "seeAgentReasoning",
+      "scope": "aiChat",
+      "title": "AI Chat - see an agent's reasoning",
+      "description": "The chat keeps what the agent thinks, if readable, and shows it as a line, without sending it back.",
+      "steps": [
+        {
+          "from": "businessUser",
+          "to": "chatUi",
+          "description": "Writes to the agent"
+        },
+        {
+          "from": "chatUi",
+          "to": "chatApi",
+          "description": "Sends the message and follows the agent's reasoning"
+        },
+        {
+          "from": "chatApi",
+          "to": "aiAgent",
+          "description": "Runs the agent and streams its reasoning"
+        },
+        {
+          "from": "chatApi",
+          "to": "chatDb",
+          "description": "Saves the readable reasoning where it happened"
+        },
+        {
+          "from": "businessUser",
+          "to": "chatUi",
+          "description": "Opens the reasoning to read what the agent thought"
+        }
+      ]
     }
   ]
 }

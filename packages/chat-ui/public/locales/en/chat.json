@@ -110,6 +110,10 @@
         "ran_one": "Ran {{count}} action",
         "ran_other": "Ran {{count}} actions"
     },
+    "reasoning": {
+        "thinking": "Thinking…",
+        "thought": "Thought"
+    },
     "files": {
         "attach": "Attach files",
         "accepted": "Up to {{max}} files, {{size}} in all: PDF, image, text, CSV or JSON",

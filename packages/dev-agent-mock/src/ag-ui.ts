@@ -44,6 +44,7 @@ export class EventStream {
     readonly #response: ServerResponse;
     readonly #input: RunInput;
     #messageId: string | undefined;
+    #reasoningId: string | undefined;
     readonly #pending: string[] = [];
     readonly #calls = new Map<string, string>();
     #callCount = 0;
@@ -56,11 +57,32 @@ export class EventStream {
     }
 
     text(delta: string): void {
+        this.endReasoning();
         if (this.#messageId === undefined) {
             this.#messageId = randomUUID();
             this.#send({ type: 'TEXT_MESSAGE_START', messageId: this.#messageId, role: 'assistant' });
         }
         this.#send({ type: 'TEXT_MESSAGE_CONTENT', messageId: this.#messageId, delta });
+    }
+
+    /** A piece of the agent's reasoning, in a reasoning phase of its own that the next step closes. */
+    reason(delta: string): void {
+        this.#endText();
+        if (this.#reasoningId === undefined) {
+            this.#reasoningId = randomUUID();
+            this.#send({ type: 'REASONING_START', messageId: this.#reasoningId });
+            this.#send({ type: 'REASONING_MESSAGE_START', messageId: this.#reasoningId, role: 'reasoning' });
+        }
+        this.#send({ type: 'REASONING_MESSAGE_CONTENT', messageId: this.#reasoningId, delta });
+    }
+
+    /** A reasoning the agent keeps to itself: only its encrypted value, no text the person could read. */
+    encrypted(): void {
+        this.endMessage();
+        const messageId = randomUUID();
+        this.#send({ type: 'REASONING_START', messageId });
+        this.#send({ type: 'REASONING_ENCRYPTED_VALUE', subtype: 'message', entityId: messageId, encryptedValue: 'opaque' });
+        this.#send({ type: 'REASONING_END', messageId });
     }
 
     /** Calls the application's tool; the run then finishes, waiting for the person's answer in a later run. */
@@ -110,8 +132,20 @@ export class EventStream {
     }
 
     endMessage(): void {
+        this.endReasoning();
+        this.#endText();
+    }
+
+    #endText(): void {
         if (this.#messageId !== undefined) this.#send({ type: 'TEXT_MESSAGE_END', messageId: this.#messageId });
         this.#messageId = undefined;
+    }
+
+    endReasoning(): void {
+        if (this.#reasoningId === undefined) return;
+        this.#send({ type: 'REASONING_MESSAGE_END', messageId: this.#reasoningId });
+        this.#send({ type: 'REASONING_END', messageId: this.#reasoningId });
+        this.#reasoningId = undefined;
     }
 
     #send(event: Record<string, unknown>): void {

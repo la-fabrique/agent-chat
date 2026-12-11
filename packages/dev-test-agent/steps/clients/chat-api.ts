@@ -8,6 +8,8 @@ export type ConversationSummary = { id: string; agent: string; title: string; ar
 export type StoredQuestion = { choices: string[]; answer?: string };
 /** An action the agent ran itself: what it sent the tool, what it got back once it came, and whether the reply failed first. */
 export type StoredAction = { toolCallId: string; tool: string; input: string; result?: string; failed?: true; finished?: true };
+/** What the agent thought, as the chat keeps it; `ended` once it stopped thinking or its reply ended. */
+export type StoredReasoning = { text: string; ended?: true };
 /** A file attached to a message, as the chat keeps it. */
 export type StoredFile = { id: string; name: string; mimeType: string; size: number };
 export type StoredMessage = {
@@ -17,6 +19,7 @@ export type StoredMessage = {
     files?: StoredFile[];
     question?: StoredQuestion;
     action?: StoredAction;
+    reasoning?: StoredReasoning;
 };
 /** A file as the web app sends it. */
 export type SentFile = { name: string; mimeType: string; data: Buffer };

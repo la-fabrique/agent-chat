@@ -6,6 +6,7 @@ export { type AgUiClient, type Credentials, createAgUiClient } from './applicati
 export type { AgentRunner } from './application/ports.ts';
 export { type AskCalls, type AskedQuestion, answerOf, askedQuestion, NO_ANSWER, questionMessages, withChatTools } from './domain/ask-person.ts';
 export { type AgentFile, contentWithFiles, type SentFile } from './domain/files.ts';
+export { type ReasoningEvent, reasoningEvent } from './domain/reasoning.ts';
 export {
     customEvent,
     fromThread,
@@ -13,11 +14,13 @@ export {
     isRunFinished,
     isRunStarted,
     isTextMessageEnd,
+    isTextMessageStart,
     lastUserMessage,
     type RunEvent,
     type RunInput,
     type RunMessage,
     runError,
+    startedRun,
     textDelta,
     toThread
 } from './domain/run.ts';

@@ -68,6 +68,11 @@ ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS tool_result text;
 ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS failed boolean NOT NULL DEFAULT false;
 ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS finished boolean NOT NULL DEFAULT false;
 
+-- What the agent thought, never sent back to it: the text it streamed, and whether it ended, once the agent stopped
+-- thinking or its reply ended. Null on every other message.
+ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS reasoning text;
+ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS reasoning_ended boolean NOT NULL DEFAULT false;
+
 -- What each person chose for the chat, with their account: one row once they chose, none before.
 CREATE TABLE IF NOT EXISTS chat.preferences (
     -- The person's username (preferred_username of the realm).

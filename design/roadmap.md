@@ -133,3 +133,17 @@ Hypotheses to resolve: none.
 Epics:
 
 - Offer agents by group
+
+### C8. Marie sees why an agent answers
+
+Demo: Marie asks the "Leave" agent whether she can take three weeks off in August; while it works, a folded line
+"Thinking…" appears under its message. She opens it and reads why the agent answers no. She finds the line again when
+she reopens the conversation.
+
+Requires: nothing.
+
+Hypotheses to resolve: none.
+
+Epics:
+
+- See an agent's reasoning
