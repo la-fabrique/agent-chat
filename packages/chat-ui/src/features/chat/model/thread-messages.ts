@@ -1,4 +1,4 @@
-// Conversation as assistant-ui sees it: Marie's messages, the agent's replies, questions and actions. A reply not written
+// Conversation as assistant-ui sees it: Marie's messages, the agent's replies, questions, actions and reasoning. A reply not written
 // yet still has its place, so that its progress or its failure shows below the last message. Stable identifiers: a
 // piece that arrives does not recreate the block already shown, and actions in a row share the block of the first.
 import type { ThreadMessageLike } from '@assistant-ui/react';
@@ -17,6 +17,9 @@ export type ThreadQuestion = { choices: string[]; answer?: string; waiting: bool
 export type ActionState = 'running' | 'done' | 'failed' | 'interrupted';
 export type ThreadAction = { key: string; tool: string; input: string; result?: string; state: ActionState };
 
+/** What the agent thought; `thinking` while it still thinks in the reply being written. */
+export type ThreadReasoning = { text: string; thinking: boolean };
+
 /** `failure`: what the agent said when the reply failed; `last`: the reply Marie can ask again. */
 export type ThreadItem =
     | { id: string; role: 'user'; text: string; files?: StoredFile[] }
@@ -29,9 +32,13 @@ export type ThreadItem =
           failure?: string;
           question?: ThreadQuestion;
           actions?: ThreadAction[];
+          reasoning?: ThreadReasoning;
       };
 
-type Shown = StoredMessage | { id: string; role: 'assistant'; text: string; actions: ThreadAction[] };
+type Shown =
+    | Omit<StoredMessage, 'reasoning'>
+    | { id: string; role: 'assistant'; text: string; actions: ThreadAction[] }
+    | { id: string; role: 'assistant'; text: string; reasoning: ThreadReasoning };
 
 const PENDING_REPLY = 'pending-reply';
 
@@ -56,17 +63,26 @@ export function threadItemsOf(conversation: Conversation, streaming: boolean): T
             last,
             ...(last && failure ? { failure } : {}),
             ...(question ? { question } : {}),
-            ...('actions' in message ? { actions: message.actions } : {})
+            ...('actions' in message ? { actions: message.actions } : {}),
+            ...('reasoning' in message ? { reasoning: message.reasoning } : {})
         };
     });
 }
 
-/** The messages, each run of actions in a row gathered under the identifier of its first one. */
+/**
+ * The messages, each run of actions in a row gathered under the identifier of its first one. A reasoning not ended is
+ * still thinking only in the reply being written: a stopped or failed reply ended it.
+ */
 function withActionsInRows(conversation: Conversation, streaming: boolean): Shown[] {
     const from = replyStart(conversation);
     const shown: Shown[] = [];
     const met = new Map<string, number>();
     conversation.messages.forEach((message, index) => {
+        if (message.reasoning) {
+            const thinking = !message.reasoning.ended && index >= from && streaming && !conversation.failure;
+            shown.push({ id: message.id, role: 'assistant', text: '', reasoning: { text: message.reasoning.text, thinking } });
+            return;
+        }
         if (!message.action) {
             shown.push(message);
             return;

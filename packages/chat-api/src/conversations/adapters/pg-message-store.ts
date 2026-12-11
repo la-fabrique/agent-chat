@@ -18,10 +18,12 @@ type Row = {
     tool_result: string | null;
     failed: boolean;
     finished: boolean;
+    reasoning: string | null;
+    reasoning_ended: boolean;
     opening: boolean;
 };
 
-const COLUMNS = 'id, role, text, choices, answer, tool_call_id, tool, tool_input, tool_result, failed, finished, opening';
+const COLUMNS = 'id, role, text, choices, answer, tool_call_id, tool, tool_input, tool_result, failed, finished, reasoning, reasoning_ended, opening';
 
 type FileRow = { message_id: string; id: string; name: string; mime_type: string; size: number; content?: Buffer };
 
@@ -41,6 +43,7 @@ function withFiles(messages: ChatMessage[], files: FileRow[]): ChatMessage[] {
 function fromRow(row: Row): ChatMessage {
     const { id, role, text, choices, answer, tool_call_id } = row;
     if (row.tool !== null) return { id, role, text, action: actionOf(row, row.tool) };
+    if (row.reasoning !== null) return { id, role, text, reasoning: row.reasoning_ended ? { text: row.reasoning, ended: true } : { text: row.reasoning } };
     if (row.opening) return { id, role, text, opening: true };
     if (!choices) return { id, role, text };
     // A question saved before the column existed was identified by the agent's call.
@@ -95,7 +98,8 @@ export function createPgMessageStore(pool: Pick<pg.Pool, 'query'>): MessageStore
             await pool.query(
                 `INSERT INTO chat.messages (conversation_id, id, role, text) VALUES ($1, $2, 'assistant', $3)
                  ON CONFLICT (conversation_id, id) DO UPDATE SET text = EXCLUDED.text
-                 WHERE chat.messages.role = 'assistant' AND chat.messages.choices IS NULL AND chat.messages.tool IS NULL`,
+                 WHERE chat.messages.role = 'assistant' AND chat.messages.choices IS NULL AND chat.messages.tool IS NULL
+                 AND chat.messages.reasoning IS NULL`,
                 [conversationId, reply.id, reply.text]
             );
         },
@@ -116,6 +120,14 @@ export function createPgMessageStore(pool: Pick<pg.Pool, 'query'>): MessageStore
                  SET tool_input = EXCLUDED.tool_input, tool_result = EXCLUDED.tool_result, failed = EXCLUDED.failed, finished = EXCLUDED.finished
                  WHERE chat.messages.tool IS NOT NULL`,
                 [conversationId, id, action.toolCallId, action.tool, action.input, action.result ?? null, action.failed ?? false, action.finished ?? false]
+            );
+        },
+        async saveReasoning(conversationId, { id, reasoning }) {
+            await pool.query(
+                `INSERT INTO chat.messages (conversation_id, id, role, text, reasoning, reasoning_ended) VALUES ($1, $2, 'assistant', '', $3, $4)
+                 ON CONFLICT (conversation_id, id) DO UPDATE SET reasoning = EXCLUDED.reasoning, reasoning_ended = EXCLUDED.reasoning_ended
+                 WHERE chat.messages.reasoning IS NOT NULL`,
+                [conversationId, id, reasoning.text, reasoning.ended ?? false]
             );
         },
         async saveAnswer(conversationId, questionId, choice) {

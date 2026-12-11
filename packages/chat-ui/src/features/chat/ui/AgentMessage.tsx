@@ -1,7 +1,7 @@
 // The agent's reply in the thread: its text, formatted, then what the agent said if the reply failed. A reply being
 // written shows an indicator. Below a finished reply: copy its text, and ask again for the last one, even when it
 // failed before any text or ended on an action. Below a question of the agent: its choices, or Marie's answer. The
-// actions it runs take a block of their own, which shows only them. A block that follows another of the agent's goes
+// actions it runs, and what it thinks, take a block of their own, which shows only them. A block that follows another of the agent's goes
 // on from it, without the agent's avatar.
 import { MessagePrimitive, type TextMessagePartComponent } from '@assistant-ui/react';
 import { cn } from 'cn';
@@ -14,6 +14,7 @@ import { Markdown } from '../../../shared/ui/Markdown.tsx';
 import type { ThreadItem } from '../model/thread-messages.ts';
 import { ActionLines, type OpenLines } from './ActionLines.tsx';
 import { QuestionChoices } from './QuestionChoices.tsx';
+import { ReasoningLine } from './ReasoningLine.tsx';
 
 type Reply = Extract<ThreadItem, { role: 'assistant' }>;
 
@@ -84,9 +85,10 @@ export function AgentMessage({
             {/* items-start sizes each block to its content: without a cap, a long code line would widen the reply
                 past the column and scroll the whole thread horizontally. */}
             <div className="flex min-w-0 flex-1 flex-col items-start gap-2 *:max-w-full">
-                {reply?.actions ? (
+                {reply?.actions || reply?.reasoning ? (
                     <>
-                        <ActionLines actions={reply.actions} {...lines} />
+                        {reply.actions && <ActionLines actions={reply.actions} {...lines} />}
+                        {reply.reasoning && <ReasoningLine id={reply.id} reasoning={reply.reasoning} {...lines} />}
                         {reply.failure && <ErrorAlert data-testid="reply-failure">{reply.failure}</ErrorAlert>}
                         {onRegenerate && <ResponseActions text="" onRegenerate={onRegenerate} />}
                     </>

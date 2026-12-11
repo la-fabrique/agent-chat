@@ -68,6 +68,11 @@ ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS tool_result text;
 ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS failed boolean NOT NULL DEFAULT false;
 ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS finished boolean NOT NULL DEFAULT false;
 
+-- What the agent thought, never sent back to it: the text it streamed, and whether it ended, once the agent stopped
+-- thinking or its reply ended. Null on every other message.
+ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS reasoning text;
+ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS reasoning_ended boolean NOT NULL DEFAULT false;
+
 -- Search of the conversation list: a text found anywhere (ILIKE '%…%') in the messages the person reads and in their
 -- answers. Trigram indexes serve it from three characters; pg_trgm is a trusted extension, which the owner of the
 -- database may create.

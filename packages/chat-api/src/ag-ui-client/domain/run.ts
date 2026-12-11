@@ -47,6 +47,9 @@ export const fromThread = (event: RunEvent, threadId: string): RunEvent => ('thr
 
 export const isRunStarted = (event: RunEvent): boolean => event.type === 'RUN_STARTED';
 
+/** The run the agent started; undefined for any other event, or a start that does not name its run. */
+export const startedRun = (event: RunEvent): string | undefined => (isRunStarted(event) && typeof event.runId === 'string' ? event.runId : undefined);
+
 export const isRunFinished = (event: RunEvent): boolean => event.type === 'RUN_FINISHED';
 
 /** Information of the chat itself, carried as an AG-UI custom event so that the stream stays pure AG-UI. */
@@ -60,5 +63,7 @@ export function textDelta(event: RunEvent): { messageId: string; delta: string }
     const { messageId, delta } = event;
     return typeof messageId === 'string' && typeof delta === 'string' ? { messageId, delta } : undefined;
 }
+
+export const isTextMessageStart = (event: RunEvent): boolean => event.type === 'TEXT_MESSAGE_START';
 
 export const isTextMessageEnd = (event: RunEvent): boolean => event.type === 'TEXT_MESSAGE_END';

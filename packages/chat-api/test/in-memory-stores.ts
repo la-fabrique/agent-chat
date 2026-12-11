@@ -73,7 +73,8 @@ export function inMemoryMessages(): MessageStore {
             const messages = of(conversationId);
             const index = messages.findIndex(m => m.id === reply.id);
             if (index === -1) byConversation.set(conversationId, [...messages, reply]);
-            else if (messages[index]?.role === 'assistant' && !messages[index]?.question && !messages[index]?.action) messages[index] = reply;
+            else if (messages[index]?.role === 'assistant' && !messages[index]?.question && !messages[index]?.action && !messages[index]?.reasoning)
+                messages[index] = reply;
         },
         saveQuestion: async (conversationId, question) => {
             const messages = of(conversationId);
@@ -85,6 +86,12 @@ export function inMemoryMessages(): MessageStore {
             const index = messages.findIndex(m => m.id === action.id);
             if (index === -1) byConversation.set(conversationId, [...messages, action]);
             else if (messages[index]?.action) messages[index] = action;
+        },
+        saveReasoning: async (conversationId, reasoning) => {
+            const messages = of(conversationId);
+            const index = messages.findIndex(m => m.id === reasoning.id);
+            if (index === -1) byConversation.set(conversationId, [...messages, reasoning]);
+            else if (messages[index]?.reasoning) messages[index] = reasoning;
         },
         saveAnswer: async (conversationId, questionId, choice) => {
             const messages = of(conversationId);

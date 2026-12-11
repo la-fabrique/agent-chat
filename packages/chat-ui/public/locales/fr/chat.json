@@ -26,6 +26,7 @@
         "resend": "Renvoyer",
         "exchanges": "Échanges",
         "thread": "Conversation",
+        "latest": "Aller au dernier message",
         "archived": "· archivée",
         "streamLost": "réponse interrompue : le flux de la réponse est coupé"
     },
@@ -111,6 +112,10 @@
         "ran_one": "{{count}} action exécutée",
         "ran_many": "{{count}} actions exécutées",
         "ran_other": "{{count}} actions exécutées"
+    },
+    "reasoning": {
+        "thinking": "Réflexion…",
+        "thought": "Réflexion"
     },
     "files": {
         "attach": "Joindre des fichiers",

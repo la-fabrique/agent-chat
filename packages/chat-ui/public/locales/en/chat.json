@@ -26,6 +26,7 @@
         "resend": "Resend",
         "exchanges": "Exchanges",
         "thread": "Conversation",
+        "latest": "Go to the latest message",
         "archived": "· archived",
         "streamLost": "reply interrupted: the reply stream was cut"
     },
@@ -110,6 +111,10 @@
         "interrupted": ", interrupted",
         "ran_one": "Ran {{count}} action",
         "ran_other": "Ran {{count}} actions"
+    },
+    "reasoning": {
+        "thinking": "Thinking…",
+        "thought": "Thought"
     },
     "files": {
         "attach": "Attach files",

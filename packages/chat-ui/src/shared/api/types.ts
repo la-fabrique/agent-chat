@@ -1,15 +1,19 @@
 // Types of the contract between the web app and the chat API (packages/chat-api, /api routes). A reply streams as
 // AG-UI events, relayed unchanged from the agent, plus one custom event of the chat naming the conversation.
 
-/** AG-UI event of a reply; the types the web app does not show (reasoning, other tool events) are ignored. */
+/** AG-UI event of a reply; the types the web app does not show (encrypted reasoning, other tool events) are ignored. */
 export type RunEvent =
-    | { type: 'RUN_STARTED' | 'RUN_FINISHED' }
+    | { type: 'RUN_STARTED'; runId: string }
+    | { type: 'RUN_FINISHED' }
     | { type: 'TOOL_CALL_START'; toolCallId: string; toolCallName: string }
     | { type: 'TOOL_CALL_ARGS'; toolCallId: string; delta: string }
     | { type: 'TOOL_CALL_END'; toolCallId: string }
     | { type: 'TOOL_CALL_RESULT'; toolCallId: string; content: unknown }
     | { type: 'TEXT_MESSAGE_START' | 'TEXT_MESSAGE_END'; messageId: string }
     | { type: 'TEXT_MESSAGE_CONTENT' | 'TEXT_MESSAGE_CHUNK'; messageId: string; delta: string }
+    | { type: 'REASONING_MESSAGE_CONTENT'; messageId: string; delta: string }
+    | { type: 'REASONING_MESSAGE_CHUNK'; messageId?: string; delta?: string }
+    | { type: 'REASONING_MESSAGE_END'; messageId: string }
     | { type: 'RUN_ERROR'; code?: string; message: string }
     | { type: 'CUSTOM'; name: string; value: unknown }
     | { type: string };
@@ -40,12 +44,15 @@ export type StoredQuestion = { choices: string[]; answer?: string };
  */
 export type StoredAction = { toolCallId: string; tool: string; input: string; result?: string; failed?: true; finished?: true };
 
+/** What the agent thought, as it could be read; `ended` once it stopped thinking or its reply ended. */
+export type StoredReasoning = { text: string; ended?: true };
+
 /** A file Marie attached to her message, as the chat keeps it; its bytes are read on their own route. */
 export type StoredFile = { id: string; name: string; mimeType: string; size: number };
 
 /**
  * A message of a conversation as the chat keeps it: text, the files Marie attached, for a question of the agent its
- * choices, or an action.
+ * choices, an action, or what the agent thought.
  */
 export type StoredMessage = {
     id: string;
@@ -54,6 +61,7 @@ export type StoredMessage = {
     files?: StoredFile[];
     question?: StoredQuestion;
     action?: StoredAction;
+    reasoning?: StoredReasoning;
 };
 
 /** A file Marie sends with her message, its bytes in base64. */

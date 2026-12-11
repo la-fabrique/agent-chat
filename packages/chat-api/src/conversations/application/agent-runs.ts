@@ -22,10 +22,14 @@ import {
     isRunFinished,
     isRunStarted,
     isTextMessageEnd,
+    isTextMessageStart,
+    type ReasoningEvent,
     type RunEvent,
     type RunInput,
+    reasoningEvent,
     runError,
     startedCall,
+    startedRun,
     textDelta,
     toolCallEvent,
     toThread,
@@ -37,7 +41,17 @@ import type { Language } from '../../shared/language.ts';
 import { failUnfinished, finishUnfinished, followAction, type RunActions } from '../domain/action.ts';
 import { type Conversation, isConversationId, isOwnedBy, shownTitle, titleOf } from '../domain/conversation.ts';
 import type { FileContent } from '../domain/file.ts';
-import { type ActionMessage, addToReply, breakReplies, newReplies, type QuestionMessage, repliesOf, type Turn } from '../domain/message.ts';
+import {
+    type ActionMessage,
+    addToReply,
+    breakReplies,
+    newReplies,
+    type QuestionMessage,
+    type ReasoningMessage,
+    repliesOf,
+    type Turn
+} from '../domain/message.ts';
+import { endReasoning, followReasoning, newRunReasoning } from '../domain/reasoning.ts';
 import { createLiveRuns, type LiveRun } from './live-runs.ts';
 import type { Clock, ConversationStore, IdGenerator, MessageStore, TokenSource } from './ports.ts';
 import { isOpeningTurn, openingFor, toAgentMessages, turnFor } from './turns.ts';
@@ -110,6 +124,7 @@ export function createAgentRuns<S extends CallerLike>(deps: {
         const replies = newReplies();
         const calls: AskCalls = new Map();
         const actions: RunActions = new Map();
+        const reasoning = newRunReasoning();
         let conversationId: string | undefined;
         let savedAt = 0;
         let failed = false;
@@ -117,6 +132,7 @@ export function createAgentRuns<S extends CallerLike>(deps: {
         const save = async () => {
             if (!conversationId) return;
             for (const reply of repliesOf(replies)) await messages.saveReply(conversationId, reply);
+            for (const thought of reasoning.messages.values()) await messages.saveReasoning(conversationId, thought);
             savedAt = clock.now().getTime();
         };
         // The text written before an action or a question is saved first, so that it keeps its place before it.
@@ -130,20 +146,36 @@ export function createAgentRuns<S extends CallerLike>(deps: {
             const changed = followAction(actions, step, () => ids.next());
             if (changed && step.kind !== 'input') await messages.saveAction(conversationId, changed);
         };
+        // A reasoning is saved as soon as it appears, with the text before it, so that it keeps its place before what
+        // comes after it.
+        const think = async (step: ReasoningEvent) => {
+            const followed = conversationId ? followReasoning(reasoning, step) : undefined;
+            if (!followed || !conversationId) return;
+            if (followed.started) await breakText(followed.changed.id);
+            else if (step.kind === 'end') await messages.saveReasoning(conversationId, followed.changed);
+        };
+        const stopThinking = async () => {
+            if (!conversationId) return;
+            for (const thought of endReasoning(reasoning)) await messages.saveReasoning(conversationId, thought);
+        };
         try {
             for await (const event of events) {
                 // Stopped, the agent's client ends the stream on an error of its own: the reply did not fail.
                 if (current.signal.aborted && isAbortError(event)) break;
                 current.push(fromThread(event, sent.threadId));
+                reasoning.runId = startedRun(event) ?? reasoning.runId;
                 if (!conversationId && isRunStarted(event)) {
                     const conversation = await record(sent);
                     conversationId = conversation.id;
                     current.push(customEvent('conversation', { conversationId, title: shownTitle(conversation), listed: conversation.listed }));
                 }
                 const text = textDelta(event);
-                if (text) addToReply(replies, text.messageId, text.delta);
-                if (isTextMessageEnd(event) || (text && clock.now().getTime() - savedAt >= SAVE_INTERVAL_MS)) await save();
                 const call = startedCall(event);
+                if (text || call || isTextMessageStart(event)) await stopThinking();
+                if (text) addToReply(replies, text.messageId, text.delta);
+                const thought = reasoningEvent(event);
+                if (thought) await think(thought);
+                if (isTextMessageEnd(event) || ((text || thought?.kind === 'text') && clock.now().getTime() - savedAt >= SAVE_INTERVAL_MS)) await save();
                 if (call) await breakText(call);
                 const asked = askedQuestion(calls, event);
                 if (asked && conversationId) {
@@ -163,7 +195,7 @@ export function createAgentRuns<S extends CallerLike>(deps: {
             if (!conversationId || (failed && isOpeningTurn(sent.turn))) await withdraw(sent).catch(() => undefined);
             await save().catch((e: unknown) => current.push(runError(...failureOf(e))));
             const ended = failed ? failUnfinished(actions) : finished ? finishUnfinished(actions) : [];
-            if (conversationId) await saveActions(conversationId, ended).catch((e: unknown) => current.push(runError(...failureOf(e))));
+            if (conversationId) await saveEnded(conversationId, ended, endReasoning(reasoning)).catch((e: unknown) => current.push(runError(...failureOf(e))));
             live.release(sent.threadId);
         }
     }
@@ -202,8 +234,9 @@ export function createAgentRuns<S extends CallerLike>(deps: {
         );
     }
 
-    async function saveActions(conversationId: string, actions: ActionMessage[]): Promise<void> {
+    async function saveEnded(conversationId: string, actions: ActionMessage[], thoughts: ReasoningMessage[]): Promise<void> {
         for (const action of actions) await messages.saveAction(conversationId, action);
+        for (const thought of thoughts) await messages.saveReasoning(conversationId, thought);
     }
 
     /**

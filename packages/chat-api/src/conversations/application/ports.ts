@@ -5,7 +5,7 @@ import type { CatalogAgent } from '../../agent-catalog/index.ts';
 import type { Conversation } from '../domain/conversation.ts';
 import type { ListQuery } from '../domain/conversation-page.ts';
 import type { FileContent } from '../domain/file.ts';
-import type { ActionMessage, ChatMessage, QuestionMessage } from '../domain/message.ts';
+import type { ActionMessage, ChatMessage, QuestionMessage, ReasoningMessage } from '../domain/message.ts';
 
 export interface ConversationStore {
     /**
@@ -35,12 +35,14 @@ export interface MessageStore {
     startTurn(conversationId: string, question: ChatMessage, files: FileContent[]): Promise<void>;
     /** The files of the conversation among `fileIds`, with their bytes, in the order they were attached. */
     fileContents(conversationId: string, fileIds: string[]): Promise<FileContent[]>;
-    /** Adds the agent's reply, or replaces its text; never touches a message of the person or a question. */
+    /** Adds the agent's reply, or replaces its text; never touches a message of the person, a question, an action or a reasoning. */
     saveReply(conversationId: string, reply: ChatMessage): Promise<void>;
     /** Adds the agent's question, under an identifier of the chat. */
     saveQuestion(conversationId: string, question: QuestionMessage): Promise<void>;
     /** Adds the agent's action, or updates its input, result and failure; keeps the place of its first save. */
     saveAction(conversationId: string, action: ActionMessage): Promise<void>;
+    /** Adds what the agent thought, or updates its text and end; keeps the place of its first save. */
+    saveReasoning(conversationId: string, reasoning: ReasoningMessage): Promise<void>;
     /** Records the person's answer to a question; ChatError question_answered when it already has one. */
     saveAnswer(conversationId: string, questionId: string, choice: string): Promise<void>;
     /** Takes back the answer of a run the agent never started: the question waits again. */
