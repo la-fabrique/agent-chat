@@ -13,7 +13,11 @@ export interface ConversationStore {
      * keeps its title and stays listed once it is, a conversation without either takes them; returns it.
      */
     record(conversation: Conversation): Promise<Conversation>;
-    /** At most `limit` listed conversations of the requested page, newest first (order of `newestFirst`). */
+    /**
+     * At most `limit` listed conversations of the requested page, newest first (order of `newestFirst`); with a search,
+     * only those that mention it, upper and lower case aside, in their shown title, a message the person reads or
+     * one of their answers (never the opening message nor an action).
+     */
     listFor(query: Omit<ListQuery, 'size'> & { limit: number }): Promise<Conversation[]>;
     find(id: string): Promise<Conversation | undefined>;
     /** Removes the conversation and its messages. */

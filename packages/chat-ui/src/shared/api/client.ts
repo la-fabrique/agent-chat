@@ -61,9 +61,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 const id = encodeURIComponent;
 
-function pageQuery({ archived, pageSize, pageToken }: PageRequest): string {
+function pageQuery({ archived, search, pageSize, pageToken }: PageRequest): string {
     const query = new URLSearchParams();
     if (archived) query.set('archived', 'true');
+    if (search) query.set('search', search);
     if (pageSize) query.set('pageSize', String(pageSize));
     if (pageToken) query.set('pageToken', pageToken);
     return query.size ? `?${query}` : '';

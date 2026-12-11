@@ -81,6 +81,8 @@
         "title": "My conversations",
         "none": "No conversation.",
         "noneArchived": "No archived conversation.",
+        "search": "Search my conversations",
+        "noneFound": "No conversation mentions “{{search}}”.",
         "showMore": "Show more",
         "loading": "Loading…",
         "end": "No other conversation.",

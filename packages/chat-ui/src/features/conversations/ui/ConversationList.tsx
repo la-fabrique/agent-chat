@@ -1,11 +1,13 @@
-// The person's most recent conversations, in the sidebar, each by its title and the name of its agent; a click reopens
-// it, its menu (on hover) renames or archives it. "Show more", always present, opens the page of all conversations:
+// The person's most recent conversations, in the sidebar, each by its title and the name of its agent, or those that
+// mention what the person types in the search box above them; a click reopens it, its menu (on hover) renames or
+// archives it. "Show more", always present, opens the page of all conversations:
 // it is the only way to the archived conversations.
 import { ErrorAlert } from 'core-ui/Feedback';
 import { buttonVariants } from 'core-ui/primitives/button';
-import { SidebarGroup, SidebarGroupContent } from 'core-ui/primitives/sidebar';
+import { SidebarGroup, SidebarGroupContent, SidebarInput } from 'core-ui/primitives/sidebar';
 import { SidebarMenu, SidebarMenuAction, SidebarMenuButton, SidebarMenuItem } from 'core-ui/primitives/sidebar-menu';
 import { ListIcon } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, NavLink, useMatch } from 'react-router';
 import type { ConversationSummary } from '../../../shared/api/types.ts';
@@ -59,13 +61,23 @@ function ConversationItem({ conversation, onChanged }: { conversation: Conversat
 
 export function ConversationList({ version, onChanged }: { version: number; onChanged: ConversationChange }) {
     const { t } = useTranslation();
-    const state = useConversations(version);
+    const [search, setSearch] = useState('');
+    const state = useConversations(version, search);
     return (
         <section aria-label={t('conversations.title')} className="flex flex-col">
+            <div className="px-2 pb-1">
+                <SidebarInput
+                    type="search"
+                    aria-label={t('conversations.search')}
+                    placeholder={t('conversations.search')}
+                    value={search}
+                    onChange={e => setSearch(e.target.value)}
+                />
+            </div>
             {state.status === 'error' && <ErrorAlert className="mx-2">{state.message}</ErrorAlert>}
             {state.status === 'ready' && state.conversations.length === 0 && (
                 <p className="px-4 py-2 text-sm text-muted-foreground" data-testid="no-conversation">
-                    {t('conversations.none')}
+                    {state.search ? t('conversations.noneFound', { search: state.search }) : t('conversations.none')}
                 </p>
             )}
             {state.status === 'ready' && state.conversations.length > 0 && (

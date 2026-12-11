@@ -101,6 +101,11 @@ export class ChatApi {
         return (await this.json<{ conversations: ConversationSummary[] }>('GET', `/api/conversations?archived=${archived}`)).conversations;
     }
 
+    /** First page of the person's conversations that mention the text. */
+    async search(text: string): Promise<ConversationSummary[]> {
+        return (await this.json<{ conversations: ConversationSummary[] }>('GET', `/api/conversations?search=${encodeURIComponent(text)}`)).conversations;
+    }
+
     rename(conversationId: string, title: string): Promise<ConversationSummary> {
         return this.json('POST', `/api/conversations/${conversationId}/rename`, { title });
     }

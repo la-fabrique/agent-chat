@@ -56,7 +56,8 @@ language without its file uses the chat's texts.
 | `OTEL_*` | | OpenTelemetry export (traces and metrics); `OTEL_SDK_DISABLED=true` without a collector |
 
 `GET /health` answers 200 once the database answers. The chat API creates and updates its schema (`chat`) itself at
-start: its database user needs the right to create a schema (owning the database is enough).
+start: its database user needs the right to create a schema and the trusted extension `pg_trgm`, from PostgreSQL's
+contrib modules (owning the database is enough).
 
 **Links to other apps.** The bottom of the chat's menu shows links to the company's other apps, each to the people
 of its Keycloak groups. Mount a JSON file and point `APP_LINKS_FILE` to it; it is read at start, so restart the chat
