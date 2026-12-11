@@ -1,6 +1,6 @@
 ---
 name: Search conversations
-status: todo
+status: done
 milestone: C9
 priority: 1
 adr: [3]
