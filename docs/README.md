@@ -9,6 +9,7 @@
   - [Declare your agent](agents/how-to/declare.md), take it out, remove it
   - [Protect it with a fixed token](agents/how-to/fixed-token.md)
   - [Protect it with OpenID Connect](agents/how-to/oidc.md)
+  - [Learn who writes to it](agents/how-to/person-token.md)
   - [Ask the person before acting](agents/how-to/ask-the-person.md)
 - Reference:
   - [Agent contract](agents/reference/agent-contract.md): what your agent receives and sends back

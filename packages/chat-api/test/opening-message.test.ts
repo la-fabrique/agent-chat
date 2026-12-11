@@ -68,7 +68,7 @@ describe('an agent that speaks first', () => {
             catalog,
             store: inMemoryConversations(),
             messages: inMemoryMessages(),
-            tokens: { agentToken: async () => undefined },
+            tokens: { agentToken: async () => undefined, personTokenFor: async () => undefined },
             clock: { now: () => new Date(Date.UTC(2026, 11, 8) + ++tick * 1000) },
             ids: { next: randomUUID }
         };

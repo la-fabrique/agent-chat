@@ -6,14 +6,31 @@
 export type AgentAuth = { mode: 'none' } | { mode: 'static' } | { mode: 'oidc'; audience: string };
 
 /**
- * Agent offered by the chat: its identifier, the name and description shown, where and how to reach it, and the
- * message the chat sends it to open a conversation, when it speaks first.
+ * Agent offered by the chat: its identifier, the name and description shown, where and how to reach it, the audience of
+ * the person's token it gets when it needs to know who writes, and the message the chat sends it to open a
+ * conversation, when it speaks first.
  */
-export type CatalogAgent = { agent: string; name: string; description: string; agUiUrl: URL; auth: AgentAuth; openingMessage?: string };
+export type CatalogAgent = {
+    agent: string;
+    name: string;
+    description: string;
+    agUiUrl: URL;
+    auth: AgentAuth;
+    personAudience?: string;
+    openingMessage?: string;
+};
 
 export type ResourceRef = { namespace: string; name: string; tag: string };
 
-export type DeclaredAgent = { ref: ResourceRef; title: string; description: string; speaksAgUi: boolean; auth: AgentAuth; openingMessage?: string };
+export type DeclaredAgent = {
+    ref: ResourceRef;
+    title: string;
+    description: string;
+    speaksAgUi: boolean;
+    auth: AgentAuth;
+    personAudience?: string;
+    openingMessage?: string;
+};
 
 export type AgentDeployment = { target: ResourceRef; ready: boolean; agUiUrl: URL | undefined };
 
@@ -42,6 +59,7 @@ export function offeredAgents(declared: DeclaredAgent[], deployments: AgentDeplo
             description: agent.description,
             agUiUrl,
             auth: agent.auth,
+            ...(agent.personAudience ? { personAudience: agent.personAudience } : {}),
             ...(agent.openingMessage ? { openingMessage: agent.openingMessage } : {})
         });
     }

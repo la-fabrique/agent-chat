@@ -78,7 +78,7 @@ describe('files sent to the agent', () => {
             catalog: { list: async () => [leave], find: async () => leave },
             store: inMemoryConversations(),
             messages: inMemoryMessages(),
-            tokens: { agentToken: async () => undefined },
+            tokens: { agentToken: async () => undefined, personTokenFor: async () => undefined },
             clock: { now: () => new Date() },
             ids: { next: randomUUID }
         };

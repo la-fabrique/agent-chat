@@ -93,7 +93,8 @@ In the realm the chat uses:
   token, and a *Group Membership* mapper adds the person's groups (claim `groups`, full group path off), for the
   links to other apps.
 - **`chat-api`**: confidential client, service account only (no standard flow, no direct access grants), with
-  *Standard token exchange* on: it exchanges the person's token for one meant for the agent registry.
+  *Standard token exchange* on: it exchanges the person's token for one meant for the agent registry, or for an agent
+  that needs to know who writes.
 - **`agent-registry`**: client scope with an *audience* mapper adding `agent-registry` and a *Group Membership*
   mapper (claim `groups`, full group path off), set as an **optional** scope of `chat-api` and of whoever declares
   agents.
@@ -103,6 +104,10 @@ In the realm the chat uses:
 - **One client scope per `oidc` agent**, named after the agent's `la-fabrique.github.io/audience`, with an
   *audience* mapper adding that same audience, set as an optional scope of `chat-api`. The chat API asks for that
   scope to get a token for the agent.
+- **One client scope per person audience**, named after an agent's `la-fabrique.github.io/person-audience`, with an
+  *audience* mapper adding that same audience (and a *Group Membership* mapper if the agent's tools check groups), set
+  as an optional scope of `chat-api`. The chat API exchanges the person's token for that scope on every run. The
+  development realm has `leave-api`, used by the scenarios.
 
 `packages/iam-keycloak/realm-agents.json` is the development realm with all of this, for reference.
 

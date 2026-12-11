@@ -14,7 +14,7 @@ import {
     type UserMessage
 } from './clients/chat-api.ts';
 import { KeycloakAdmin } from './clients/keycloak-admin.ts';
-import { serviceAccountToken, signIn } from './clients/oidc.ts';
+import { serviceAccountToken, signIn, type VerifiedClaims, verifiedClaims } from './clients/oidc.ts';
 
 defineParameterType({ name: 'quoted', regexp: /"([^"]+)"/, transformer: (text: string) => text });
 
@@ -115,6 +115,7 @@ export class ScenarioWorld extends World {
             fixedToken?: 'stored' | 'missing';
             openingMessage?: string;
             groups?: string[];
+            personAudience?: string;
         } = {}
     ): Promise<string> {
         const name = options.titled === false ? title : `${title.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')}-${randomUUID().slice(0, 8)}`;
@@ -125,6 +126,7 @@ export class ScenarioWorld extends World {
             description: options.description,
             openingMessage: options.openingMessage,
             groups: options.groups,
+            personAudience: options.personAudience,
             ...(options.fixedToken ? { auth: 'static' } : {})
         };
         if (options.fixedToken) await this.requireFixedToken(name, options.fixedToken);
@@ -148,6 +150,16 @@ export class ScenarioWorld extends World {
     /** The runs the agent received, oldest first. */
     async runsOf(title: string): Promise<AgentRun[]> {
         return agentMock.runs(this.agentId(title));
+    }
+
+    /** The person's token checked as the agent's tool would check it: signed and issued by the company's accounts. */
+    checkedPersonToken(token: string): Promise<VerifiedClaims> {
+        return verifiedClaims(OIDC_ISSUER, token);
+    }
+
+    /** The subject the company's accounts give the person in every token. */
+    subjectOf(person: string): Promise<string> {
+        return keycloakAdmin.userId(person.toLowerCase());
     }
 
     /** Group membership follows the account, beyond the scenario: the scenario puts it back. */

@@ -1,4 +1,5 @@
-// Changes a person's groups in Keycloak, as the company's administrator would, through Keycloak's admin API.
+// Changes a person's groups in Keycloak, and reads the identifier tokens give a person, as the company's administrator
+// would, through Keycloak's admin API.
 
 export class KeycloakAdmin {
     private readonly server: string;
@@ -22,11 +23,18 @@ export class KeycloakAdmin {
         await this.groupMembership('PUT', username, group);
     }
 
-    private async groupMembership(method: 'PUT' | 'DELETE', username: string, group: string): Promise<void> {
+    /** The subject of the person's tokens. */
+    async userId(username: string): Promise<string> {
         const [user] = await this.read<{ id: string }[]>(`users?username=${encodeURIComponent(username)}&exact=true`);
+        if (!user) throw new Error(`no user ${username} in ${this.realm}`);
+        return user.id;
+    }
+
+    private async groupMembership(method: 'PUT' | 'DELETE', username: string, group: string): Promise<void> {
+        const userId = await this.userId(username);
         const found = (await this.read<{ id: string; name: string }[]>(`groups?search=${encodeURIComponent(group)}&exact=true`)).find(g => g.name === group);
-        if (!user || !found) throw new Error(`no user ${username} or no group ${group} in ${this.realm}`);
-        const response = await fetch(this.adminUrl(`users/${user.id}/groups/${found.id}`), { method, headers: await this.headers() });
+        if (!found) throw new Error(`no group ${group} in ${this.realm}`);
+        const response = await fetch(this.adminUrl(`users/${userId}/groups/${found.id}`), { method, headers: await this.headers() });
         if (!response.ok) throw new Error(`${method} of ${username} in ${group} refused (${response.status})`);
     }
 

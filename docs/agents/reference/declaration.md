@@ -53,7 +53,7 @@ spec:
 |---|---|
 | `metadata.name` | Your agent's identifier: its key in the vault (`agent-tokens/<name>`) and in the chat's address (`/?agent=<name>` opens a new conversation with it) |
 | `metadata.tag` | Version of the declaration; the deployment targets one |
-| `metadata.annotations` | Your agent's [auth mode](#auth-modes), its [opening message](#opening-message) and the [groups it is meant for](#groups) |
+| `metadata.annotations` | Your agent's [auth mode](#auth-modes), [who writes](#who-writes), its [opening message](#opening-message) and the [groups it is meant for](#groups) |
 | `spec.title` | The name people read in the list of agents |
 | `spec.description` | The line people read under it |
 | `spec.source.endpoints` | One endpoint with `protocol: AGUI`, its `port` and `path` |
@@ -75,6 +75,13 @@ The address Agent Chat calls is `http://<host>:<port><path>`, here `http://leave
 | absent | absent | no token | nothing |
 | `static` | absent | a fixed token, read from the vault on every run | [fixed token](../how-to/fixed-token.md) |
 | `oidc` | the audience your agent expects | an OpenID Connect token of Agent Chat, for that audience | [OpenID Connect](../how-to/oidc.md) |
+
+## Who writes
+
+With `la-fabrique.github.io/person-audience`, your agent learns who writes: on every run, Agent Chat sends the person's
+token, exchanged with Keycloak for that audience, in the `X-Forwarded-Access-Token` header. It combines with any auth
+mode. Set up: [learn who writes](../how-to/person-token.md). Without the annotation, your agent never gets the person's
+token.
 
 ## Opening message
 
@@ -130,6 +137,7 @@ The registry answers `200` and lists each document with its `status`: check that
 | `prepare: la-fabrique.github.io/auth: oidc requires la-fabrique.github.io/audience` | add the audience |
 | `prepare: la-fabrique.github.io/audience is only allowed with la-fabrique.github.io/auth: oidc` | remove the audience, or switch to `oidc` |
 | `prepare: la-fabrique.github.io/auth must be oidc or static, got "…"` | fix the mode, or remove the annotation |
+| `prepare: la-fabrique.github.io/person-audience must be a single audience, got "…"` | name one audience, without spaces, or remove the annotation |
 | `prepare: la-fabrique.github.io/opening-message must not be empty` | write the opening message, or remove the annotation |
 | `prepare: la-fabrique.github.io/groups must name at least one group` | name the groups, or remove the annotation |
 | `prepare: ai-build.dev/… is no longer read: use la-fabrique.github.io/…` | rename the annotation as the error says |

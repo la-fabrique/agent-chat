@@ -1,10 +1,11 @@
 // Agents reached through the AG-UI client (@ag-ui/client): one HTTP POST per run, events read from the response
-// stream. The agent's token is only sent to the origin where the catalog places the agent: any other address,
-// redirects included, is not called.
+// stream. The agent's token and the person's are only sent to the origin where the catalog places the agent: any other
+// address, redirects included, is not called. The person's token travels in the header that proxies and Docker Agent
+// use to pass a user's access token on (`X-Forwarded-Access-Token`), never in the run itself.
 import { HttpAgent, type RunAgentInput } from '@ag-ui/client';
 import { log } from '../../observability/index.ts';
 import { ChatError } from '../../shared/errors.ts';
-import type { AgentRunner } from '../application/ports.ts';
+import type { AgentCredentials, AgentRunner } from '../application/ports.ts';
 import type { RunEvent } from '../domain/run.ts';
 
 type Observer<T> = { next(value: T): void; error(error: unknown): void; complete(): void };
@@ -12,14 +13,21 @@ type Source<T> = { subscribe(observer: Observer<T>): { unsubscribe(): void } };
 
 export function createHttpAgentRunner(): AgentRunner {
     return {
-        run(endpoint, input, bearer, signal) {
+        run(endpoint, input, credentials, signal) {
             const agent = new HttpAgent({
                 url: endpoint.href,
-                headers: bearer ? { authorization: `Bearer ${bearer}` } : {},
+                headers: headersOf(credentials),
                 fetch: guardedFetch(endpoint.origin, signal)
             });
             return eventsOf(agent.run(input as RunAgentInput), signal);
         }
+    };
+}
+
+function headersOf({ bearer, personToken }: AgentCredentials): Record<string, string> {
+    return {
+        ...(bearer ? { authorization: `Bearer ${bearer}` } : {}),
+        ...(personToken ? { 'x-forwarded-access-token': personToken } : {})
     };
 }
 

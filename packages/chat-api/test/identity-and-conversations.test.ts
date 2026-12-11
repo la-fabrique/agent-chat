@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { describe, it } from 'node:test';
-import type { AgUiClient, Credentials, RunEvent, RunInput } from '../src/ag-ui-client/index.ts';
+import type { AgentCredentials, AgUiClient, Credentials, RunEvent, RunInput } from '../src/ag-ui-client/index.ts';
 import type { CatalogAgent } from '../src/agent-catalog/index.ts';
 import { createAgentRuns } from '../src/conversations/application/agent-runs.ts';
 import { createConversations } from '../src/conversations/application/conversations.ts';
+import type { TokenSource } from '../src/conversations/application/ports.ts';
 import { createIdentity } from '../src/identity/application/identity.ts';
 import type { AgentTokenVault, ServiceAccount, TokenVerifier } from '../src/identity/application/ports.ts';
 import { inMemoryConversations, inMemoryMessages } from './in-memory-stores.ts';
@@ -59,6 +60,15 @@ describe('identity', () => {
     it("presents a token of the chat API's account issued for the agent's audience", async () => {
         assert.equal(await identity().agentToken({ agent: 'expenses', auth: { mode: 'oidc', audience: 'expenses' } }), 'chat-api-token-for-expenses');
     });
+    it('presents no person token to an agent that does not need to know who writes', async () => {
+        assert.equal(await identity().personTokenFor({}, 'marie-token'), undefined);
+    });
+    it("presents the person's token exchanged for the audience the agent declares", async () => {
+        assert.equal(await identity().personTokenFor({ personAudience: 'leave-api' }, 'marie-token'), 'marie-token-for-leave-api');
+    });
+    it("does not reach an agent when the person's token cannot be exchanged for its audience", async () => {
+        await assert.rejects(identity().personTokenFor({ personAudience: 'leave-api' }, 'other-token'), { code: 'agent_unreachable' });
+    });
     it('does not reach an agent whose fixed token is missing or the vault out of reach', async () => {
         await assert.rejects(identity().agentToken({ agent: 'leave', auth: { mode: 'static' } }), { code: 'agent_unreachable' });
         await assert.rejects(identity({ vault: unreachableVault }).agentToken({ agent: 'payroll', auth: { mode: 'static' } }), { code: 'agent_unreachable' });
@@ -81,7 +91,7 @@ describe('conversations', () => {
         }
     };
     /** Agent that starts every run; remembers the token it was given. */
-    const tokensSeen: (string | undefined)[] = [];
+    const tokensSeen: AgentCredentials[] = [];
     const agUi: AgUiClient = {
         run: async (_endpoint: URL, input: RunInput, credentials: Credentials) => {
             tokensSeen.push(await credentials());
@@ -94,12 +104,13 @@ describe('conversations', () => {
     const marie = { person: { username: 'marie' }, token: 'marie-token' };
     const jean = { person: { username: 'jean' }, token: 'jean-token' };
     let tick = 0;
-    const build = () => {
+    const noTokens: TokenSource = { agentToken: async () => undefined, personTokenFor: async () => undefined };
+    const build = (tokens: TokenSource = noTokens) => {
         const deps = {
             catalog,
             store: inMemoryConversations(),
             messages: inMemoryMessages(),
-            tokens: { agentToken: async () => undefined },
+            tokens,
             clock: { now: () => new Date(Date.UTC(2026, 10, 14) + ++tick * 1000) },
             ids: { next: randomUUID }
         };
@@ -130,7 +141,18 @@ describe('conversations', () => {
     it('calls the agent without a token when it requires none', async () => {
         tokensSeen.length = 0;
         await write(build(), marie, 'Hello');
-        assert.deepEqual(tokensSeen, [undefined]);
+        assert.deepEqual(tokensSeen, [{}]);
+    });
+    it("sends the person's token, exchanged anew for each run, beside the agent's own token", async () => {
+        tokensSeen.length = 0;
+        let exchanges = 0;
+        const chat = build({ agentToken: async () => 'leave-secret', personTokenFor: async (_agent, token) => `${token}-for-leave-api-${++exchanges}` });
+        const id = await write(chat, marie, 'Hello');
+        await write(chat, marie, 'And next year?', id);
+        assert.deepEqual(tokensSeen, [
+            { bearer: 'leave-secret', personToken: 'marie-token-for-leave-api-1' },
+            { bearer: 'leave-secret', personToken: 'marie-token-for-leave-api-2' }
+        ]);
     });
     it('does not let Jean write in Marie’s conversation', async () => {
         const chat = build();

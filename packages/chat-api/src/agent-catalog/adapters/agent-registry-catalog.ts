@@ -8,6 +8,7 @@ import { type AgentAuth, type AgentDeployment, type CatalogAgent, type DeclaredA
 const AG_UI = 'AGUI';
 const AUTH = 'la-fabrique.github.io/auth';
 const AUDIENCE = 'la-fabrique.github.io/audience';
+const PERSON_AUDIENCE = 'la-fabrique.github.io/person-audience';
 const OPENING_MESSAGE = 'la-fabrique.github.io/opening-message';
 
 type Json = Record<string, unknown>;
@@ -55,6 +56,7 @@ function declaredAgentOf(item: Json): DeclaredAgent[] {
     const name = stringOf(metadata.name);
     const annotations = objectOf(metadata.annotations);
     const auth = authOf(annotations);
+    const personAudience = stringOf(annotations[PERSON_AUDIENCE]).trim();
     const openingMessage = stringOf(annotations[OPENING_MESSAGE]).trim();
     if (!name || !auth) return [];
     const endpoints = arrayOf(objectOf(spec.source).endpoints);
@@ -65,6 +67,7 @@ function declaredAgentOf(item: Json): DeclaredAgent[] {
             description: stringOf(spec.description),
             speaksAgUi: endpoints.some(e => objectOf(e).protocol === AG_UI),
             auth,
+            ...(personAudience ? { personAudience } : {}),
             ...(openingMessage ? { openingMessage } : {})
         }
     ];

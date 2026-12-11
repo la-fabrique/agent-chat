@@ -29,6 +29,7 @@ const AGENTS = [
         { title: 'Payroll', description: 'Answers questions about your pay' },
         {
             'la-fabrique.github.io/auth': 'static',
+            'la-fabrique.github.io/person-audience': 'payroll-api',
             'la-fabrique.github.io/opening-message': ' Greet the user. '
         }
     ),
@@ -62,7 +63,7 @@ describe('agent catalog read from the agent registry API', () => {
     });
     after(() => registry.close());
 
-    it('offers the declared agents whose deployment is ready, with their address, authentication and opening message', async () => {
+    it('offers the declared agents whose deployment is ready, with their address, authentication, person audience and opening message', async () => {
         status = 200;
         const agents = await new AgentRegistryCatalog(registryUrl).list('registry-token');
         assert.deepEqual(
@@ -75,6 +76,7 @@ describe('agent catalog read from the agent registry API', () => {
                     description: 'Answers questions about your pay',
                     agUiUrl: 'http://dev-agent-mock:8080/agents/payroll/ag-ui',
                     auth: { mode: 'static' },
+                    personAudience: 'payroll-api',
                     openingMessage: 'Greet the user.'
                 }
             ]

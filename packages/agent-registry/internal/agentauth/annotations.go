@@ -6,6 +6,7 @@ import (
 	"context"
 	"fmt"
 	"strings"
+	"unicode"
 
 	"github.com/agentregistry-dev/agentregistry/pkg/api/v1alpha1"
 )
@@ -15,6 +16,8 @@ const (
 	Prefix             = "la-fabrique.github.io/"
 	AuthAnnotation     = Prefix + "auth"
 	AudienceAnnotation = Prefix + "audience"
+	// Audience of the person's token the chat sends beside its own authentication, whatever the mode.
+	PersonAudienceAnnotation = Prefix + "person-audience"
 	// The former prefix is refused rather than ignored: an agent declared with it would be called without a token.
 	formerPrefix = "ai-build.dev/"
 )
@@ -26,6 +29,9 @@ func Check(_ context.Context, obj v1alpha1.Object) error {
 		if strings.HasPrefix(key, formerPrefix) {
 			return fmt.Errorf("%s is no longer read: use %s%s", key, Prefix, strings.TrimPrefix(key, formerPrefix))
 		}
+	}
+	if err := checkPersonAudience(annotations); err != nil {
+		return err
 	}
 	mode, declared := annotations[AuthAnnotation]
 	audience := strings.TrimSpace(annotations[AudienceAnnotation])
@@ -48,4 +54,13 @@ func Check(_ context.Context, obj v1alpha1.Object) error {
 	default:
 		return fmt.Errorf("%s must be oidc or static, got %q", AuthAnnotation, mode)
 	}
+}
+
+// The chat requests the audience as a single OAuth scope: a space would turn it into several.
+func checkPersonAudience(annotations map[string]string) error {
+	audience, declared := annotations[PersonAudienceAnnotation]
+	if declared && (audience == "" || strings.ContainsFunc(audience, unicode.IsSpace)) {
+		return fmt.Errorf("%s must be a single audience, got %q", PersonAudienceAnnotation, audience)
+	}
+	return nil
 }

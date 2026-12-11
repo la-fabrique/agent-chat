@@ -75,6 +75,8 @@ export type AgentRun = {
     messages: ReceivedMessage[];
     tools: { name: string }[];
     outcome: 'replying' | 'finished' | 'stopped' | 'failed' | 'cut';
+    /** The person's token the chat sent beside the run, when the agent needs to know who writes. */
+    personToken?: string;
 };
 
 export class AgentMock {
