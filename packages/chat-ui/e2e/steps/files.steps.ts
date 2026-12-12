@@ -20,8 +20,8 @@ function fileNamed(name: string): TestFile {
     return { name, mimeType, buffer: Buffer.concat([head, Buffer.from(`content of ${name}\n`)]) };
 }
 
-const composerFiles = (page: Page) => page.getByTestId('composer-files').getByTestId('file-name');
-const lastUserFiles = (page: Page) => userMessages(page).last().getByTestId('file-name');
+const composerFiles = (page: Page) => page.getByTestId('composer-files').locator('[data-slot="file-chip-name"]');
+const lastUserFiles = (page: Page) => userMessages(page).last().locator('[data-slot="file-chip-name"]');
 
 /** The conversation shown talks with the scenario's agent, the one named or else the only one declared. */
 async function withAgent(chat: ChatWorld, title?: string): Promise<Page> {

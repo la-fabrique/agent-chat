@@ -13,7 +13,7 @@
     "@ag-ui/client": "1.0.5",
     "@assistant-ui/react": "0.15.34",
     "cn": "0.5.2",
-    "core-ui": "github:la-fabrique/core-ui#v0.3.0",
+    "core-ui": "github:la-fabrique/core-ui#v0.4.0",
     "i18next": "27.2.10",
     "i18next-browser-languagedetector": "8.3.1",
     "i18next-http-backend": "4.1.2",
