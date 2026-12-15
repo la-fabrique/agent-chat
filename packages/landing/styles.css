@@ -338,6 +338,18 @@ code {
     justify-content: center;
 }
 
+/* Handwritten motto, drawn as an image so the site loads no extra font; slightly tilted, as a line jotted by hand.
+   Next to the hero text, it reaches into the gap between the two columns. */
+
+.signature {
+    display: block;
+    width: 500px;
+    max-width: calc(100% + 64px);
+    margin: 0 0 18px -64px;
+    transform: rotate(-3deg);
+    transform-origin: left bottom;
+}
+
 /* Hero chat mock-up: always dark, like the product chat in dark mode. */
 
 .chat {
@@ -1057,6 +1069,12 @@ details p {
 
     .hero__inner > * {
         min-width: 0;
+    }
+
+    .signature {
+        width: auto;
+        max-width: 100%;
+        margin-left: 4px;
     }
 
     .steps li:not(:last-child)::after {
