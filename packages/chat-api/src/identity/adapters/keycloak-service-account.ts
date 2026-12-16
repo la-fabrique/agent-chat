@@ -1,6 +1,6 @@
 // The chat API's account at Keycloak (confidential client): its own tokens by the client credentials grant, and a
 // person's token exchanged on their behalf (standard token exchange, RFC 8693).
-import { log } from '../../observability/index.ts';
+import { logError } from '../../observability/index.ts';
 import type { ServiceAccount } from '../application/ports.ts';
 
 /** Seconds kept before expiry, so that a token never expires on its way to the agent or the vault. */
@@ -39,7 +39,7 @@ export function createKeycloakServiceAccount(options: { issuer: string; clientId
     return {
         async exchange(personToken, scope) {
             return exchange(personToken, scope).catch((e: unknown) => {
-                log('service_account.exchange_failed', { scope, reason: e instanceof Error ? e.message : String(e) });
+                logError('service_account.exchange_failed', { scope, reason: e instanceof Error ? e.message : String(e) });
                 throw e;
             });
         },
@@ -48,7 +48,7 @@ export function createKeycloakServiceAccount(options: { issuer: string; clientId
             const cached = cache.get(key);
             if (cached && cached.expiresAt > Date.now()) return cached.token;
             const fresh = await request(scope).catch((e: unknown) => {
-                log('service_account.token_failed', { scope, reason: e instanceof Error ? e.message : String(e) });
+                logError('service_account.token_failed', { scope, reason: e instanceof Error ? e.message : String(e) });
                 throw e;
             });
             cache.set(key, fresh);

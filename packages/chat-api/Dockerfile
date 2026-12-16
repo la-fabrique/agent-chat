@@ -5,6 +5,6 @@ RUN npm ci --omit=dev
 COPY sql ./sql
 COPY src ./src
 USER node
-# OpenTelemetry auto-instrumentation: HTTP, Fastify, pg and undici traces and metrics, loaded before the
+# OpenTelemetry auto-instrumentation: HTTP, Fastify, pg and undici traces and metrics, and the logs, loaded before the
 # application; configured by the OTEL_* variables of compose.yml.
 CMD ["node", "--import", "@opentelemetry/auto-instrumentations-node/register", "src/main.ts"]

@@ -1,7 +1,7 @@
 // Fixed agent tokens, read from OpenBao at agent-tokens/<agent> on every call: a changed token applies at once.
 // The chat API signs in to the vault with its Keycloak service account token (JWT auth), asked for the vault's scope:
 // only that token carries the vault's audience, so a token presented to an agent cannot open the vault.
-import { log } from '../../observability/index.ts';
+import { logError } from '../../observability/index.ts';
 import type { AgentTokenVault, ServiceAccount } from '../application/ports.ts';
 
 export const VAULT_SCOPE = 'openbao';
@@ -36,7 +36,7 @@ export function createOpenBaoAgentTokens(options: { url: string; role: string; s
     return {
         fixedToken: agent =>
             read(agent).catch((e: unknown) => {
-                log('vault.read_failed', { agent, reason: e instanceof Error ? e.message : String(e) });
+                logError('vault.read_failed', { agent, reason: e instanceof Error ? e.message : String(e) });
                 throw e;
             })
     };

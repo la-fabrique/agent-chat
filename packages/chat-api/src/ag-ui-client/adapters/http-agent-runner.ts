@@ -3,7 +3,7 @@
 // address, redirects included, is not called. The person's token travels in the header that proxies and Docker Agent
 // use to pass a user's access token on (`X-Forwarded-Access-Token`), never in the run itself.
 import { HttpAgent, type RunAgentInput } from '@ag-ui/client';
-import { log } from '../../observability/index.ts';
+import { logError } from '../../observability/index.ts';
 import { ChatError } from '../../shared/errors.ts';
 import type { AgentCredentials, AgentRunner } from '../application/ports.ts';
 import type { RunEvent } from '../domain/run.ts';
@@ -92,6 +92,6 @@ async function* eventsOf(source: Source<unknown>, signal: AbortSignal): AsyncGen
  */
 function asChatError(e: unknown): unknown {
     if (e instanceof ChatError || (e instanceof Error && e.name === 'AbortError')) return e;
-    log('agent.run_failed', { reason: e instanceof Error ? e.message : String(e) });
+    logError('agent.run_failed', { reason: e instanceof Error ? e.message : String(e) });
     return new ChatError('agent_error');
 }

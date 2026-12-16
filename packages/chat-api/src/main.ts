@@ -27,10 +27,12 @@ import {
     registerIdentityRoutes,
     VAULT_SCOPE
 } from './identity/index.ts';
-import { log } from './observability/index.ts';
+import { exitOnSignals, log, logCrashes, logError } from './observability/index.ts';
 import { createPgPreferenceStore, createPreferences, registerPreferenceRoutes } from './preferences/index.ts';
 import { ChatError, problemOf } from './shared/errors.ts';
 import { languageOf } from './shared/language.ts';
+
+logCrashes();
 
 // No default for an address or a token: a forgotten variable stops the start instead of pointing elsewhere.
 const env = process.env;
@@ -88,7 +90,7 @@ const tooLarge = (error: unknown) => typeof error === 'object' && error !== null
 
 app.setErrorHandler((error, req, reply) => {
     const known = error instanceof ChatError;
-    if (!known && !tooLarge(error)) log('http.error', { message: error instanceof Error ? error.message : String(error) });
+    if (!known && !tooLarge(error)) logError('http.error', { message: error instanceof Error ? error.message : String(error) });
     const language = languageOf(req.headers['accept-language']);
     const problem = problemOf(known ? error.code : tooLarge(error) ? 'files_too_large' : 'internal_error', language);
     return reply
@@ -118,5 +120,6 @@ registerConversationRoutes(app, conversations, {
     runs
 });
 
+exitOnSignals(() => app.close());
 await app.listen({ port: config.port, host: '0.0.0.0' });
 log('chat-api.listening', { port: config.port, agentRegistryUrl: config.agentRegistryUrl });
