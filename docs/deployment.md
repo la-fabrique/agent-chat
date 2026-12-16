@@ -53,7 +53,7 @@ language without its file uses the chat's texts.
 | `OPENBAO_ROLE` | `chat-api` | the vault's JWT role the chat API signs in with |
 | `APP_LINKS_FILE` | none | path of the links to other apps file; without it, no link |
 | `PORT` | `8400` | |
-| `OTEL_*` | | OpenTelemetry export (traces and metrics); `OTEL_SDK_DISABLED=true` without a collector |
+| `OTEL_*` | | OpenTelemetry export (traces, metrics and logs), see below |
 
 `GET /health` answers 200 once the database answers. The chat API creates and updates its schema (`chat`) itself at
 start: its database user needs the right to create a schema and the trusted extension `pg_trgm`, from PostgreSQL's
@@ -84,6 +84,40 @@ API after a change. A faulty link stops the start, naming it.
 | `icon` | `link` | [Lucide](https://lucide.dev/icons/) icon name |
 | `newTab` | `false` | `true` opens the app in a new tab, otherwise in the chat's tab |
 | `groups` | everyone | Keycloak group names, without their path; a person in one of them sees the link. Never empty |
+
+**OpenTelemetry.** The chat API starts with the
+[OpenTelemetry auto-instrumentation for Node](https://www.npmjs.com/package/@opentelemetry/auto-instrumentations-node/v/0.83.0),
+set through the standard `OTEL_*` variables. Its export is off in the Compose files (`OTEL_SDK_DISABLED=true`). To
+turn it on:
+
+| Variable | Value |
+|---|---|
+| `OTEL_SDK_DISABLED` | `false` |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | the collector, OTLP over HTTP (default `http://localhost:4318`) |
+| `OTEL_SERVICE_NAME` | `chat-api` (otherwise `unknown_service:node`) |
+| `OTEL_EXPORTER_OTLP_HEADERS` | if the collector asks for a key, e.g. `x-api-key=…` |
+| `OTEL_TRACES_EXPORTER`, `OTEL_METRICS_EXPORTER`, `OTEL_LOGS_EXPORTER` | `none` turns that signal off |
+
+It exports:
+
+- traces and metrics of the requests the chat API receives, of its calls to agents, the agent registry, Keycloak and
+  OpenBao, and of its PostgreSQL queries;
+- its technical logs (the JSON lines it writes on standard output), each with the id of its trace and a severity:
+  `ERROR` for a failure, `FATAL` (`chat-api.crashed`) for an error that stops the chat API, at start or later.
+
+The call to an agent carries the W3C `traceparent` header: an agent that reads it continues the same trace, down to
+its LLM calls. Docker Agent does with its `--otel` flag and its own `OTEL_EXPORTER_OTLP_ENDPOINT`
+([OpenTelemetry](https://docker.github.io/docker-agent/configuration/opentelemetry/)).
+
+Limits:
+
+- **The browser exports nothing.** A trace starts at the chat API. A failure only the browser sees (network down
+  before the chat API, a crash of the page, dictation, a file it cannot read) leaves no trace and no log.
+- **An answer to an agent's question starts a new trace.** The agent's run ends on its question; the person's
+  answer starts another run, in a trace of its own, not linked to the first.
+- **Few logs.** The chat API logs its start, its migrations, each request, and the failures of an agent, of the token
+  exchange and of the vault: not the steps of a reply.
+- **No message text** in the chat API's traces: they carry addresses, so conversation ids.
 
 ## Keycloak
 

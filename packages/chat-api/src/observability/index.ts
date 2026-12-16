@@ -1,2 +1,2 @@
 // Observability: technical logs linked to the current trace.
-export { log } from './adapters/log.ts';
+export { log, logCrashes, logError } from './adapters/log.ts';
