@@ -27,7 +27,7 @@ import {
     registerIdentityRoutes,
     VAULT_SCOPE
 } from './identity/index.ts';
-import { log, logCrashes, logError } from './observability/index.ts';
+import { exitOnSignals, log, logCrashes, logError } from './observability/index.ts';
 import { createPgPreferenceStore, createPreferences, registerPreferenceRoutes } from './preferences/index.ts';
 import { ChatError, problemOf } from './shared/errors.ts';
 import { languageOf } from './shared/language.ts';
@@ -120,5 +120,6 @@ registerConversationRoutes(app, conversations, {
     runs
 });
 
+exitOnSignals(() => app.close());
 await app.listen({ port: config.port, host: '0.0.0.0' });
 log('chat-api.listening', { port: config.port, agentRegistryUrl: config.agentRegistryUrl });

@@ -31,27 +31,13 @@ export function logError(event: string, data: Record<string, unknown> = {}): voi
     emit('ERROR', event, data);
 }
 
-// The SDK exports logs in batches: a process that exits right after logging loses them unless it flushes first. A
-// collector out of reach must not hold the exit.
-const FLUSH_TIMEOUT_MS = 5000;
-
-async function flush(): Promise<void> {
-    const provider = logs.getLoggerProvider() as { forceFlush?: () => Promise<void> };
-    if (!provider.forceFlush) return;
-    await Promise.race([provider.forceFlush().catch(() => undefined), new Promise(resolve => setTimeout(resolve, FLUSH_TIMEOUT_MS).unref())]);
+/** An error that stops the chat API. */
+export function logFatal(event: string, data: Record<string, unknown> = {}): void {
+    emit('FATAL', event, data);
 }
 
-/**
- * An error nobody catches, at start (a missing variable, the database out of reach) or later, is logged as FATAL
- * before the process exits: without it, Node only prints it on standard error, out of reach of the collector.
- */
-export function logCrashes(): void {
-    process.on('uncaughtException', error => {
-        emit('FATAL', 'chat-api.crashed', {
-            'exception.type': error instanceof Error ? error.name : typeof error,
-            'exception.message': error instanceof Error ? error.message : String(error),
-            'exception.stacktrace': error instanceof Error ? error.stack : undefined
-        });
-        void flush().finally(() => process.exit(1));
-    });
+/** Sends the logs still waiting in the SDK's batch: a process that exits right after logging loses them otherwise. */
+export async function flushLogs(): Promise<void> {
+    const provider = logs.getLoggerProvider() as { forceFlush?: () => Promise<void> };
+    await provider.forceFlush?.().catch(() => undefined);
 }

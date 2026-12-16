@@ -105,6 +105,9 @@ It exports:
 - its technical logs (the JSON lines it writes on standard output), each with the id of its trace and a severity:
   `ERROR` for a failure, `FATAL` (`chat-api.crashed`) for an error that stops the chat API, at start or later.
 
+On SIGTERM or SIGINT, the chat API logs `chat-api.stopping`, stops taking requests (at most 5 s for those in
+progress), sends its logs to the collector (at most 2 s) and exits.
+
 The call to an agent carries the W3C `traceparent` header: an agent that reads it continues the same trace, down to
 its LLM calls. Docker Agent does with its `--otel` flag and its own `OTEL_EXPORTER_OTLP_ENDPOINT`
 ([OpenTelemetry](https://docker.github.io/docker-agent/configuration/opentelemetry/)).
