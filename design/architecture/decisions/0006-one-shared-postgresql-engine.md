@@ -1,7 +1,7 @@
 ---
 status: accepted
 date: 2026-12-02
-elements: [chatDb, registryDb, keycloak, openBao]
+elements: [chatDb, agentRegistry, keycloak, openBao]
 supersedes: null
 superseded-by: null
 ---
@@ -25,4 +25,5 @@ and OpenBao.
 ## Consequences
 
 - Each service owns its database and its credentials; none reads another's.
-- The model keeps one database container per owner; the shared engine is a deployment fact, not shown.
+- The model shows the Chat database only: the databases of the external systems and the shared engine are
+  deployment facts, not shown.

@@ -16,8 +16,8 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const bin = name => join(root, 'node_modules/.bin', name);
 
-const SIZE_LIMITS = { ts: 300, tsx: 250, go: 300, test: 500 };
-const TEST_FILE = /(^|\/)(test|e2e|steps)\/|\.test\.tsx?$|\.spec\.tsx?$|_test\.go$/;
+const SIZE_LIMITS = { ts: 300, tsx: 250, test: 500 };
+const TEST_FILE = /(^|\/)(test|e2e|steps)\/|\.test\.tsx?$|\.spec\.tsx?$/;
 
 const ARCHETYPES = {
     'domain-service': {
@@ -34,12 +34,6 @@ const ARCHETYPES = {
         dirs: ['src', 'e2e'],
         layout: /^src\/(main\.tsx|app\/.+|features\/[^/]+\/(ui|model)\/.+|features\/[^/]+\/index\.tsx?|shared\/(api|ui|model)\/.+)$/,
         layoutHint: 'src/app/, src/features/<feature>/(ui|model)/, src/features/<feature>/index.ts, src/shared/(api|ui|model)/ ou src/main.tsx'
-    },
-    'go-service': {
-        lang: 'go',
-        layoutFiles: /\.go$/,
-        layout: /^(cmd\/[^/]+\/main\.go|internal\/[^/]+\/[^/]+\.go)$/,
-        layoutHint: 'cmd/<package>/main.go ou internal/<extension>/'
     },
     'test-double': { lang: 'ts', depcruise: 'node-package', dirs: ['src'] },
     'acceptance-tests': {
@@ -80,7 +74,7 @@ const withoutTscWarning = output => output.replace(/‼ missing-tsc-transpiler:[
 
 const measure = (pkg, spec) => {
     const dir = join(root, 'packages', pkg);
-    const extensions = ['.ts', '.tsx', '.mjs', '.go'];
+    const extensions = ['.ts', '.tsx', '.mjs'];
     const files = sourceFiles(dir, extensions).map(f => relative(dir, f));
     const oversized = {};
     const legacy = [];
@@ -90,7 +84,7 @@ const measure = (pkg, spec) => {
         const name = file.split('/').at(-1) ?? file;
         const limit = SIZE_LIMITS[name] ?? (TEST_FILE.test(file) ? SIZE_LIMITS.test : (SIZE_LIMITS[file.split('.').at(-1) ?? ''] ?? SIZE_LIMITS.ts));
         if (lines > limit) oversized[file] = lines;
-        if (spec.layout && (spec.layoutFiles ?? /^src\//).test(file) && !spec.layout.test(file)) legacy.push(file);
+        if (spec.layout && /^src\//.test(file) && !spec.layout.test(file)) legacy.push(file);
         for (const p of spec.patterns ?? []) {
             if (!p.files.test(file)) continue;
             const count = (readFileSync(join(dir, file), 'utf8').match(p.regex) ?? []).length;
@@ -144,19 +138,6 @@ const steps = (pkg, spec) => {
             }
         ]);
         if (spec.unitTests) list.push(['tests', 'tests unitaires (node --test)', () => run('node', ['--test'], dir)]);
-    }
-    if (spec.lang === 'go') {
-        list.push([
-            'format',
-            'format (gofmt)',
-            () => {
-                const r = run('gofmt', ['-l', '.'], dir);
-                if (!r.ok) return r;
-                return { ok: r.output === '', output: r.output && `Fichiers à formater (gofmt -w) :\n${r.output}` };
-            }
-        ]);
-        list.push(['vet', 'analyse (go vet)', () => run('go', ['vet', './...'], dir)]);
-        list.push(['tests', 'tests unitaires (go test)', () => run('go', ['test', './...'], dir)]);
     }
     if (spec.lang === 'config') {
         list.push([

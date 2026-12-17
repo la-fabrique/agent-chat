@@ -1,7 +1,7 @@
 # Agent declaration
 
-What the agent registry holds about your agent, and when Agent Chat offers it. The registry is built on
-[agentregistry](https://github.com/agentregistry-dev/agentregistry): see [deployment](../../deployment.md#agent-registry).
+What the agent registry holds about your agent, and when Agent Chat offers it. The registry is
+[Agent Registry](https://github.com/la-fabrique/agent-registry/): see [deployment](../../deployment.md#agent-registry).
 How to send these documents: [declare your agent](../how-to/declare.md).
 
 Three documents, in one YAML file:

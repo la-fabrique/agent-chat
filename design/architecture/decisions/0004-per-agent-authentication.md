@@ -11,7 +11,7 @@ superseded-by: null
 
 Agents are run by other teams and may protect their endpoint. Docker Agent's `--auth-token` compares a fixed
 string, without JWT validation, and is required on a non-loopback listener. A gateway such as agentgateway can
-validate Keycloak JWTs, but none is deployed in V1. agentregistry gives agents no identity, its `AgentSpec` is
+validate Keycloak JWTs, but none is deployed in V1. Agent Registry gives agents no identity, its `AgentSpec` is
 closed (free data goes to `metadata.annotations`) and its `Secret` values cannot be read over the API.
 
 ## Options considered
@@ -25,7 +25,7 @@ closed (free data goes to `metadata.annotations`) and its `Secret` values cannot
 
 ## Decision
 
-Option 3. Each `Agent` declares its mode in annotations, validated by an admission hook of our registry build:
+Option 3. Each `Agent` declares its mode in annotations, validated by Agent Registry when the agent is declared:
 
 - `ai-build.dev/auth: oidc` with `ai-build.dev/audience`: a Keycloak token obtained with the chat API's service
   account, sent to a gateway;

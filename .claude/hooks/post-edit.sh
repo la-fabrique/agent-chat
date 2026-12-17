@@ -20,10 +20,6 @@ case "$rel" in
         [ -f "$dir/tsconfig.json" ] && step "types (tsc) : packages/$pkg" "$bin/tsc" -p "$dir"
         step "dépendances : packages/$pkg" node "$root/scripts/architecture/check.mjs" --only=dependencies "$pkg"
         ;;
-    *.go)
-        gofmt -w "$file" >/dev/null 2>&1
-        step "analyse (go vet) : packages/$pkg" bash -c "cd '$dir' && go vet ./..."
-        ;;
     *) exit 0 ;;
 esac
 

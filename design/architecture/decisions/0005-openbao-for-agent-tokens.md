@@ -10,7 +10,7 @@ superseded-by: null
 ## Context
 
 The fixed tokens of the `static` agents ([ADR 4](0004-per-agent-authentication.md)) must be read by the chat
-API at call time. agentregistry's `Secret` values are resolved in-process only, never returned over its API.
+API at call time. Agent Registry's `Secret` values are resolved in-process only, never returned over its API.
 
 ## Options considered
 

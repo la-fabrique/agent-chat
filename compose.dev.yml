@@ -1,4 +1,4 @@
-# Development override of compose.yml: stands in for the company's systems (agentregistry, Keycloak, OpenBao, PostgreSQL),
+# Development override of compose.yml: stands in for the company's systems (Agent Registry, Keycloak, OpenBao, PostgreSQL),
 # wires the product to them and publishes its pages on localhost.
 #   docker compose -f compose.yml -f compose.dev.yml …   (npm run chat:up)
 services:
@@ -145,7 +145,7 @@ services:
       timeout: 2s
       retries: 3
 
-  # The single database engine: one database and one owner each for the chat, agentregistry, Keycloak and OpenBao,
+  # The single database engine: one database and one owner each for the chat, the agent registry, Keycloak and OpenBao,
   # none reading another's. In memory: every start begins empty.
   postgres:
     image: postgres:17.6-alpine

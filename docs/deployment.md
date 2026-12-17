@@ -164,9 +164,9 @@ the Keycloak token of its service account, asked for the `openbao` scope. The va
 
 ## Agent registry
 
-The registry is [Agent Registry](https://la-fabrique.github.io/agent-registry/), a project of its own: its image is
+The registry is [Agent Registry](https://github.com/la-fabrique/agent-registry/), a project of its own: its image is
 `ghcr.io/la-fabrique/agent-registry/registry-api` (`compose.dev.yml` pins the version the chat is tested with). The
-chat reads its API, the one of [agentregistry](https://github.com/agentregistry-dev/agentregistry), every page of
+chat reads its API, every page of
 `GET /v0/agents` and `GET /v0/deployments` (`items`, `nextCursor`), and offers an agent when:
 
 - the agent (`kind: Agent`) declares an endpoint with `protocol: AGUI` in `spec.source.endpoints`;

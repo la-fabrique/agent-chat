@@ -16,7 +16,6 @@ while IFS= read -r file; do
     [ -f "$root/$file" ] || continue
     case "$file" in
         packages/*.ts | packages/*.tsx | packages/*.mjs) "$root/node_modules/.bin/biome" check --write "$root/$file" >/dev/null 2>&1 ;;
-        packages/*.go) gofmt -w "$root/$file" >/dev/null 2>&1 ;;
     esac
 done <<<"$changed"
 

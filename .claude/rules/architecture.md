@@ -6,12 +6,11 @@ paths:
 
 # Architecture du code : règles communes
 
-Chaque dossier de `packages/` déclare un archétype dans `packages/archetypes.json`. L'archétype fixe l'organisation du code et les règles vérifiées ; ses règles propres sont dans `.claude/rules/<archétype>.md`. TypeScript et Go sont vérifiés ; Go demande `go` et `gofmt` dans le `PATH`.
+Chaque dossier de `packages/` déclare un archétype dans `packages/archetypes.json`. L'archétype fixe l'organisation du code et les règles vérifiées ; ses règles propres sont dans `.claude/rules/<archétype>.md`.
 
 | Archétype | Pattern | Règles |
 |---|---|---|
 | `domain-service` | hexagone par module métier | `domain-service.md` |
-| `go-service` | bibliothèque Go embarquée et ses extensions | `go-service.md` |
 | `web-app` | feature slices | `web-app.md` |
 | `config` | configuration as code validée | `config.md` |
 | `test-double` | mock piloté par scénarios | `test-double.md` |

@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Agent Chat · Open-source AG-UI chat for your company's AI agents</title>
     <meta name="description" content="Self-hosted, open-source chat for your company's AI agents. Any agent that serves AG-UI joins with no custom code. OpenID Connect SSO, streaming, history kept.">
-    <meta name="keywords" content="multi-agent chat, enterprise AI chat, AG-UI, AG-UI client, AI agent frontend, agent registry, agentregistry, Docker Agent, self-hosted AI chat, open source, OpenID Connect, Keycloak, SSO, SAML">
+    <meta name="keywords" content="multi-agent chat, enterprise AI chat, AG-UI, AG-UI client, AI agent frontend, agent registry, Agent Registry, Docker Agent, self-hosted AI chat, open source, OpenID Connect, Keycloak, SSO, SAML">
     <meta name="theme-color" content="#2d3c4b">
     <meta name="google-site-verification" content="6cH2jwBwORId9_lccEQqVACXi28VRHcr-duyUmYoaJ4">
     <link rel="canonical" href="https://la-fabrique.github.io/agent-chat/">
@@ -59,7 +59,7 @@
             { "@type": "Question", "name": "Which LLM does the chat use?", "acceptedAnswer": { "@type": "Answer", "text": "None. The chat does not call an LLM: each agent uses the model its owner chose. The chat only carries the conversation between the person and the agent." } },
             { "@type": "Question", "name": "Does the agent know who is writing?", "acceptedAnswer": { "@type": "Answer", "text": "Not in the first release. The chat authenticates itself to the agent (no token, a fixed token, or an OpenID Connect token); the person's identity is not passed on to the agent." } },
             { "@type": "Question", "name": "Can several agents work together in one conversation?", "acceptedAnswer": { "@type": "Answer", "text": "No. A conversation talks with the one agent chosen when it starts. Teams of agents belong inside the agent itself, behind its AG-UI endpoint." } },
-            { "@type": "Question", "name": "What is it built with?", "acceptedAnswer": { "@type": "Answer", "text": "A chat API in TypeScript (Node.js, Fastify) with PostgreSQL, a web app in React, and our build of agentregistry in Go. Everything runs in containers, started with Docker Compose." } },
+            { "@type": "Question", "name": "What is it built with?", "acceptedAnswer": { "@type": "Answer", "text": "A chat API in TypeScript (Node.js, Fastify) with PostgreSQL, a web app in React, and Agent Registry for the catalog of agents. Everything runs in containers, started with Docker Compose." } },
             { "@type": "Question", "name": "Which identity provider can I use?", "acceptedAnswer": { "@type": "Answer", "text": "Keycloak today: the chat API checks tokens against Keycloak's keys. SAML 2.0, LDAP, Active Directory and MFA come through Keycloak, with no code in the chat. Other OpenID Connect providers are not supported yet." } },
             { "@type": "Question", "name": "Can I run it on-premises?", "acceptedAnswer": { "@type": "Answer", "text": "It is built for it: Agent Chat is a set of containers, with no SaaS dependency, next to your identity provider and your agents. Conversations stay in the PostgreSQL database you run. Production packaging is not there yet: no images are published, the stack builds from source." } }
         ]
@@ -112,7 +112,7 @@
                             View the code
                         </a>
                     </div>
-                    <p class="hero__meta">Apache-2.0 · AG-UI · OpenID Connect · agentregistry · self-hosted</p>
+                    <p class="hero__meta">Apache-2.0 · AG-UI · OpenID Connect · Agent Registry · self-hosted</p>
                 </div>
                 <div class="hero__visual">
                     <img class="signature" src="assets/signature.svg" width="420" height="51" lang="fr"
@@ -207,7 +207,7 @@
                         <p class="lead">The chat writes no code for your agent. It needs three things from you, all standard.</p>
                         <ul class="checks">
                             <li><b>An AG-UI endpoint.</b> Serve the <a href="https://docs.ag-ui.com/">AG-UI protocol</a> over HTTP, with the framework of your choice. <a href="https://docs.ag-ui.com/">See the AG-UI docs</a> for the integrations.</li>
-                            <li><b>A declaration in the agent registry.</b> An <code>Agent</code> with its title, description and AG-UI endpoint, and a <code>Deployment</code> that gives its address. Built on <a href="https://la-fabrique.github.io/agent-registry/">agentregistry</a>.</li>
+                            <li><b>A declaration in the agent registry.</b> An <code>Agent</code> with its title, description and AG-UI endpoint, and a <code>Deployment</code> that gives its address. In <a href="https://la-fabrique.github.io/agent-registry/">Agent Registry</a>.</li>
                             <li><b>An auth mode.</b> No token, a fixed bearer token, or an OpenID Connect token for agents behind a gateway. A wrong declaration is refused when the agent is declared, not when someone chats with it.</li>
                         </ul>
                         <p class="muted small">The chat keeps the history and sends the whole conversation on every run: your agent can stay stateless.</p>
@@ -318,7 +318,7 @@ spec:
                 <div class="grid grid--4">
                     <article class="card"><h3>AG-UI to agents</h3><p>One agent per conversation, reached at the address the registry gives. Events streamed back over SSE.</p></article>
                     <article class="card"><h3>OpenID Connect for people</h3><p><a href="https://www.keycloak.org/">Keycloak</a> in development; the chat API checks the person's token on every request.</p></article>
-                    <article class="card"><h3>A registry, not a config file</h3><p><a href="https://la-fabrique.github.io/agent-registry/">agentregistry</a>, extended through its Go extension points: an external runtime and an admission hook.</p></article>
+                    <article class="card"><h3>A registry, not a config file</h3><p><a href="https://la-fabrique.github.io/agent-registry/">Agent Registry</a>, the catalog of the company's agents: it runs none of them and checks each declaration.</p></article>
                     <article class="card"><h3>Secrets in a vault</h3><p>Fixed agent tokens live in <a href="https://openbao.org/">OpenBao</a>, read at call time, so the chat API stores no agent secret.</p></article>
                 </div>
                 <p class="note"><b>Design in the open.</b> The C4 model, the architecture decisions with the options we turned down,
@@ -427,7 +427,7 @@ npm run demo-agent:up
                 <details><summary>Which LLM does the chat use?</summary><p>None. The chat does not call an LLM: each agent uses the model its owner chose. The chat only carries the conversation between the person and the agent.</p></details>
                 <details><summary>Does the agent know who is writing?</summary><p>Not in the first release. The chat authenticates itself to the agent (no token, a fixed token, or an OpenID Connect token); the person's identity is not passed on to the agent.</p></details>
                 <details><summary>Can several agents work together in one conversation?</summary><p>No. A conversation talks with the one agent chosen when it starts. Teams of agents belong inside the agent itself, behind its AG-UI endpoint.</p></details>
-                <details><summary>What is it built with?</summary><p>A chat API in TypeScript (Node.js, Fastify) with PostgreSQL, a web app in React, and our build of agentregistry in Go. Everything runs in containers, started with Docker Compose.</p></details>
+                <details><summary>What is it built with?</summary><p>A chat API in TypeScript (Node.js, Fastify) with PostgreSQL, a web app in React, and Agent Registry for the catalog of agents. Everything runs in containers, started with Docker Compose.</p></details>
                 <details><summary>Which identity provider can I use?</summary><p>Keycloak today: the chat API checks tokens against Keycloak's keys. SAML 2.0, LDAP, Active Directory and MFA come through Keycloak, with no code in the chat. Other OpenID Connect providers are not supported yet.</p></details>
                 <details><summary>Can I run it on-premises?</summary><p>It is built for it: Agent Chat is a set of containers, with no SaaS dependency, next to your identity provider and your agents. Conversations stay in the PostgreSQL database you run. Production packaging is not there yet: no images are published, the stack builds from source.</p></details>
             </div>
@@ -463,12 +463,12 @@ npm run demo-agent:up
                     <h2>Standards</h2>
                     <a href="https://docs.ag-ui.com/">AG-UI</a>
                     <a href="https://openid.net/developers/how-connect-works/">OpenID Connect</a>
-                    <a href="https://la-fabrique.github.io/agent-registry/">agentregistry</a>
+                    <a href="https://la-fabrique.github.io/agent-registry/">Agent Registry</a>
                 </nav>
             </div>
             <div class="footer__bottom">
                 <p>Apache-2.0 · by <a href="https://github.com/la-fabrique">La Fabrique</a></p>
-                <p>AG-UI, Docker Agent, agentregistry, Keycloak and OpenBao are projects of their respective owners;
+                <p>AG-UI, Docker Agent, Keycloak and OpenBao are projects of their respective owners;
                 Docker is a trademark of Docker, Inc. Agent Chat is an independent project.</p>
             </div>
         </div>

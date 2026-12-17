@@ -1,4 +1,4 @@
-# The product's services only: the company's systems (agentregistry, Keycloak, OpenBao, database) are reached at the
+# The product's services only: the company's systems (Agent Registry, Keycloak, OpenBao, database) are reached at the
 # addresses given in the environment. compose.dev.yml stands them in and wires them; compose.test.yml adds the tests.
 services:
   chat-api:

@@ -11,11 +11,11 @@
 
 - Point d'entrée : `design/vision.md`. Un besoin hors de son périmètre se signale avant d'écrire.
 - La vision reste fonctionnelle : ce que vivent les personnes, jamais une technologie, un format ou un
-  protocole (ni AG-UI, ni agentregistry, ni Docker Agent). Le technique va dans `design/architecture/`.
-- Produits tiers (agentregistry, Docker Agent de l'agent de démo, Keycloak, OpenBao) : capacités natives d'abord, en citant la page de leur documentation ; version épinglée.
+  protocole (ni AG-UI, ni Agent Registry, ni Docker Agent). Le technique va dans `design/architecture/`.
+- Produits tiers (Agent Registry — https://github.com/la-fabrique/agent-registry/ —, Docker Agent de l'agent de démo, Keycloak, OpenBao) : capacités natives d'abord, en citant la page de leur documentation ; version épinglée.
 - Systèmes extérieurs par standards seulement : agents par AG-UI, identité par OIDC, LLM de l'agent de démo par API compatible Anthropic (Messages) ou OpenAI (Chat Completions).
 - AG-UI au plus près de sa spec : événements et champs standards, relayés tels quels ; un besoin que la spec ne couvre pas passe par ses points d'extension (`CUSTOM`), jamais par un sens ajouté à un champ standard.
-- Backend en TypeScript (archétype `domain-service`), sauf là où une bibliothèque Go l'impose : le registre d'agents (archétype `go-service`).
+- Backend en TypeScript (archétype `domain-service`). Le registre d'agents est un système extérieur : Agent Registry, lancé depuis son image publiée.
 
 ## Architecture (`design/architecture/`)
 

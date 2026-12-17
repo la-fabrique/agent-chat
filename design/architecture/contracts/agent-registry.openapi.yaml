@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
   title: Agent registry, subset read by the chat API
-  version: c750b8d
+  version: 0.1.0-rc.1
   description: >
-    The part of the agentregistry API (fork deka/agentregistry, commit c750b8d) that the chat API reads to list
+    The part of the Agent Registry API (https://github.com/la-fabrique/agent-registry/, 0.1.0-rc.1) that the chat API reads to list
     the agents it offers. Only the fields the chat API relies on are described; responses carry more, which the
     chat API ignores.
 
@@ -140,7 +140,7 @@ components:
     AuthAnnotations:
       type: object
       description: >
-        How the chat API authenticates to the agent. Checked by the admission hook of the registry build, so an
+        How the chat API authenticates to the agent. Checked by the registry when the agent is declared, so an
         Agent that reaches the chat API carries a valid combination; without la-fabrique.github.io/auth, the
         agent is called without a token.
       properties:
