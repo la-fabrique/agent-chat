@@ -18,7 +18,7 @@ also built agents (assistant, factory, publication) and talked to them over A2A.
 1. **Chat and agent building, over A2A.** + Agent card for discovery, task model (agent question, artifacts).
    − Building agents is not the product's job: their owners build and run them.
 2. **Multi-agent chat over AG-UI.** + Protocol made for streaming between an agent and a user interface,
-   served natively by Docker Agent (`serve ag-ui`) and declared by agentregistry. − No agent card, no
+   served natively by Docker Agent (`serve ag-ui`) and declared in Agent Registry. − No agent card, no
    discovery, no history read: the list of agents and the history come from elsewhere.
 
 ## Decision
@@ -29,6 +29,6 @@ agents. Building agents leaves the product. Everything A2A is removed.
 ## Consequences
 
 - An agent joins by exposing an AG-UI endpoint and being declared in the registry.
-- The chat needs a registry to list the agents ([ADR 2](0002-agent-registry-embedded-in-our-go-build.md)) and
+- The chat needs a registry to list the agents ([ADR 2](0002-agent-registry-run-from-its-published-image.md)) and
   keeps the history itself ([ADR 3](0003-history-kept-by-the-chat-api.md)).
 - The model has a single system, AI Chat, which talks to any AI agent over AG-UI.

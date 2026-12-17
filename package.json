@@ -1,13 +1,13 @@
 {
   "name": "ai-chat",
   "private": true,
-  "description": "AI Chat: a company web chat where signed-in people talk with AI agents over AG-UI, listed in agentregistry.",
+  "description": "AI Chat: a company web chat where signed-in people talk with AI agents over AG-UI, listed in Agent Registry.",
   "license": "Apache-2.0",
   "keywords": [
     "ai-agents",
     "ai-chat",
     "ag-ui",
-    "agentregistry",
+    "agent-registry",
     "sovereign-ai",
     "self-hosted",
     "enterprise-ai"

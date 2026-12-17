@@ -37,7 +37,7 @@ Option 3.
 
 - An `Agent` that needs to know who writes declares the audience of the token it wants in the annotation
   `la-fabrique.github.io/person-audience`. It combines with any `la-fabrique.github.io/auth` mode, which still
-  authenticates the Chat API to the agent. The admission hook of our registry build accepts it.
+  authenticates the Chat API to the agent. Agent Registry stores it as it is.
 - For each run, the Chat API exchanges the person's token for that audience, as a scope, through Keycloak's standard
   token exchange ([Securing applications, "Standard token exchange"](https://www.keycloak.org/securing-apps/token-exchange)),
   and sends the result in the `X-Forwarded-Access-Token` header of the AG-UI request, only to the address the agent's

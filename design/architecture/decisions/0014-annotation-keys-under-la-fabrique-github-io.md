@@ -29,5 +29,5 @@ decisions with these names.
 
 ## Consequences
 
-- The chat API and the registry's admission check change together, with Agent Factory.
+- The chat API and the registry's check of the annotations change together, with Agent Factory.
 - An agent still declared with `ai-build.dev/auth` is called without a token; it must be declared again.

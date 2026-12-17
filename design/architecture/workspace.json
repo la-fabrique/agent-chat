@@ -39,10 +39,17 @@
         ]
       },
       {
+        "id": "agentRegistry",
+        "name": "Agent registry",
+        "description": "The company's catalog of agents: lists the agents meant for a person, with their AG-UI address and how to authenticate to them",
+        "external": true,
+        "url": "https://github.com/la-fabrique/agent-registry"
+      },
+      {
         "id": "aiAgent",
         "name": "AI agent",
         "external": true,
-        "description": "Any of the N agents declared in agentregistry, reachable over AG-UI"
+        "description": "Any of the N agents declared in the agent registry, reachable over AG-UI"
       }
     ],
     "relationships": [
@@ -56,6 +63,12 @@
         "from": "openBao",
         "to": "keycloak",
         "description": "Checks the Chat API service account token with",
+        "technology": "JWKS, HTTPS"
+      },
+      {
+        "from": "agentRegistry",
+        "to": "keycloak",
+        "description": "Checks people's and services' tokens with",
         "technology": "JWKS, HTTPS"
       }
     ]

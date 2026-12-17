@@ -4,7 +4,7 @@ status: done
 milestone: C10
 priority: 1
 adr: [4, 8, 20]
-packages: [agent-registry, chat-api]
+packages: [chat-api]
 ---
 
 # Tell an agent who writes

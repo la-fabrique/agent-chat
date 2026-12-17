@@ -4,7 +4,7 @@ status: done
 milestone: C7
 priority: 1
 adr: [2, 17]
-packages: [agent-registry, chat-api]
+packages: [chat-api]
 ---
 
 # Offer agents by group

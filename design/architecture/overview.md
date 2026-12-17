@@ -10,8 +10,8 @@ AI Chat: Marie, signed in with her own account, chats with the company's AI agen
 
 - The chat talks with one agent per conversation over AG-UI and streams its reply
   ([ADR 1](decisions/0001-multi-agent-chat-over-ag-ui.md)).
-- The chat offers the agents declared in the agent registry, our build of agentregistry, and reaches each one at
-  the address it gives ([ADR 2](decisions/0002-agent-registry-embedded-in-our-go-build.md)).
+- The chat offers the agents declared in the agent registry, Agent Registry run from its published image, and
+  reaches each one at the address it gives ([ADR 2](decisions/0002-agent-registry-run-from-its-published-image.md)).
 - The chat API keeps the messages and resends the whole history on every run
   ([ADR 3](decisions/0003-history-kept-by-the-chat-api.md)).
 - Each agent declares how the chat API authenticates to it: a Keycloak token (`oidc`), a fixed token read from
@@ -59,8 +59,8 @@ None for now.
 
 ## Accepted risks
 
-- **R1.** The agent registry is built on an unmerged agentregistry pull request, through a fork pinned in
-  `go.mod` ([ADR 2](decisions/0002-agent-registry-embedded-in-our-go-build.md)).
+- **R1.** The agent registry's behaviour is decided in another project, and the pinned version is a release candidate
+  ([ADR 2](decisions/0002-agent-registry-run-from-its-published-image.md)).
 - **R2.** An agent authenticates the chat API, not the person: it does not know who writes
   ([ADR 4](decisions/0004-per-agent-authentication.md)).
 - **R3.** An outage of the shared PostgreSQL engine stops the chat, the registry, Keycloak and OpenBao together
