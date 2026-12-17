@@ -56,13 +56,13 @@ services:
 
   # Lists the agents the chat offers. API on http://localhost:12121.
   agentregistry:
-    image: ghcr.io/la-fabrique/agent-registry/registry-api:0.2.0-rc.1
+    image: ghcr.io/la-fabrique/agent-registry/registry-api:0.3.0-rc.1
     environment:
       AGENT_REGISTRY_DATABASE_URL: postgres://agentregistry:agentregistry@postgres:5432/agentregistry?sslmode=disable
       AGENT_REGISTRY_SERVER_ADDRESS: ":8080"
       AGENT_REGISTRY_ENABLE_REGISTRY_VALIDATION: "false"
       # Every call carries a Keycloak token meant for the registry: the person's, exchanged by the chat API, or the
-      # agent-publisher's.
+      # agent-publisher service account's, whose resource-editor role lets it declare agents.
       AGENT_REGISTRY_OIDC_ISSUER: http://keycloak.chat.local:8180/realms/agents
       # Keycloak puts the realm roles in realm_access.roles, not in the registry's default "roles" claim.
       AGENT_REGISTRY_OIDC_ROLES_CLAIM: realm_access.roles

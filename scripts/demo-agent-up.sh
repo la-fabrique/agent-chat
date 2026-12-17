@@ -8,7 +8,7 @@ COMPOSE=(docker compose -f compose.yml -f compose.dev.yml -f compose.demo.yml)
 DEMO_AGENT_TOKEN=$(sed -n 's/^ *- --auth-token=\(.*\)$/\1/p' compose.demo.yml)
 : "${DEMO_AGENT_TOKEN:?no --auth-token in compose.demo.yml}"
 VAULT_ADMIN_TOKEN=dev-agent-tokens-admin
-# Only a holder of the agent-publisher role declares agents: the development realm's service account.
+# Only a holder of the resource-editor role declares agents: the development realm's agent-publisher service account.
 PUBLISHER_SECRET=agent-publisher-dev-secret
 
 "${COMPOSE[@]}" up -d --build --wait chat-ui chat-api

@@ -24,7 +24,7 @@ setDefaultTimeout(20_000);
 const env = (name: string, fallback: string) => process.env[name] ?? fallback;
 const CHAT_API_URL = env('CHAT_API_URL', 'http://localhost:8400');
 const OIDC_ISSUER = env('OIDC_ISSUER', 'http://keycloak.chat.local:8180/realms/agents');
-// Agents are declared as a publisher's pipeline does, with the agent-publisher service account.
+// Agents are declared as a publisher's pipeline does, with the agent-publisher service account, which holds resource-editor.
 const registry = new AgentRegistry(env('AGENT_REGISTRY_URL', 'http://localhost:12121'), () =>
     serviceAccountToken(OIDC_ISSUER, { id: 'agent-publisher', secret: env('AGENT_PUBLISHER_SECRET', 'agent-publisher-dev-secret'), scope: 'agent-registry' })
 );

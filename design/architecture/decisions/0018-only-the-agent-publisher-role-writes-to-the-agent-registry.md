@@ -1,9 +1,9 @@
 ---
-status: accepted
+status: superseded
 date: 2026-12-10
 elements: [agentRegistry, keycloak]
 supersedes: null
-superseded-by: null
+superseded-by: "0022"
 ---
 # 0018. Only the `agent-publisher` role writes to the agent registry
 

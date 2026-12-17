@@ -142,8 +142,8 @@ It needs:
   token for one meant for the agent registry, or for an agent that needs to know who writes.
 - **`agent-registry`** scope: gives the `agent-registry` audience and the person's groups; asked by `chat-api` and by
   whoever declares agents.
-- **`agent-publisher`** role: for whoever declares, changes or removes agents in the registry; its holder sees every
-  agent.
+- **`resource-editor`** role: for whoever declares, changes or removes agents in the registry; its holder sees every
+  agent. The registry reads this name; `resource-admin` holds the same rights and also reads its secrets.
 - **`openbao`** scope: gives the `openbao` audience, asked by `chat-api`.
 - **One scope per `oidc` agent**, named after the agent's `la-fabrique.github.io/audience`, giving that same audience.
   The chat API asks for it to get a token for the agent.
@@ -194,7 +194,7 @@ chat reads its API, every page of
 **Agents per group.** The `la-fabrique.github.io/groups` annotation names the groups an agent is meant for,
 separated by commas (`hr,payroll`); without it, the agent is meant for everyone. The registry then lists an agent
 and its deployment, and lets them be read, only by a member of one of its groups. Every call to it carries a token
-for the `agent-registry` audience; declaring, changing or removing anything takes the `agent-publisher` role.
+for the `agent-registry` audience; declaring, changing or removing anything takes the `resource-editor` role.
 It finds the provider's keys through its OpenID Connect discovery document, and reads:
 
 | Variable | Default |
@@ -212,7 +212,10 @@ Declaring an agent, its auth modes and what it receives: [the agent docs](README
 **Upgrading from a chat tied to one identity provider.** `KEYCLOAK_ISSUER` is now `OIDC_ISSUER`.
 
 **Upgrading from `ai-build.dev` annotations.** A `static` or `oidc` agent stored under `ai-build.dev/…` is now
-called without a token: declare it again under `la-fabrique.github.io/…`. The registry refuses the old keys.
+called without a token: declare it again under `la-fabrique.github.io/…`.
+
+**Upgrading from Agent Registry 0.2.** The `agent-publisher` role no longer grants anything in the registry: give
+`resource-editor` to whoever declares agents.
 
 ## Releasing
 
