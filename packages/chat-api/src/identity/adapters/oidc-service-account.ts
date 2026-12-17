@@ -2,7 +2,7 @@
 // grant, and a person's token exchanged on their behalf (standard token exchange, RFC 8693).
 import { logError } from '../../observability/index.ts';
 import type { ServiceAccount } from '../application/ports.ts';
-import type { OidcEndpoints } from './oidc-discovery.ts';
+import { IDP_TIMEOUT_MS, type OidcEndpoints } from './oidc-discovery.ts';
 
 /** Seconds kept before expiry, so that a token never expires on its way to the agent or the vault. */
 const EXPIRY_MARGIN_S = 30;
@@ -16,7 +16,7 @@ export function createOidcServiceAccount(options: { endpoints: () => Promise<Oid
     async function request(scope: string | undefined): Promise<Cached> {
         const form = new URLSearchParams({ grant_type: 'client_credentials', client_id: options.clientId, client_secret: options.clientSecret });
         if (scope) form.set('scope', scope);
-        const response = await fetch(await endpoint(), { method: 'POST', body: form });
+        const response = await fetch(await endpoint(), { method: 'POST', body: form, signal: AbortSignal.timeout(IDP_TIMEOUT_MS) });
         if (!response.ok) throw new Error(`service account token refused (${response.status})`);
         const body = (await response.json()) as { access_token: string; expires_in: number };
         return { token: body.access_token, expiresAt: Date.now() + (body.expires_in - EXPIRY_MARGIN_S) * 1000 };
@@ -32,7 +32,7 @@ export function createOidcServiceAccount(options: { endpoints: () => Promise<Oid
             requested_token_type: 'urn:ietf:params:oauth:token-type:access_token',
             scope
         });
-        const response = await fetch(await endpoint(), { method: 'POST', body: form });
+        const response = await fetch(await endpoint(), { method: 'POST', body: form, signal: AbortSignal.timeout(IDP_TIMEOUT_MS) });
         if (!response.ok) throw new Error(`token exchange refused (${response.status})`);
         return ((await response.json()) as { access_token: string }).access_token;
     }
