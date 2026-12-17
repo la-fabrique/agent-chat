@@ -52,7 +52,7 @@ their teams build them, run them and answer for them.
 The chat writes no code for your agent. It needs three things, all standard:
 
 - **An AG-UI endpoint.** Serve the [AG-UI protocol](https://docs.ag-ui.com/) over HTTP, with the framework of your choice.
-- **A declaration in the agent registry**, built on [agentregistry](https://github.com/agentregistry-dev/agentregistry):
+- **A declaration in the agent registry**, built on [agentregistry](https://la-fabrique.github.io/agent-registry/):
   an `Agent` with its title, description and AG-UI endpoint, and a `Deployment` that gives its address.
 - **An auth mode.** No token, a fixed bearer token (kept in [OpenBao](https://openbao.org/)), or an OpenID Connect
   token for agents behind a gateway. A wrong declaration is refused when the agent is declared, not when someone
@@ -95,7 +95,7 @@ Every piece is an open standard or an open-source product you can run yourself:
 
 - **AG-UI to agents.** One agent per conversation, reached at the address the registry gives; events streamed back over SSE.
 - **OpenID Connect for people.** [Keycloak](https://www.keycloak.org/) in development; the chat API checks the person's token on every request.
-- **A registry, not a config file.** [agentregistry](https://github.com/agentregistry-dev/agentregistry), extended through its Go extension points: an external runtime and an admission hook.
+- **A registry, not a config file.** [agentregistry](https://la-fabrique.github.io/agent-registry/), extended through its Go extension points: an external runtime and an admission hook.
 - **Secrets in a vault.** Fixed agent tokens live in [OpenBao](https://openbao.org/), read at call time, so the chat API stores no agent secret.
 
 Built with a chat API in TypeScript (Node.js, Fastify) and PostgreSQL, a React web app, and our build of
