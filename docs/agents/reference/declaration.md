@@ -126,9 +126,9 @@ There is no delay: a declared agent shows up on the next refresh of the list; a 
 
 ## Refusals
 
-Declaring an agent takes a token of the identity provider for the `agent-registry` audience, of a holder of the `agent-publisher` role:
-without it, the registry answers `401`, and refuses each document with `forbidden: only an agent publisher changes the
-agent registry`.
+Declaring an agent takes a token of the identity provider for the `agent-registry` audience, of a holder of the `resource-editor` role:
+without the token, the registry answers `401`; without the role, it refuses each document with `forbidden: only a
+resource editor changes the agent registry`.
 
 The registry answers `200` and lists each document with its `status`: check that none is `failed`.
 
@@ -139,7 +139,6 @@ The registry answers `200` and lists each document with its `status`: check that
 | `prepare: la-fabrique.github.io/auth must be oidc or static, got "…"` | fix the mode, or remove the annotation |
 | `prepare: la-fabrique.github.io/opening-message must not be empty` | write the opening message, or remove the annotation |
 | `prepare: la-fabrique.github.io/groups must name at least one group` | name the groups, or remove the annotation |
-| `prepare: ai-build.dev/… is no longer read: use la-fabrique.github.io/…` | rename the annotation as the error says |
 
 A deployment the registry accepts can still be not ready. Its `status.conditions` say why:
 

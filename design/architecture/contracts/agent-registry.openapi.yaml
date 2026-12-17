@@ -1,9 +1,9 @@
 openapi: 3.1.0
 info:
   title: Agent registry, subset read by the chat API
-  version: 0.2.0-rc.1
+  version: 0.3.0-rc.1
   description: >
-    The part of the Agent Registry API (https://github.com/la-fabrique/agent-registry/, 0.2.0-rc.1) that the chat API reads to list
+    The part of the Agent Registry API (https://github.com/la-fabrique/agent-registry/, 0.3.0-rc.1) that the chat API reads to list
     the agents it offers. Only the fields the chat API relies on are described; responses carry more, which the
     chat API ignores.
 

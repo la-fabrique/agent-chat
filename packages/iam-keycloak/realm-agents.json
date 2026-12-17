@@ -21,8 +21,8 @@
         "description": "Supervises resources and approvals"
       },
       {
-        "name": "agent-publisher",
-        "description": "Declares, changes and removes agents in the agent registry"
+        "name": "resource-editor",
+        "description": "Applies and deletes every resource of the agent registry, and sees every agent"
       }
     ]
   },
@@ -142,7 +142,7 @@
       "enabled": true,
       "serviceAccountClientId": "agent-publisher",
       "realmRoles": [
-        "agent-publisher"
+        "resource-editor"
       ]
     }
   ],
@@ -216,7 +216,7 @@
     {
       "clientId": "agent-publisher",
       "name": "agent-publisher",
-      "description": "Pipelines that declare agents in the agent registry: service account with the agent-publisher role, agent-registry scope.",
+      "description": "Pipelines that declare agents in the agent registry: service account with the resource-editor role, agent-registry scope.",
       "enabled": true,
       "publicClient": false,
       "clientAuthenticatorType": "client-secret",
