@@ -207,7 +207,7 @@
                         <p class="lead">The chat writes no code for your agent. It needs three things from you, all standard.</p>
                         <ul class="checks">
                             <li><b>An AG-UI endpoint.</b> Serve the <a href="https://docs.ag-ui.com/">AG-UI protocol</a> over HTTP, with the framework of your choice. <a href="https://docs.ag-ui.com/">See the AG-UI docs</a> for the integrations.</li>
-                            <li><b>A declaration in the agent registry.</b> An <code>Agent</code> with its title, description and AG-UI endpoint, and a <code>Deployment</code> that gives its address. Built on <a href="https://github.com/agentregistry-dev/agentregistry">agentregistry</a>.</li>
+                            <li><b>A declaration in the agent registry.</b> An <code>Agent</code> with its title, description and AG-UI endpoint, and a <code>Deployment</code> that gives its address. Built on <a href="https://la-fabrique.github.io/agent-registry/">agentregistry</a>.</li>
                             <li><b>An auth mode.</b> No token, a fixed bearer token, or an OpenID Connect token for agents behind a gateway. A wrong declaration is refused when the agent is declared, not when someone chats with it.</li>
                         </ul>
                         <p class="muted small">The chat keeps the history and sends the whole conversation on every run: your agent can stay stateless.</p>
@@ -318,7 +318,7 @@ spec:
                 <div class="grid grid--4">
                     <article class="card"><h3>AG-UI to agents</h3><p>One agent per conversation, reached at the address the registry gives. Events streamed back over SSE.</p></article>
                     <article class="card"><h3>OpenID Connect for people</h3><p><a href="https://www.keycloak.org/">Keycloak</a> in development; the chat API checks the person's token on every request.</p></article>
-                    <article class="card"><h3>A registry, not a config file</h3><p><a href="https://github.com/agentregistry-dev/agentregistry">agentregistry</a>, extended through its Go extension points: an external runtime and an admission hook.</p></article>
+                    <article class="card"><h3>A registry, not a config file</h3><p><a href="https://la-fabrique.github.io/agent-registry/">agentregistry</a>, extended through its Go extension points: an external runtime and an admission hook.</p></article>
                     <article class="card"><h3>Secrets in a vault</h3><p>Fixed agent tokens live in <a href="https://openbao.org/">OpenBao</a>, read at call time, so the chat API stores no agent secret.</p></article>
                 </div>
                 <p class="note"><b>Design in the open.</b> The C4 model, the architecture decisions with the options we turned down,
@@ -463,7 +463,7 @@ npm run demo-agent:up
                     <h2>Standards</h2>
                     <a href="https://docs.ag-ui.com/">AG-UI</a>
                     <a href="https://openid.net/developers/how-connect-works/">OpenID Connect</a>
-                    <a href="https://github.com/agentregistry-dev/agentregistry">agentregistry</a>
+                    <a href="https://la-fabrique.github.io/agent-registry/">agentregistry</a>
                 </nav>
             </div>
             <div class="footer__bottom">
