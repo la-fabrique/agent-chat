@@ -1,5 +1,5 @@
 // Chat API: the only one to reach the agents of its catalog, over AG-UI, authenticated the way each agent declares;
-// authenticates every request with the person's token, obtained by the web app from Keycloak; keeps the list of
+// authenticates every request with the person's token, obtained by the web app from the identity provider; keeps the list of
 // their conversations and messages, and what each person chose for the chat, in its database; serves each person the links to the company's other apps meant for them.
 //
 // Composition root: reads the configuration, creates the pool, wires the adapters and starts Fastify.
@@ -21,8 +21,9 @@ import {
     type Caller,
     callerOf,
     createIdentity,
-    createKeycloakServiceAccount,
-    createKeycloakVerifier,
+    createOidcDiscovery,
+    createOidcServiceAccount,
+    createOidcTokenVerifier,
     createOpenBaoAgentTokens,
     registerIdentityRoutes,
     VAULT_SCOPE
@@ -43,15 +44,19 @@ function required(name: string): string {
 }
 const config = {
     port: Number(env.PORT ?? 8400),
-    issuer: required('KEYCLOAK_ISSUER'),
+    // Identity provider, identical to the `iss` of its tokens: any OpenID Connect provider with token exchange.
+    issuer: required('OIDC_ISSUER'),
     // Audience of the people's tokens.
     audience: env.CHAT_API_AUDIENCE ?? 'chat-api',
+    // Claims of the person's token that name them and list their groups, named as is or by a dotted path.
+    usernameClaim: env.OIDC_USERNAME_CLAIM ?? 'preferred_username',
+    groupsClaim: env.OIDC_GROUPS_CLAIM ?? 'groups',
     databaseUrl: required('DATABASE_URL'),
     // API of the agent registry: the agents offered and their address, each then reached directly.
     agentRegistryUrl: required('AGENT_REGISTRY_URL'),
     // Scope that gives an exchanged token the registry's audience and the person's groups.
     agentRegistryScope: env.AGENT_REGISTRY_SCOPE ?? 'agent-registry',
-    // The chat API's own account at Keycloak: obtains the tokens of the oidc agents and opens the vault.
+    // The chat API's own account at the identity provider: obtains the tokens of the oidc agents and opens the vault.
     clientId: env.CHAT_API_CLIENT_ID ?? 'chat-api',
     clientSecret: required('CHAT_API_CLIENT_SECRET'),
     // Vault of the fixed agent tokens, and the role the chat API signs in with.
@@ -67,9 +72,16 @@ const pool = new pg.Pool({ connectionString: config.databaseUrl, max: 5 });
 await migrate(pool);
 log('db.migrated', { schema: 'chat' });
 
-const serviceAccount = createKeycloakServiceAccount({ issuer: config.issuer, clientId: config.clientId, clientSecret: config.clientSecret });
+const endpoints = createOidcDiscovery(config.issuer);
+const serviceAccount = createOidcServiceAccount({ endpoints, clientId: config.clientId, clientSecret: config.clientSecret });
 const identity = createIdentity({
-    verifier: createKeycloakVerifier({ issuer: config.issuer, audience: config.audience }),
+    verifier: createOidcTokenVerifier({
+        issuer: config.issuer,
+        audience: config.audience,
+        endpoints,
+        usernameClaim: config.usernameClaim,
+        groupsClaim: config.groupsClaim
+    }),
     serviceAccount,
     vault: createOpenBaoAgentTokens({ url: config.openBaoUrl, role: config.openBaoRole, serviceAccount }),
     registryScope: config.agentRegistryScope,

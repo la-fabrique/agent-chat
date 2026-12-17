@@ -74,7 +74,8 @@ Agent Chat writes no glue of its own: it speaks the standards others already shi
 - **[Docker Agent](https://docker.github.io/docker-agent/)** runs an agent described in YAML and serves AG-UI
   natively. Our demo agent is Docker Agent, used as is: a configuration file and one command.
 - **[Keycloak](https://www.keycloak.org/)** signs people in to Agent Chat over OpenID Connect, and gives the chat
-  its token for agents behind a gateway. It runs the identity of our development stack.
+  its tokens for agents behind a gateway. It runs the identity of our development stack; any other OpenID Connect
+  provider with standard token exchange works too.
 
 ## Features
 
@@ -94,7 +95,7 @@ Agent Chat writes no glue of its own: it speaks the standards others already shi
 Every piece is an open standard or an open-source product you can run yourself:
 
 - **AG-UI to agents.** One agent per conversation, reached at the address the registry gives; events streamed back over SSE.
-- **OpenID Connect for people.** [Keycloak](https://www.keycloak.org/) in development; the chat API checks the person's token on every request.
+- **OpenID Connect for people.** Any provider with standard token exchange; the chat API checks the person's token on every request.
 - **A registry, not a config file.** [Agent Registry](https://la-fabrique.github.io/agent-registry/), the catalog of the company's agents: it runs none of them and checks each declaration.
 - **Secrets in a vault.** Fixed agent tokens live in [OpenBao](https://openbao.org/), read at call time, so the chat API stores no agent secret.
 
@@ -176,8 +177,9 @@ Connect token); the person's identity is not passed on to the agent.
 <details>
 <summary><b>Which identity provider can I use?</b></summary>
 
-Keycloak today: the chat API checks tokens against Keycloak's keys. SAML 2.0, LDAP, Active Directory and MFA come
-through Keycloak, with no code in the chat. Other OpenID Connect providers are not supported yet.
+Any OpenID Connect provider that offers discovery and standard token exchange (RFC 8693): the chat API finds the
+provider's keys and token endpoint in its discovery document, and reads the person's groups from the claim you name.
+SAML 2.0, LDAP, Active Directory and MFA come through the provider, with no code in the chat.
 </details>
 
 <details>

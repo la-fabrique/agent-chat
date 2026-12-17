@@ -79,7 +79,7 @@ The address Agent Chat calls is `http://<host>:<port><path>`, here `http://leave
 ## Who writes
 
 With `la-fabrique.github.io/person-audience`, your agent learns who writes: on every run, Agent Chat sends the person's
-token, exchanged with Keycloak for that audience, in the `X-Forwarded-Access-Token` header. It combines with any auth
+token, exchanged with the identity provider for that audience, in the `X-Forwarded-Access-Token` header. It combines with any auth
 mode. Set up: [learn who writes](../how-to/person-token.md). Without the annotation, your agent never gets the person's
 token.
 
@@ -101,8 +101,8 @@ Without the annotation, the conversation waits for the person's first message.
 
 ## Groups
 
-With `la-fabrique.github.io/groups`, your agent is meant only for the members of some Keycloak groups, named without
-their path and separated by commas:
+With `la-fabrique.github.io/groups`, your agent is meant only for the members of some groups, named as the tokens
+carry them and separated by commas:
 
 ```yaml
   annotations:
@@ -126,7 +126,7 @@ There is no delay: a declared agent shows up on the next refresh of the list; a 
 
 ## Refusals
 
-Declaring an agent takes a Keycloak token for the `agent-registry` audience, of a holder of the `agent-publisher` role:
+Declaring an agent takes a token of the identity provider for the `agent-registry` audience, of a holder of the `agent-publisher` role:
 without it, the registry answers `401`, and refuses each document with `forbidden: only an agent publisher changes the
 agent registry`.
 

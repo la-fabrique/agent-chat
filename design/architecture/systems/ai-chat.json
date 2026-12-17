@@ -55,7 +55,7 @@
       },
       {
         "from": "chatUi",
-        "to": "keycloak",
+        "to": "identityProvider",
         "description": "Gets the person's token from",
         "technology": "OIDC"
       },
@@ -73,7 +73,7 @@
       },
       {
         "from": "chatApi",
-        "to": "keycloak",
+        "to": "identityProvider",
         "description": "Checks people's tokens with",
         "technology": "JWKS, HTTPS"
       },
@@ -97,13 +97,13 @@
       },
       {
         "from": "chatApi",
-        "to": "keycloak",
+        "to": "identityProvider",
         "description": "Gets its service account token from",
         "technology": "OAuth 2.0 client credentials, HTTPS"
       },
       {
         "from": "chatApi",
-        "to": "keycloak",
+        "to": "identityProvider",
         "description": "Exchanges the person's token for a registry or agent one with",
         "technology": "OAuth 2.0 token exchange, HTTPS"
       },
@@ -157,7 +157,7 @@
         },
         {
           "from": "chatApi",
-          "to": "keycloak",
+          "to": "identityProvider",
           "description": "Gets its service account token from"
         },
         {

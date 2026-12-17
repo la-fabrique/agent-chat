@@ -1,11 +1,13 @@
-# The product's services only: the company's systems (Agent Registry, Keycloak, OpenBao, database) are reached at the
+# The product's services only: the company's systems (Agent Registry, identity provider, OpenBao, database) are reached at the
 # addresses given in the environment. compose.dev.yml stands them in and wires them; compose.test.yml adds the tests.
 services:
   chat-api:
     build: packages/chat-api
     image: ai-chat-chat-api:dev
     environment:
-      - KEYCLOAK_ISSUER
+      - OIDC_ISSUER
+      - OIDC_USERNAME_CLAIM
+      - OIDC_GROUPS_CLAIM
       - DATABASE_URL
       - AGENT_REGISTRY_URL
       - CHAT_API_CLIENT_SECRET

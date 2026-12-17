@@ -1,6 +1,6 @@
 # Chat: SPA served with index.html as fallback. /api/ is passed as is (prefix kept) to the chat API, the only one to
-# reach the agents; people sign in to Keycloak from the page. The reply stream (SSE) is not buffered: each chunk must
-# reach the browser as soon as the agent sends it.
+# reach the agents; people sign in to the identity provider from the page. The reply stream (SSE) is not buffered:
+# each chunk must reach the browser as soon as the agent sends it.
 #
 # Template filled in when the container starts: CHAT_API_URL is the chat API's address, OIDC_AUTHORITY and
 # OIDC_CLIENT_ID the identity server the page signs in with, NGINX_LOCAL_RESOLVERS the nameservers of the container's

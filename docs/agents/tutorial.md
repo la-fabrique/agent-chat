@@ -17,7 +17,7 @@ cd agent-chat
 npm run chat:up        # ends with "Chat : http://localhost:5175"
 ```
 
-This starts the chat with what a company provides: Keycloak, the vault (OpenBao), the agent registry.
+This starts the chat with what a company provides: an identity provider (Keycloak here), the vault (OpenBao), the agent registry.
 
 ## 2. Get Docker Agent
 

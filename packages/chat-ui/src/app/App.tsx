@@ -1,4 +1,4 @@
-// Sign-in (Keycloak redirect), signed-in person read from the chat API, then the chat routes. Nothing else is asked of
+// Sign-in (identity provider redirect), signed-in person read from the chat API, then the chat routes. Nothing else is asked of
 // the API before the session is established.
 import { ErrorAlert, Loading } from 'core-ui/Feedback';
 import { Button } from 'core-ui/primitives/button';

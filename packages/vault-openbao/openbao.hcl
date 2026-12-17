@@ -1,5 +1,5 @@
 # Secrets vault of the development stack: holds the fixed tokens of the agents that require one, at
-# agent-tokens/<agent>. The chat API reads them with the Keycloak token of its service account.
+# agent-tokens/<agent>. The chat API reads them with the token of its service account, issued by the identity provider.
 # Docs: https://openbao.org/docs/configuration/ (v2.7.3).
 
 ui = false
@@ -39,7 +39,7 @@ initialize "chat-api" {
     data      = { type = "jwt" }
   }
   # Same issuer URL as the browser and the chat API.
-  request "trust-keycloak" {
+  request "trust-identity-provider" {
     operation = "update"
     path      = "auth/jwt/config"
     data = {
