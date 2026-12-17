@@ -43,8 +43,8 @@ Option 3.
 - A company deploys the chat with its own provider, if it offers discovery, client credentials with a scope, and
   RFC 8693 token exchange that keeps the person's claims.
 - `KEYCLOAK_ISSUER` becomes `OIDC_ISSUER`.
-- Agent Registry, an external system, has its own requirements: version 0.1.0-rc.1 builds Keycloak's key path and
-  reads roles from `realm_access.roles`. Until it reads discovery too, the whole stack needs a provider that matches.
+- Agent Registry, an external system, accepts any OpenID Connect provider from version 0.2.0-rc.1: it finds the keys
+  through discovery and is told which claims hold the groups and the roles.
 - Group names are the ones the provider puts in the token: the links to other apps and the agents' annotations use
   them as is.
 - The model shows a generic identity provider in place of Keycloak.

@@ -195,10 +195,14 @@ chat reads its API, every page of
 separated by commas (`hr,payroll`); without it, the agent is meant for everyone. The registry then lists an agent
 and its deployment, and lets them be read, only by a member of one of its groups. Every call to it carries a token
 for the `agent-registry` audience; declaring, changing or removing anything takes the `agent-publisher` role.
-It reads `AGENT_REGISTRY_OIDC_ISSUER` (required, the issuer URL identical to the tokens' `iss`) and
-`AGENT_REGISTRY_OIDC_AUDIENCE` (default `agent-registry`). Version 0.1.0-rc.1 reads the provider's keys at
-`<issuer>/protocol/openid-connect/certs`, the caller's groups from `groups` and their roles from `realm_access.roles`:
-check that your identity provider matches before you deploy it.
+It finds the provider's keys through its OpenID Connect discovery document, and reads:
+
+| Variable | Default |
+|---|---|
+| `AGENT_REGISTRY_OIDC_ISSUER` | required: the issuer URL, identical to the tokens' `iss` |
+| `AGENT_REGISTRY_OIDC_AUDIENCE` | `agent-registry` |
+| `AGENT_REGISTRY_OIDC_GROUPS_CLAIM` | `groups`: the caller's groups |
+| `AGENT_REGISTRY_OIDC_ROLES_CLAIM` | `roles`: the caller's roles (`realm_access.roles` with Keycloak) |
 
 The registry runs no agent: its `External` runtime starts nothing and turns `spec.runtimeConfig.host` into the
 endpoint address. `packages/demo-agent/registry.yaml` is an example of an agent declared this way.
