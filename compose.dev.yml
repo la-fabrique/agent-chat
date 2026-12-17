@@ -56,8 +56,7 @@ services:
 
   # Lists the agents the chat offers. API on http://localhost:12121.
   agentregistry:
-    build: packages/agent-registry
-    image: ai-chat-agent-registry:dev
+    image: ghcr.io/la-fabrique/agent-registry/registry-api:0.1.0-rc.1
     environment:
       AGENT_REGISTRY_DATABASE_URL: postgres://agentregistry:agentregistry@postgres:5432/agentregistry?sslmode=disable
       AGENT_REGISTRY_SERVER_ADDRESS: ":8080"
@@ -71,7 +70,7 @@ services:
       postgres:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "/agent-registry", "healthcheck", "localhost:8080"]
+      test: ["CMD", "/registry-api", "healthcheck", "localhost:8080"]
       start_period: 30s
       start_interval: 2s
       interval: 60s

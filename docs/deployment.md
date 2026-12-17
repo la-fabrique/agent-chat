@@ -164,8 +164,9 @@ the Keycloak token of its service account, asked for the `openbao` scope. The va
 
 ## Agent registry
 
-No registry image is published: how agents get declared and where they run is each company's choice. The chat
-reads the API of [agentregistry](https://github.com/agentregistry-dev/agentregistry), every page of
+The registry is [Agent Registry](https://la-fabrique.github.io/agent-registry/), a project of its own: its image is
+`ghcr.io/la-fabrique/agent-registry/registry-api` (`compose.dev.yml` pins the version the chat is tested with). The
+chat reads its API, the one of [agentregistry](https://github.com/agentregistry-dev/agentregistry), every page of
 `GET /v0/agents` and `GET /v0/deployments` (`items`, `nextCursor`), and offers an agent when:
 
 - the agent (`kind: Agent`) declares an endpoint with `protocol: AGUI` in `spec.source.endpoints`;
@@ -177,16 +178,14 @@ reads the API of [agentregistry](https://github.com/agentregistry-dev/agentregis
   `agent-registry` scope.
 
 **Agents per group.** The `la-fabrique.github.io/groups` annotation names the Keycloak groups an agent is meant for,
-separated by commas (`hr,payroll`); without it, the agent is meant for everyone. Our registry build then lists an agent
+separated by commas (`hr,payroll`); without it, the agent is meant for everyone. The registry then lists an agent
 and its deployment, and lets them be read, only by a member of one of its groups. Every call to it carries a Keycloak
 token for the `agent-registry` audience; declaring, changing or removing anything takes the `agent-publisher` role.
 It reads `AGENT_REGISTRY_OIDC_ISSUER` (required, the realm URL identical to the tokens' `iss`) and
 `AGENT_REGISTRY_OIDC_AUDIENCE` (default `agent-registry`).
 
-Upstream agentregistry does not yet accept AG-UI endpoints. `packages/agent-registry` builds agentregistry from a
-fork that does, with an `External` runtime that starts nothing and turns `spec.runtimeConfig.host` into the
-endpoint address: build it as is, or start from it with your own runtime. `packages/demo-agent/registry.yaml` is an
-example of an agent declared this way.
+The registry runs no agent: its `External` runtime starts nothing and turns `spec.runtimeConfig.host` into the
+endpoint address. `packages/demo-agent/registry.yaml` is an example of an agent declared this way.
 
 Declaring an agent, its auth modes and what it receives: [the agent docs](README.md).
 

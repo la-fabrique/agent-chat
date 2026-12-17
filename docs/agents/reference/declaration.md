@@ -1,6 +1,6 @@
 # Agent declaration
 
-What the agent registry holds about your agent, and when Agent Chat offers it. The registry is our build of
+What the agent registry holds about your agent, and when Agent Chat offers it. The registry is built on
 [agentregistry](https://github.com/agentregistry-dev/agentregistry): see [deployment](../../deployment.md#agent-registry).
 How to send these documents: [declare your agent](../how-to/declare.md).
 
@@ -137,7 +137,6 @@ The registry answers `200` and lists each document with its `status`: check that
 | `prepare: la-fabrique.github.io/auth: oidc requires la-fabrique.github.io/audience` | add the audience |
 | `prepare: la-fabrique.github.io/audience is only allowed with la-fabrique.github.io/auth: oidc` | remove the audience, or switch to `oidc` |
 | `prepare: la-fabrique.github.io/auth must be oidc or static, got "…"` | fix the mode, or remove the annotation |
-| `prepare: la-fabrique.github.io/person-audience must be a single audience, got "…"` | name one audience, without spaces, or remove the annotation |
 | `prepare: la-fabrique.github.io/opening-message must not be empty` | write the opening message, or remove the annotation |
 | `prepare: la-fabrique.github.io/groups must name at least one group` | name the groups, or remove the annotation |
 | `prepare: ai-build.dev/… is no longer read: use la-fabrique.github.io/…` | rename the annotation as the error says |

@@ -42,27 +42,6 @@
             "tags": [
               "Database"
             ]
-          },
-          {
-            "id": "agentRegistry",
-            "name": "Agent registry",
-            "description": "Lists the agents offered in the chat with their AG-UI address and how to authenticate to them",
-            "technology": "Go, agentregistry",
-            "properties": [
-              {
-                "name": "code",
-                "value": "packages/agent-registry"
-              }
-            ]
-          },
-          {
-            "id": "registryDb",
-            "name": "Registry database",
-            "description": "Stores the agents and their deployments",
-            "technology": "PostgreSQL",
-            "tags": [
-              "Database"
-            ]
           }
         ]
       }
@@ -117,12 +96,6 @@
         "technology": "HTTP/JSON"
       },
       {
-        "from": "agentRegistry",
-        "to": "registryDb",
-        "description": "Reads and writes the agents and deployments in",
-        "technology": "SQL"
-      },
-      {
         "from": "chatApi",
         "to": "keycloak",
         "description": "Gets its service account token from",
@@ -133,12 +106,6 @@
         "to": "keycloak",
         "description": "Exchanges the person's token for a registry or agent one with",
         "technology": "OAuth 2.0 token exchange, HTTPS"
-      },
-      {
-        "from": "agentRegistry",
-        "to": "keycloak",
-        "description": "Checks people's tokens with",
-        "technology": "JWKS, HTTPS"
       },
       {
         "from": "chatApi",

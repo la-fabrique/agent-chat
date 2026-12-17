@@ -53,10 +53,6 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 24.11
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: packages/agent-registry/go.mod
-          cache: false
       - run: npm run ci:check
 
   stack:

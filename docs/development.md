@@ -15,7 +15,6 @@ AI Chat: a signed-in person chats with the company's AI agents, listed in agentr
 | Package | Role |
 |---|---|
 | `chat-api`, `chat-ui` | the chat with the agents listed in agentregistry; `/?agent=<name>` preselects the agent of a new conversation |
-| `agent-registry` | our build of agentregistry (Go): the `External` runtime, the check of the agents' annotations, and access per Keycloak group (only the `agent-publisher` role writes) |
 | `iam-keycloak` | Keycloak realm and theme, development only; its `leave-api` client scope is the audience an agent of the scenarios asks for to learn who writes |
 | `vault-openbao` | OpenBao configuration (agent tokens), development only |
 | `demo-agent` | Docker Agent configuration of the demo agent and its declaration in the registry, demos only |

@@ -1,5 +1,4 @@
 {
-  "agent-registry": "go-service",
   "chat-api": "domain-service",
   "chat-ui": "web-app",
   "demo-agent": "config",
