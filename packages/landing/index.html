@@ -60,7 +60,7 @@
             { "@type": "Question", "name": "Does the agent know who is writing?", "acceptedAnswer": { "@type": "Answer", "text": "Not in the first release. The chat authenticates itself to the agent (no token, a fixed token, or an OpenID Connect token); the person's identity is not passed on to the agent." } },
             { "@type": "Question", "name": "Can several agents work together in one conversation?", "acceptedAnswer": { "@type": "Answer", "text": "No. A conversation talks with the one agent chosen when it starts. Teams of agents belong inside the agent itself, behind its AG-UI endpoint." } },
             { "@type": "Question", "name": "What is it built with?", "acceptedAnswer": { "@type": "Answer", "text": "A chat API in TypeScript (Node.js, Fastify) with PostgreSQL, a web app in React, and Agent Registry for the catalog of agents. Everything runs in containers, started with Docker Compose." } },
-            { "@type": "Question", "name": "Which identity provider can I use?", "acceptedAnswer": { "@type": "Answer", "text": "Keycloak today: the chat API checks tokens against Keycloak's keys. SAML 2.0, LDAP, Active Directory and MFA come through Keycloak, with no code in the chat. Other OpenID Connect providers are not supported yet." } },
+            { "@type": "Question", "name": "Which identity provider can I use?", "acceptedAnswer": { "@type": "Answer", "text": "Any OpenID Connect provider that offers discovery and standard token exchange (RFC 8693), Keycloak for one: our development stack runs it. You name the claim that carries the person's groups. SAML 2.0, LDAP, Active Directory and MFA come through the provider, with no code in the chat." } },
             { "@type": "Question", "name": "Can I run it on-premises?", "acceptedAnswer": { "@type": "Answer", "text": "It is built for it: Agent Chat is a set of containers, with no SaaS dependency, next to your identity provider and your agents. Conversations stay in the PostgreSQL database you run. Production packaging is not there yet: no images are published, the stack builds from source." } }
         ]
     }
@@ -281,8 +281,9 @@ spec:
                             <img src="assets/keycloak-logo.svg" alt="Keycloak" width="174" height="36">
                         </a>
                         <h3>One company sign-in, through OpenID Connect</h3>
-                        <p>Keycloak signs people in to Agent Chat over OpenID Connect, and gives the chat its token
-                        for agents behind a gateway. It runs the identity of our development stack.</p>
+                        <p>Keycloak signs people in to Agent Chat over OpenID Connect, and gives the chat its tokens
+                        for agents behind a gateway. It runs the identity of our development stack; any other OpenID
+                        Connect provider with standard token exchange works too.</p>
                         <p class="brand-card__links">
                             <a href="https://github.com/keycloak/keycloak">keycloak/keycloak</a>
                         </p>
@@ -318,7 +319,7 @@ spec:
                 <div class="grid grid--4">
                     <article class="card"><h3>AG-UI to agents</h3><p>One agent per conversation, reached at the address the registry gives. Events streamed back over SSE.</p></article>
                     <article class="card"><h3>OpenID Connect for people</h3><p><a href="https://www.keycloak.org/">Keycloak</a> in development; the chat API checks the person's token on every request.</p></article>
-                    <article class="card"><h3>A registry, not a config file</h3><p><a href="https://la-fabrique.github.io/agent-registry/">Agent Registry</a>, the catalog of the company's agents: it runs none of them and checks each declaration.</p></article>
+                    <article class="card"><h3>A registry, not a config file</h3><p><a href="https://la-fabrique.github.io/agent-registry/">agentregistry</a>, extended through its Go extension points: an external runtime and an admission hook.</p></article>
                     <article class="card"><h3>Secrets in a vault</h3><p>Fixed agent tokens live in <a href="https://openbao.org/">OpenBao</a>, read at call time, so the chat API stores no agent secret.</p></article>
                 </div>
                 <p class="note"><b>Design in the open.</b> The C4 model, the architecture decisions with the options we turned down,
@@ -428,7 +429,7 @@ npm run demo-agent:up
                 <details><summary>Does the agent know who is writing?</summary><p>Not in the first release. The chat authenticates itself to the agent (no token, a fixed token, or an OpenID Connect token); the person's identity is not passed on to the agent.</p></details>
                 <details><summary>Can several agents work together in one conversation?</summary><p>No. A conversation talks with the one agent chosen when it starts. Teams of agents belong inside the agent itself, behind its AG-UI endpoint.</p></details>
                 <details><summary>What is it built with?</summary><p>A chat API in TypeScript (Node.js, Fastify) with PostgreSQL, a web app in React, and Agent Registry for the catalog of agents. Everything runs in containers, started with Docker Compose.</p></details>
-                <details><summary>Which identity provider can I use?</summary><p>Keycloak today: the chat API checks tokens against Keycloak's keys. SAML 2.0, LDAP, Active Directory and MFA come through Keycloak, with no code in the chat. Other OpenID Connect providers are not supported yet.</p></details>
+                <details><summary>Which identity provider can I use?</summary><p>Any OpenID Connect provider that offers discovery and standard token exchange (RFC 8693), Keycloak for one: our development stack runs it. You name the claim that carries the person's groups. SAML 2.0, LDAP, Active Directory and MFA come through the provider, with no code in the chat.</p></details>
                 <details><summary>Can I run it on-premises?</summary><p>It is built for it: Agent Chat is a set of containers, with no SaaS dependency, next to your identity provider and your agents. Conversations stay in the PostgreSQL database you run. Production packaging is not there yet: no images are published, the stack builds from source.</p></details>
             </div>
         </section>

@@ -30,7 +30,7 @@ export function createIdentity(deps: {
 
     /**
      * Token presented to the agent; undefined when the agent declares none. ChatError agent_unreachable when the token
-     * cannot be obtained: no fixed token stored, vault or Keycloak out of reach.
+     * cannot be obtained: no fixed token stored, vault or identity provider out of reach.
      */
     async function agentToken(agent: Pick<CatalogAgent, 'agent' | 'auth'>): Promise<string | undefined> {
         if (agent.auth.mode === 'none') return undefined;
@@ -47,7 +47,7 @@ export function createIdentity(deps: {
 
     /**
      * The person's token exchanged for the audience the agent declares; undefined when the agent does not need to know
-     * who writes. ChatError agent_unreachable when Keycloak does not exchange it, the adapter logs why; or when the
+     * who writes. ChatError agent_unreachable when the identity provider does not exchange it, the adapter logs why; or when the
      * audience is not a single scope of the agent's own: a space would ask for several scopes, and a scope of the
      * platform would let the agent act on the registry or the vault in the person's name.
      */
@@ -62,7 +62,7 @@ export function createIdentity(deps: {
         }
     }
 
-    /** ChatError catalog_unavailable when Keycloak does not exchange the token; the adapter logs why. */
+    /** ChatError catalog_unavailable when the identity provider does not exchange the token; the adapter logs why. */
     async function registryToken(personToken: string): Promise<string> {
         try {
             return await serviceAccount.exchange(personToken, registryScope);

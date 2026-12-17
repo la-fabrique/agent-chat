@@ -40,7 +40,7 @@
     <rect x="200" y="420" width="130" height="96" rx="12" fill="#223040" stroke="#34475a" stroke-width="2"/>
     <text x="265" y="460" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">Identity</text>
     <text x="265" y="482" text-anchor="middle" font-size="12" fill="#a9b6c2">OpenID Connect</text>
-    <text x="265" y="500" text-anchor="middle" font-size="12" fill="#a9b6c2">Keycloak</text>
+    <text x="265" y="500" text-anchor="middle" font-size="12" fill="#a9b6c2">any provider</text>
 
     <rect x="345" y="420" width="130" height="96" rx="12" fill="#223040" stroke="#34475a" stroke-width="2"/>
     <text x="410" y="460" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">Chat DB</text>

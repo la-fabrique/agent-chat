@@ -8,7 +8,7 @@ An agent joins by declaring, in the agent registry (Agent Registry, https://gith
 
 The demo agent is [Docker Agent](https://docker.github.io/docker-agent/) used as is (`serve ag-ui` with a YAML configuration). AG-UI docs: https://docs.ag-ui.com/
 
-People sign in with single sign-on through OpenID Connect; SAML 2.0, LDAP or Active Directory and MFA come from the identity provider, with no code in the chat. The identity provider supported today is [Keycloak](https://www.keycloak.org/); other OpenID Connect providers are not supported yet.
+People sign in with single sign-on through OpenID Connect; SAML 2.0, LDAP or Active Directory and MFA come from the identity provider, with no code in the chat. Any OpenID Connect provider with discovery and standard token exchange (RFC 8693) works, [Keycloak](https://www.keycloak.org/) for one: the development stack runs it.
 
 Built with: a chat API in TypeScript (Node.js, Fastify) with PostgreSQL, a React web app, and Agent Registry for the catalog of agents, all in containers started with Docker Compose. No images are published yet: the stack builds from source.
 
@@ -23,7 +23,7 @@ Quickstart: `git clone https://github.com/la-fabrique/agent-chat.git && cd agent
 - [Agent contract](https://github.com/la-fabrique/agent-chat/blob/main/docs/agents/reference/agent-contract.md): the AG-UI request the agent receives (messages, the ask_person tool) and the events it sends back
 - [Agent declaration](https://github.com/la-fabrique/agent-chat/blob/main/docs/agents/reference/declaration.md): Agent and Deployment fields, auth modes, registry refusals
 - [Declare an agent](https://github.com/la-fabrique/agent-chat/blob/main/docs/agents/how-to/declare.md), [fixed token](https://github.com/la-fabrique/agent-chat/blob/main/docs/agents/how-to/fixed-token.md), [OpenID Connect](https://github.com/la-fabrique/agent-chat/blob/main/docs/agents/how-to/oidc.md), [ask the person](https://github.com/la-fabrique/agent-chat/blob/main/docs/agents/how-to/ask-the-person.md)
-- [Deploying Agent Chat](https://github.com/la-fabrique/agent-chat/blob/main/docs/deployment.md): images, settings, Keycloak, OpenBao, agent registry
+- [Deploying Agent Chat](https://github.com/la-fabrique/agent-chat/blob/main/docs/deployment.md): images, settings, identity provider, OpenBao, agent registry
 - [Architecture overview](https://github.com/la-fabrique/agent-chat/blob/main/design/architecture/overview.md): principles, accepted risks, open points
 - [Vision](https://github.com/la-fabrique/agent-chat/blob/main/design/vision.md): problem, proposal, scope
 - [Status](https://github.com/la-fabrique/agent-chat/blob/main/design/status.md): progress computed from the acceptance scenarios

@@ -34,7 +34,7 @@ refuses the tool Agent Chat offers to ask the person.
 
 ## You run Agent Chat
 
-- [Deploying Agent Chat](deployment.md): images, settings, Keycloak, OpenBao, agent registry.
+- [Deploying Agent Chat](deployment.md): images, settings, identity provider, OpenBao, agent registry.
 
 ## You contribute to Agent Chat
 

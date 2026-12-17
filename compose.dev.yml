@@ -4,7 +4,7 @@
 services:
   chat-api:
     environment:
-      KEYCLOAK_ISSUER: http://keycloak.chat.local:8180/realms/agents
+      OIDC_ISSUER: http://keycloak.chat.local:8180/realms/agents
       DATABASE_URL: postgres://chat:chat@postgres:5432/chat
       AGENT_REGISTRY_URL: http://agentregistry:8080
       # Secret of the chat-api client in the development realm.

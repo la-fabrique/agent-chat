@@ -15,9 +15,9 @@
     ],
     "softwareSystems": [
       {
-        "id": "keycloak",
-        "name": "Keycloak",
-        "description": "Identity server that authenticates people and services and issues their tokens",
+        "id": "identityProvider",
+        "name": "Identity provider",
+        "description": "The company's OpenID Connect provider that signs in people and services and issues their tokens",
         "external": true,
         "properties": [
           {
@@ -55,19 +55,19 @@
     "relationships": [
       {
         "from": "businessUser",
-        "to": "keycloak",
+        "to": "identityProvider",
         "description": "Signs in with",
         "technology": "Browser"
       },
       {
         "from": "openBao",
-        "to": "keycloak",
+        "to": "identityProvider",
         "description": "Checks the Chat API service account token with",
         "technology": "JWKS, HTTPS"
       },
       {
         "from": "agentRegistry",
-        "to": "keycloak",
+        "to": "identityProvider",
         "description": "Checks people's and services' tokens with",
         "technology": "JWKS, HTTPS"
       }

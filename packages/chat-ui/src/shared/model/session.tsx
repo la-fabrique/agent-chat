@@ -1,4 +1,4 @@
-// Signed-in person (GET /api/me), shared by the screens, once the sign-in to Keycloak is established.
+// Signed-in person (GET /api/me), shared by the screens, once the sign-in to the identity provider is established.
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { api } from '../api/client.ts';
 import type { Me } from '../api/types.ts';

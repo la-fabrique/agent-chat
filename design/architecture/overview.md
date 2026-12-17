@@ -14,11 +14,13 @@ AI Chat: Marie, signed in with her own account, chats with the company's AI agen
   reaches each one at the address it gives ([ADR 2](decisions/0002-agent-registry-run-from-its-published-image.md)).
 - The chat API keeps the messages and resends the whole history on every run
   ([ADR 3](decisions/0003-history-kept-by-the-chat-api.md)).
-- Each agent declares how the chat API authenticates to it: a Keycloak token (`oidc`), a fixed token read from
+- Each agent declares how the chat API authenticates to it: a token of the identity provider (`oidc`), a fixed token read from
   OpenBao (`static`), or no token at all ([ADR 4](decisions/0004-per-agent-authentication.md),
-  [ADR 5](decisions/0005-openbao-for-agent-tokens.md)). Each Keycloak token carries only the audience it is
+  [ADR 5](decisions/0005-openbao-for-agent-tokens.md)). Each token carries only the audience it is
   meant for ([ADR 8](decisions/0008-audience-restricted-tokens-through-client-scopes.md)).
-- People sign in through Keycloak; the chat API checks their token on every request.
+- People sign in through the company's OpenID Connect provider, any one with discovery and standard token exchange;
+  the chat API checks their token on every request
+  ([ADR 21](decisions/0021-any-openid-connect-provider-with-token-exchange.md)).
 - One PostgreSQL engine, one database per service
   ([ADR 6](decisions/0006-one-shared-postgresql-engine.md)).
 - An agent's run goes on when the browser drops; only a stop ends it
@@ -38,12 +40,12 @@ AI Chat: Marie, signed in with her own account, chats with the company's AI agen
 - Files travel inside the AG-UI message; the chat API keeps them in the Chat database, and the agent gets their bytes
   only in the run that answers their message
   ([ADR 15](decisions/0015-files-carried-in-the-ag-ui-message-and-kept-in-the-chat-database.md)).
-- The links to other apps come from a file mounted in the chat API, which serves each person those of their Keycloak
+- The links to other apps come from a file mounted in the chat API, which serves each person those of their
   groups ([ADR 16](decisions/0016-links-to-other-apps-served-by-the-chat-api-per-keycloak-group.md)).
-- The agent registry lists and gives each person only the agents meant for their Keycloak groups; the chat API asks it
+- The agent registry lists and gives each person only the agents meant for their groups; the chat API asks it
   with the person's token, exchanged for the registry's audience
   ([ADR 17](decisions/0017-agents-filtered-per-keycloak-group-by-the-agent-registry.md)).
-- Only a holder of the Keycloak role `agent-publisher` declares, changes or removes agents in the registry
+- Only a holder of the role `agent-publisher` declares, changes or removes agents in the registry
   ([ADR 18](decisions/0018-only-the-agent-publisher-role-writes-to-the-agent-registry.md)).
 - An agent that needs to know who writes declares an audience; the chat API sends it the person's token, exchanged
   for that audience, in an HTTP header beside its own authentication
@@ -63,7 +65,7 @@ None for now.
   ([ADR 2](decisions/0002-agent-registry-run-from-its-published-image.md)).
 - **R2.** An agent authenticates the chat API, not the person: it does not know who writes
   ([ADR 4](decisions/0004-per-agent-authentication.md)).
-- **R3.** An outage of the shared PostgreSQL engine stops the chat, the registry, Keycloak and OpenBao together
+- **R3.** An outage of the shared PostgreSQL engine stops the chat, the registry, the identity provider of the development stack and OpenBao together
   ([ADR 6](decisions/0006-one-shared-postgresql-engine.md)).
 - **R4.** One chat API instance: it cannot scale out, and a restart ends the replies being written
   ([ADR 7](decisions/0007-agent-run-detached-from-the-browser.md)).
@@ -73,7 +75,7 @@ None for now.
 ## Open points
 
 - **P2.** How the chat gets an https address for each agent outside development.
-- **P3.** Which gateway validates the Keycloak tokens of the `oidc` agents, and from which version
+- **P3.** Which gateway validates the tokens of the `oidc` agents, and from which version
   ([ADR 4](decisions/0004-per-agent-authentication.md)).
 - **P4.** The chat API's errors are problem details (RFC 9457) whose `type` points to
   `https://la-fabrique.github.io/agent-chat/problems/<code>`, a page that does not exist yet. To publish one page per
