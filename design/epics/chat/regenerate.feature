@@ -19,7 +19,6 @@ Feature: Ask for a new reply
       When Marie writes "How many days of leave do I have left?" to the "Leave" agent
       Then Marie can ask for a new reply to her last message
 
-    @todo
     Scenario: Marie gets a new reply from one of the agents named
       Given the "Payroll" agent is declared and deployed
       And Marie has written "How much does a week of unpaid leave cost me?" to the "Leave" and "Payroll" agents

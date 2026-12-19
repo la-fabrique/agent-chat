@@ -15,7 +15,6 @@ Feature: Stop a reply
       And Marie does not see the reply as failed
       And Marie can write again in the conversation
 
-    @todo
     Scenario: Stopping one reply leaves the other going
       Given the "Payroll" agent is declared and deployed
       And Marie has written to the "Leave" and "Payroll" agents and their replies are being written

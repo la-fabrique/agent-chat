@@ -1,6 +1,6 @@
 ---
 name: Chat with an agent
-status: in progress
+status: done
 milestone: C1
 priority: 1
 adr: [2, 3, 4, 23, 24, 26]

@@ -1,21 +1,22 @@
 // Chat screen: the conversation shown (new, or reopened by its address /conversations/:id), with in the top bar its
-// title, its agent and its menu (rename, archive); errors show without losing the conversation. A new conversation
-// welcomes Marie with the choice of the agent, greets her when the agent speaks first, and enters her list from the
-// first reply to her first message. The shell's sidebar ("New
+// title, its agents, the agents she can add and its menu (rename, archive); errors show without losing the
+// conversation. A new conversation welcomes Marie with the choice of its first agent, greets her when the agent speaks
+// first, and enters her list from the first reply to her first message. With several agents, her message goes to the
+// ones she names: the ones her last message named, until she changes them. The shell's sidebar ("New
 // conversation" button and list of conversations) is composed by the app, which also shows it on the conversations page.
 import { ErrorAlert } from 'core-ui/Feedback';
 import { Button } from 'core-ui/primitives/button';
-import { type ComponentType, type ReactNode, useCallback, useEffect, useRef, useState } from 'react';
+import { type ComponentType, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
-import type { ConversationSummary, OutgoingFile } from '../../../shared/api/types.ts';
+import type { AgentChoice, ConversationSummary, OutgoingFile } from '../../../shared/api/types.ts';
 import { useConversationActions } from '../../../shared/model/useConversationActions.ts';
-import { canAskAgain, hasWritten } from '../model/conversation.ts';
+import { type Conversation, hasWritten, lastQuestion } from '../model/conversation.ts';
 import { useAgent } from '../model/useAgent.ts';
 import { type Unsent, useConversation } from '../model/useConversation.ts';
 import { AgentPicker } from './AgentPicker.tsx';
 import { ChatThread } from './ChatThread.tsx';
-import { type ConversationAgent, ConversationHeader } from './ConversationHeader.tsx';
+import { ConversationHeader } from './ConversationHeader.tsx';
 
 function ChatError({ message, unsent, onResend }: { message: string; unsent?: Unsent; onResend: (unsent: Unsent) => void }) {
     const { t } = useTranslation();
@@ -31,6 +32,25 @@ function ChatError({ message, unsent, onResend }: { message: string; unsent?: Un
             </div>
         </ErrorAlert>
     );
+}
+
+/**
+ * The agents the next message names. A single agent is always named; among several, the ones Marie picked, else the
+ * ones her last message named, else all of them. An agent still writing cannot be named.
+ */
+function useNamedAgents(conversation: Conversation, writing: string[]) {
+    const [picked, setPicked] = useState<{ threadId: string; agents: string[] }>();
+    const held = conversation.agents.map(a => a.agent);
+    const several = held.length > 1;
+    const chosen = picked?.threadId === conversation.threadId ? picked.agents : (lastQuestion(conversation)?.to ?? held);
+    const named = several ? held.filter(agent => chosen.includes(agent) && !writing.includes(agent)) : held;
+    const toggle = (agent: string) => {
+        const agents = named.includes(agent) ? named.filter(a => a !== agent) : [...named, agent];
+        setPicked({ threadId: conversation.threadId, agents });
+    };
+    /** An agent Marie just added is named: she added it to ask it. */
+    const name = (agent: string) => setPicked({ threadId: conversation.threadId, agents: [...named, agent] });
+    return { named, toggle, name };
 }
 
 /** Shell of the app: sidebar, header (title and actions) and content column. */
@@ -49,8 +69,6 @@ export function ChatPage(props: {
     const navigate = useNavigate();
     const agents = useAgent();
     const actions = useConversationActions();
-    // Agent of an existing conversation; a new conversation's is the agent chosen.
-    const [current, setCurrent] = useState<ConversationAgent>();
     const [archived, setArchived] = useState(false);
     // Conversation listed at its first reply: it takes its address, without being read again.
     const onCreated = useCallback(
@@ -66,8 +84,12 @@ export function ChatPage(props: {
     shownId.current = conversation.id;
     // Until Marie writes, she may choose another agent: the greeting of the previous one is left.
     const isNew = !conversationId && !hasWritten(conversation);
-    const chosen = agents.agent && { agent: agents.agent.agent, name: agents.agent.name };
-    const agent = isNew ? chosen : current;
+    const recipients = useNamedAgents(conversation, chat.writing);
+    const several = conversation.agents.length > 1;
+    const addable = useMemo(
+        () => (conversation.agents.length && !chat.loading ? (agents.choices ?? []).filter(c => !conversation.agents.some(a => a.agent === c.agent)) : []),
+        [agents.choices, conversation.agents, chat.loading]
+    );
 
     // The address names the conversation shown: another one is reopened from what the chat keeps.
     useEffect(() => {
@@ -77,11 +99,7 @@ export function ChatPage(props: {
             setArchived(false);
             return;
         }
-        void reopen(conversationId).then(summary => {
-            if (!summary) return;
-            setCurrent({ agent: summary.agent, name: summary.agentName });
-            setArchived(summary.archived);
-        });
+        void reopen(conversationId).then(summary => summary && setArchived(summary.archived));
     }, [conversationId, reopen, reset]);
 
     // A new conversation starts with the agent chosen, which may greet Marie first.
@@ -121,10 +139,13 @@ export function ChatPage(props: {
 
     // Writing in an archived conversation puts it back in the list (the API does it when the reply starts).
     const send = (text: string, files: OutgoingFile[]) => {
-        if (!agent) return Promise.resolve();
-        if (isNew) setCurrent(agent);
         setArchived(false);
-        return chat.send(agent.agent, text, files);
+        return chat.send(recipients.named, text, files);
+    };
+
+    const addAgent = async (agent: AgentChoice) => {
+        recipients.name(agent.agent);
+        await chat.addAgent(agent);
     };
 
     // Answering in an archived conversation puts it back in the list, as writing does.
@@ -133,13 +154,16 @@ export function ChatPage(props: {
         return chat.answer(agentId, questionId, choice);
     };
 
-    const stoppable = chat.streaming && !!conversation.id;
-    const regenerable = !chat.streaming && !chat.loading && !!agent && canAskAgain(conversation);
+    const stoppable = chat.writing.length > 0 && !!conversation.id;
+    // The only agent of a conversation must have finished its reply; among several, Marie writes to the others.
+    const canSend = conversation.agents.length > 0 && !chat.loading && (several || !chat.streaming);
     const error = chat.error ?? actions.error;
 
     const header = (
         <ConversationHeader
-            agent={agent}
+            agents={conversation.agents}
+            addable={addable}
+            onAddAgent={agent => void addAgent(agent)}
             title={conversation.title ?? ''}
             archived={archived}
             canEdit={!!conversation.listed && !chat.loading}
@@ -161,7 +185,7 @@ export function ChatPage(props: {
     const notices = (
         <>
             {chat.loading && <p className="text-center text-sm text-muted-foreground">{t('chat.loadingHistory')}</p>}
-            {error && <ChatError message={error} unsent={chat.unsent} onResend={u => void chat.send(u.agent, u.text)} />}
+            {error && <ChatError message={error} unsent={chat.unsent} onResend={u => void chat.send(u.to, u.text)} />}
         </>
     );
 
@@ -175,15 +199,15 @@ export function ChatPage(props: {
             >
                 <ChatThread
                     conversation={conversation}
-                    streaming={chat.streaming}
-                    canSend={!!agent && !chat.loading && !chat.streaming}
-                    agentName={agent?.name}
+                    writing={chat.writing}
+                    canSend={canSend}
+                    recipients={{ agents: conversation.agents, named: recipients.named, busy: chat.writing, onToggle: recipients.toggle }}
                     welcome={welcome}
                     notices={notices}
                     onSend={send}
-                    onStop={stoppable ? () => void chat.stop() : undefined}
-                    onRegenerate={regenerable && agent ? () => void chat.regenerate(agent.agent) : undefined}
-                    onAnswer={agent && !chat.loading && !chat.streaming ? (questionId, choice) => void answer(agent.agent, questionId, choice) : undefined}
+                    onStop={stoppable ? agent => void chat.stop(agent) : undefined}
+                    onRegenerate={chat.loading ? undefined : agent => void chat.regenerate(agent)}
+                    onAnswer={chat.loading ? undefined : (agent, questionId, choice) => void answer(agent, questionId, choice)}
                 />
             </section>
         </Shell>

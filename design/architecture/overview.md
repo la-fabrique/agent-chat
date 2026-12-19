@@ -8,12 +8,10 @@ AI Chat: Marie, signed in with her own account, chats with the company's AI agen
 
 ## Principles
 
-- The chat talks with one agent per conversation over AG-UI and streams its reply
-  ([ADR 1](decisions/0001-multi-agent-chat-over-ag-ui.md)).
 - A conversation holds several agents; each message starts one AG-UI run per agent it names, and each reply streams
-  on its own ([ADR 23](decisions/0023-several-agents-in-a-conversation-one-ag-ui-run-per-named-agent.md), proposed).
+  on its own ([ADR 23](decisions/0023-several-agents-in-a-conversation-one-ag-ui-run-per-named-agent.md)).
 - Each agent reads the turns it did not take part in quoted in the message it answers, each with its author
-  ([ADR 24](decisions/0024-each-agent-reads-the-other-turns-quoted-in-the-message-it-answers.md), proposed).
+  ([ADR 24](decisions/0024-each-agent-reads-the-other-turns-quoted-in-the-message-it-answers.md)).
 - The chat offers the agents declared in the agent registry, Agent Registry run from its published image, and
   reaches each one at the address it gives ([ADR 2](decisions/0002-agent-registry-run-from-its-published-image.md)).
 - The chat API keeps the messages and resends the whole history on every run
@@ -37,10 +35,9 @@ AI Chat: Marie, signed in with her own account, chats with the company's AI agen
   ([ADR 11](decisions/0011-agent-actions-end-with-the-reply.md)).
 - The chat shows the agent's readable reasoning in the conversation without sending it back; an encrypted reasoning is
   neither kept nor shown ([ADR 19](decisions/0019-agent-reasoning-shown-not-resent.md)).
-- An agent speaks first through a hidden opening message it declares in the registry, sent with the person's language
-  ([ADR 12](decisions/0012-agent-opening-message.md)).
-- An agent speaks first only before the person writes ([ADR 26](decisions/0026-an-agent-speaks-first-only-before-the-person-writes.md),
-  proposed).
+- An agent speaks first through a hidden opening message it declares in the registry, sent with the person's language,
+  only in a conversation where the person has not written yet
+  ([ADR 26](decisions/0026-an-agent-speaks-first-only-before-the-person-writes.md)).
 - A person dictates through speech recognition run by the browser on the device, never by a remote service; the agent
   receives an ordinary written message ([ADR 13](decisions/0013-dictation-recognised-in-the-browser-on-the-device.md)).
 - An agent's annotations in the registry use the `la-fabrique.github.io/` prefix, shared with Agent Factory

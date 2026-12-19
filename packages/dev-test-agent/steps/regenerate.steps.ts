@@ -12,6 +12,19 @@ When('Marie asks for a new reply to her last message', async function (this: Sce
     await this.resend('Marie', this.lastMessage, this.conversation);
 });
 
+When('Marie asks the {quoted} agent for a new reply to her last message', async function (this: ScenarioWorld, title: string) {
+    this.reopened = await (await this.chat('Marie')).messages(this.conversation);
+    assert.ok(this.lastMessage);
+    await this.resend('Marie', this.lastMessage, this.conversation, title);
+});
+
+Then('the reply of the {quoted} agent stays as it was', async function (this: ScenarioWorld, title: string) {
+    const replyOf = (messages: typeof this.reopened) => messages.find(m => m.agent === this.agentId(title));
+    const before = replyOf(this.reopened);
+    assert.ok(before);
+    assert.deepEqual(replyOf(await (await this.chat('Marie')).messages(this.conversation)), before);
+});
+
 Then('the {quoted} agent writes a new reply to the same message', async function (this: ScenarioWorld, title: string) {
     assert.equal(this.reply?.text, FULL_REPLY);
     const runs = await this.runsOf(title);

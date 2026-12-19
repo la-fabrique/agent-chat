@@ -29,9 +29,12 @@ export function sentFilesOf(content: unknown): SentFile[] | undefined {
     return files;
 }
 
+/** A file named instead of sent. */
+export const fileMention = (file: { name: string; mimeType: string }): string => `[Attached file: ${file.name} (${file.mimeType})]`;
+
 /** The part the agent gets for a file: its bytes, or a line naming it. */
 export function filePart(file: AgentFile): Record<string, unknown> {
-    if (file.base64 === undefined) return { type: 'text', text: `[Attached file: ${file.name} (${file.mimeType})]` };
+    if (file.base64 === undefined) return { type: 'text', text: fileMention(file) };
     const type = file.mimeType.startsWith('image/') ? 'image' : 'document';
     return { type, source: { type: 'data', value: file.base64, mimeType: file.mimeType }, metadata: { name: file.name } };
 }

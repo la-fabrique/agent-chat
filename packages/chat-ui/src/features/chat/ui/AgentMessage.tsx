@@ -2,12 +2,13 @@
 // written shows an indicator. Below a finished reply: copy its text, and ask again for the last one, even when it
 // failed before any text or ended on an action. Below a question of the agent: its choices, or Marie's answer. The
 // actions it runs, and what it thinks, take a block of their own, which shows only them. A block that follows another of the agent's goes
-// on from it, without the agent's avatar.
+// on from it, without the agent's avatar. In a conversation with several agents, each reply starts with the name of
+// the agent that wrote it, and can be stopped on its own while several are written.
 import { MessagePrimitive, type TextMessagePartComponent } from '@assistant-ui/react';
 import { cn } from 'cn';
 import { ErrorAlert } from 'core-ui/Feedback';
 import { Button } from 'core-ui/primitives/button';
-import { BotIcon, CheckIcon, CopyIcon, LoaderCircleIcon, RefreshCwIcon } from 'lucide-react';
+import { BotIcon, CheckIcon, CopyIcon, LoaderCircleIcon, RefreshCwIcon, SquareIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Markdown } from '../../../shared/ui/Markdown.tsx';
@@ -26,12 +27,18 @@ const ReplyText: TextMessagePartComponent = ({ text }) => (
 
 const PARTS = { Text: ReplyText };
 
-function Writing() {
+/** `stop`: the agent's name and what stops its reply, while several replies are written. */
+function Writing({ stop }: { stop?: { name: string; onStop: () => void } }) {
     const { t } = useTranslation();
     return (
         <span className="flex items-center gap-1.5 text-sm text-muted-foreground" data-testid="reply-writing" role="status">
             <LoaderCircleIcon className="size-4 animate-spin" aria-hidden />
             {t('response.writing')}
+            {stop && (
+                <Button variant="ghost" size="icon-sm" aria-label={t('composer.stopAgent', { name: stop.name })} onClick={stop.onStop}>
+                    <SquareIcon className="fill-current" />
+                </Button>
+            )}
         </span>
     );
 }
@@ -60,22 +67,34 @@ function ResponseActions({ text, onRegenerate }: { text: string; onRegenerate?: 
     );
 }
 
-/** The agent's reply; `onRegenerate` is only given to the last one, once it is finished. */
+/**
+ * The agent's reply; `agentName` is given when the reply says who wrote it, `onRegenerate` to the end of an agent's
+ * reply to the last message, once it is finished, `onStop` while it can be stopped on its own.
+ */
 export function AgentMessage({
     reply,
     continued,
+    agentName,
     lines,
+    onStop,
     onRegenerate,
     onAnswer
 }: {
     reply: Reply | undefined;
     continued: boolean;
+    agentName?: string;
     lines: OpenLines;
+    onStop?: () => void;
     onRegenerate?: () => void;
     onAnswer?: (questionId: string, choice: string) => void;
 }) {
     return (
-        <MessagePrimitive.Root className={cn('group/message flex gap-3', continued && '-mt-3')} data-testid="agent-message" data-running={reply?.running}>
+        <MessagePrimitive.Root
+            className={cn('group/message flex gap-3', continued && '-mt-3')}
+            data-testid="agent-message"
+            data-agent={reply?.agent}
+            data-running={reply?.running}
+        >
             <span
                 className={cn('flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground', continued && 'invisible')}
                 aria-hidden
@@ -85,6 +104,11 @@ export function AgentMessage({
             {/* items-start sizes each block to its content: without a cap, a long code line would widen the reply
                 past the column and scroll the whole thread horizontally. */}
             <div className="flex min-w-0 flex-1 flex-col items-start gap-2 *:max-w-full">
+                {agentName && !continued && (
+                    <span className="text-sm font-medium" data-testid="reply-agent">
+                        {agentName}
+                    </span>
+                )}
                 {reply?.actions || reply?.reasoning ? (
                     <>
                         {reply.actions && <ActionLines actions={reply.actions} {...lines} />}
@@ -93,7 +117,7 @@ export function AgentMessage({
                         {onRegenerate && <ResponseActions text="" onRegenerate={onRegenerate} />}
                     </>
                 ) : (
-                    <Reply reply={reply} onRegenerate={onRegenerate} onAnswer={onAnswer} />
+                    <Reply reply={reply} stop={onStop && { name: reply?.agentName ?? '', onStop }} onRegenerate={onRegenerate} onAnswer={onAnswer} />
                 )}
             </div>
         </MessagePrimitive.Root>
@@ -102,17 +126,19 @@ export function AgentMessage({
 
 function Reply({
     reply,
+    stop,
     onRegenerate,
     onAnswer
 }: {
     reply: Reply | undefined;
+    stop?: { name: string; onStop: () => void };
     onRegenerate?: () => void;
     onAnswer?: (questionId: string, choice: string) => void;
 }) {
     return (
         <>
             <MessagePrimitive.Parts components={PARTS} />
-            {reply?.running && <Writing />}
+            {reply?.running && <Writing stop={stop} />}
             {reply?.failure && <ErrorAlert data-testid="reply-failure">{reply.failure}</ErrorAlert>}
             {reply?.question && <QuestionChoices question={reply.question} onAnswer={onAnswer && (choice => onAnswer(reply.id, choice))} />}
             {reply && !reply.running && !reply.question && (reply.text || onRegenerate) && (

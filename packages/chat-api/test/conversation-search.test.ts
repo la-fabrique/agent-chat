@@ -7,8 +7,8 @@ import { MAX_SEARCH_LENGTH } from '../src/conversations/domain/conversation-page
 import type { ChatMessage } from '../src/conversations/domain/message.ts';
 import { inMemoryConversations, inMemoryMessages } from './in-memory-stores.ts';
 
-const marie = { person: { username: 'marie' }, token: 'marie-token' };
-const jean = { person: { username: 'jean' }, token: 'jean-token' };
+const marie = { person: { username: 'marie', name: 'Marie' }, token: 'marie-token' };
+const jean = { person: { username: 'jean', name: 'Jean' }, token: 'jean-token' };
 
 describe('searching the conversation list', () => {
     let minute = 0;
@@ -16,17 +16,15 @@ describe('searching the conversation list', () => {
         const messages = inMemoryMessages();
         const store = inMemoryConversations(messages);
         const catalog = createAgentCatalog({ source: { list: async () => [] }, registryToken: async token => token });
-        const conversations = createConversations({ catalog, store, messages });
+        const conversations = createConversations({ catalog, store, messages, clock: { now: () => new Date() }, ids: { next: randomUUID } });
         /** A conversation of the owner, titled by its first message, with the agent's reply and any later message. */
         const converse = async (owner: string, [first = '', ...later]: string[], reply = 'Yes, all is well.') => {
             const id = randomUUID();
             const at = new Date(Date.UTC(2026, 10, 14, 10, ++minute));
-            await store.record({
+            await store.create({
                 id,
                 owner,
-                agent: 'leave',
-                agentName: 'Leave',
-                contextId: id,
+                agents: [{ agent: 'leave', name: 'Leave', contextId: id }],
                 title: first,
                 createdAt: at,
                 updatedAt: at,

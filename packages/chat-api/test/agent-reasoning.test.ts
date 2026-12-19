@@ -10,7 +10,7 @@ import { inMemoryConversations, inMemoryMessages } from './in-memory-stores.ts';
 
 const leave: CatalogAgent = { agent: 'leave', name: 'Leave', description: '', agUiUrl: new URL('http://leave:8080/ag-ui'), auth: { mode: 'none' } };
 const catalog = { list: async () => [leave], find: async () => leave };
-const marie = { person: { username: 'marie' }, token: 'marie-token' };
+const marie = { person: { username: 'marie', name: 'Marie' }, token: 'marie-token' };
 
 const text = (messageId: string, delta: string): RunEvent[] => [
     { type: 'TEXT_MESSAGE_START', messageId, role: 'assistant' },
@@ -72,12 +72,14 @@ describe('reasoning of the agent', () => {
         chat = { runs: createAgentRuns({ ...deps, agUi: agent.agUi }), conversations: createConversations(deps) };
     });
 
-    const start = (threadId: string, said: string, runId: string = randomUUID()) =>
-        chat.runs.run(marie, {
+    const start = async (threadId: string, said: string, runId: string = randomUUID()) => {
+        await chat.conversations.addAgent(marie, threadId, 'leave');
+        return chat.runs.run(marie, {
             agent: 'leave',
             language: 'en',
             input: { threadId, runId, messages: [{ id: randomUUID(), role: 'user', content: said }] }
         });
+    };
     const drain = async (events: AsyncIterable<RunEvent>) => {
         for await (const _ of events);
     };
@@ -91,7 +93,7 @@ describe('reasoning of the agent', () => {
         await drain(await start(id, 'Three weeks in August?', 'run-1'));
         assert.deepEqual(await shown(id), ['user: Three weeks in August?', 'reasoning: Marie has 12 days left; three weeks is 15 days.', 'assistant: No.']);
         // Derived the same way by the web app, which finds it again when it follows the reply anew.
-        assert.equal((await history(id))[1]?.id, 't1~run-1~reasoning');
+        assert.equal((await history(id))[1]?.id, 'leave:t1~run-1~reasoning');
     });
     it('follows a reasoning streamed in chunks that leave out their message after the first', async () => {
         agent.play([
@@ -119,7 +121,7 @@ describe('reasoning of the agent', () => {
             'reasoning: Three weeks is 15 days.',
             'assistant: No.'
         ]);
-        assert.equal((await history(id)).at(-1)?.id, 'm1~t1~run-1~reasoning');
+        assert.equal((await history(id)).at(-1)?.id, 'leave:m1~t1~run-1~reasoning');
     });
     it('keeps the reasoning of every run when the agent numbers it afresh on each', async () => {
         agent.play([...thought('t1', 'Marie has 12 days left.'), ...text('m1', 'No.')]);
@@ -143,7 +145,7 @@ describe('reasoning of the agent', () => {
         for (let next = await events.next(); !next.done && next.value.type !== 'TEXT_MESSAGE_END'; next = await events.next());
         await new Promise(resolve => setImmediate(resolve));
         assert.deepEqual(await shown(id), ['user: Three weeks in August?', 'reasoning: Marie has 12 days left.', 'assistant: No.']);
-        await chat.runs.stop(marie, id);
+        await chat.runs.stop(marie, { conversationId: id, agent: 'leave' });
         await drain(events);
     });
     it('ends a reasoning once the agent acts', async () => {
@@ -159,7 +161,7 @@ describe('reasoning of the agent', () => {
         for (let next = await events.next(); !next.done && next.value.type !== 'TOOL_CALL_START'; next = await events.next());
         await new Promise(resolve => setImmediate(resolve));
         assert.equal((await shown(id))[1], 'reasoning: Let me look at her balance.');
-        await chat.runs.stop(marie, id);
+        await chat.runs.stop(marie, { conversationId: id, agent: 'leave' });
         await drain(events);
     });
     it('goes on with a reasoning the agent takes up again after writing', async () => {
@@ -209,7 +211,7 @@ describe('reasoning of the agent', () => {
         // The chat relays the event before it saves it.
         await new Promise(resolve => setImmediate(resolve));
         assert.deepEqual(await shown(id), ['user: Three weeks in August?', 'reasoning (thinking): Marie has 12 days left.']);
-        await chat.runs.stop(marie, id);
+        await chat.runs.stop(marie, { conversationId: id, agent: 'leave' });
         await drain(events);
     });
     it('ends the reasoning under way however the reply ends', async () => {
@@ -219,7 +221,7 @@ describe('reasoning of the agent', () => {
             const events = await start(id, 'Three weeks in August?');
             if (ending === 'hold') {
                 for (let next = await events.next(); !next.done && next.value.type !== 'REASONING_MESSAGE_CONTENT'; next = await events.next());
-                await chat.runs.stop(marie, id);
+                await chat.runs.stop(marie, { conversationId: id, agent: 'leave' });
             }
             await drain(events);
             assert.deepEqual((await shown(id)).slice(1), ['reasoning: Marie has 12 days left.'], ending);

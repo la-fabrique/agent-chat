@@ -13,7 +13,7 @@ const leave: CatalogAgent = { agent: 'leave', name: 'Leave', description: '', ag
 const payroll: CatalogAgent = { agent: 'payroll', name: 'Payroll', description: '', agUiUrl, auth: { mode: 'none' } };
 const agents = [leave, payroll];
 const catalog = { list: async () => agents, find: async (_token: string, agent: string) => agents.find(a => a.agent === agent) as CatalogAgent };
-const marie = { person: { username: 'marie' }, token: 'marie-token' };
+const marie = { person: { username: 'marie', name: 'Marie' }, token: 'marie-token' };
 
 /** How the agent behaves on its next run: it replies, fails once started, or asks the person a question. */
 type Behaviour = 'reply' | 'fail' | 'ask';
@@ -76,6 +76,7 @@ describe('an agent that speaks first', () => {
     });
 
     const run = async (agentId: string, threadId: string, messages: RunMessage[] = []) => {
+        await chat.conversations.addAgent(marie, threadId, agentId);
         const events = await chat.runs.run(marie, { agent: agentId, input: { threadId, runId: randomUUID(), messages }, language: 'fr' });
         for await (const _event of events);
     };

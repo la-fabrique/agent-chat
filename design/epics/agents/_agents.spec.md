@@ -1,6 +1,6 @@
 ---
 name: Add an agent to a conversation
-status: todo
+status: done
 milestone: C1
 priority: 2
 adr: [17, 23, 24, 26]

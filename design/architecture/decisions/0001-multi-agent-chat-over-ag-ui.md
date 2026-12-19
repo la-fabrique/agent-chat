@@ -1,9 +1,9 @@
 ---
-status: accepted
+status: superseded
 date: 2026-12-02
 elements: [aiChat, chatApi, aiAgent]
 supersedes: null
-superseded-by: null
+superseded-by: "0023"
 ---
 # 0001. Multi-agent chat over AG-UI
 

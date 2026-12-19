@@ -34,7 +34,9 @@
         "label": "Agent",
         "loading": "Chargement des agents…",
         "none": "Aucun agent n'est disponible : il en faut un pour écrire.",
-        "choose": "Choisir un agent"
+        "choose": "Choisir un agent",
+        "add": "Ajouter un agent",
+        "held": "Agents de la conversation"
     },
     "composer": {
         "writeTo": "Écrire à {{name}}…",
@@ -42,7 +44,10 @@
         "message": "Message",
         "stop": "Arrêter",
         "send": "Envoyer",
-        "hint": "Entrée pour envoyer, Maj+Entrée pour aller à la ligne. Les réponses d'un agent peuvent contenir des erreurs."
+        "hint": "Entrée pour envoyer, Maj+Entrée pour aller à la ligne. Les réponses d'un agent peuvent contenir des erreurs.",
+        "writeToNone": "Écrire sans nommer d'agent…",
+        "to": "Pour",
+        "stopAgent": "Arrêter {{name}}"
     },
     "dictation": {
         "start": "Dicter",

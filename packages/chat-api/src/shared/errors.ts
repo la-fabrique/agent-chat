@@ -7,6 +7,7 @@ export type ChatErrorCode =
     | 'agent_not_offered'
     | 'agent_unreachable'
     | 'agent_error'
+    | 'agent_not_in_conversation'
     | 'unknown_conversation'
     | 'unknown_file'
     | 'empty_message'
@@ -27,6 +28,7 @@ const REASONS: Record<ChatErrorCode, { status: number; title: Record<Language, s
     agent_not_offered: { status: 404, title: { en: 'this agent is no longer available', fr: "cet agent n'est plus disponible" } },
     agent_unreachable: { status: 502, title: { en: 'the agent cannot be reached', fr: 'agent injoignable' } },
     agent_error: { status: 502, title: { en: 'the agent failed', fr: "erreur de l'agent" } },
+    agent_not_in_conversation: { status: 409, title: { en: 'this agent is not in the conversation', fr: "cet agent n'est pas dans la conversation" } },
     unknown_conversation: { status: 404, title: { en: 'unknown conversation', fr: 'conversation inconnue' } },
     unknown_file: { status: 404, title: { en: 'unknown file', fr: 'fichier inconnu' } },
     empty_message: { status: 400, title: { en: 'empty message', fr: 'message vide' } },
@@ -36,7 +38,7 @@ const REASONS: Record<ChatErrorCode, { status: number; title: Record<Language, s
         status: 415,
         title: { en: 'this file is not of a type the chat accepts', fr: "ce fichier n'est pas d'un type que le chat accepte" }
     },
-    reply_in_progress: { status: 409, title: { en: 'a reply is already being written', fr: 'une réponse est déjà en cours' } },
+    reply_in_progress: { status: 409, title: { en: 'this agent is still writing its reply', fr: 'cet agent écrit encore sa réponse' } },
     question_answered: { status: 409, title: { en: 'this question is already answered', fr: 'cette question a déjà une réponse' } },
     not_a_choice: { status: 400, title: { en: 'this answer is not one of the choices', fr: 'cette réponse ne fait pas partie des choix' } },
     invalid_run: { status: 400, title: { en: 'invalid request', fr: 'requête invalide' } },

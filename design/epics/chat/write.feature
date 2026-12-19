@@ -12,13 +12,12 @@ Feature: Write to an agent
       When Marie writes "How many days of leave do I have left?" to the "Leave" agent
       Then the "Leave" agent replies in a new conversation
 
-    @e2e @todo
+    @e2e
     Scenario: Marie starts a conversation with two agents
       Given the "Payroll" agent is declared and deployed
       When Marie writes "How much does a week of unpaid leave cost me?" to the "Leave" and "Payroll" agents
       Then the "Leave" and "Payroll" agents each reply in a new conversation, under their own name
 
-    @todo
     Scenario: An agent Marie chose and has not written to yet stays in the conversation
       Given the "Payroll" agent is declared and deployed
       And Marie has started a conversation with the "Leave" and "Payroll" agents by writing to the "Leave" agent only
@@ -33,14 +32,12 @@ Feature: Write to an agent
       When Marie writes "Thanks" in that conversation
       Then she is told the agent is no longer available
 
-    @todo
     Scenario: Marie goes on with the other agents
       Given Marie has a conversation with the "Leave" and "Payroll" agents
       And the "Payroll" agent is no longer offered
       When Marie writes "And next year?" to the "Leave" agent in that conversation
       Then only the "Leave" agent replies
 
-    @todo
     Scenario: Marie still reads the replies of an agent no longer offered
       Given Marie has a conversation with the "Leave" and "Payroll" agents
       And the "Payroll" agent is no longer offered
@@ -77,7 +74,6 @@ Feature: Write to an agent
       When Marie writes "And next year?" in that conversation
       Then the "Leave" agent receives the earlier messages of the conversation with the new one
 
-    @todo
     Scenario: An agent gets what the other agents replied, under their name
       Given Marie has a conversation with the "Leave" and "Payroll" agents
       And the "Leave" agent has replied "You have 12 days left"
@@ -114,7 +110,6 @@ Feature: Write to an agent
       When Marie writes "How many days of leave do I have left?" to the "Leave" agent
       Then she sees in the conversation that the agent failed
 
-    @todo
     Scenario: An agent that fails leaves the other reply
       Given the "Payroll" agent is declared and deployed
       And the "Payroll" agent fails while replying

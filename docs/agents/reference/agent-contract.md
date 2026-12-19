@@ -5,7 +5,8 @@ any AG-UI server that follows this page works, whatever framework it is built wi
 
 ## The request
 
-One run per message, or per answer to a question:
+One run per message that names your agent, or per answer to a question it asked. A conversation can hold several
+agents: a message reaches only the agents the person names in it, each in a run of its own.
 
 ```http
 POST <the address of your deployment>        e.g. http://leave.hr.internal:8080/ag-ui
@@ -23,9 +24,9 @@ Authorization: Bearer <token>                only when your agent declares an au
 
 | Field | Value |
 |---|---|
-| `threadId` | One per conversation, the same for every run of it. Only Agent Chat and your agent know it |
+| `threadId` | One per conversation and agent, the same for every run of your agent in it. Only Agent Chat and your agent know it |
 | `runId` | New on every run |
-| `messages` | The whole conversation, oldest first; see [messages](#messages) |
+| `messages` | What your agent took part in, oldest first, with the rest of the conversation quoted; see [messages](#messages) |
 | `tools` | Always exactly one tool, `ask_person`; see [ask_person](#ask_person) |
 | `context` | `[]` |
 | `state` | `{}` |
@@ -41,10 +42,29 @@ Authorization: Bearer <token>                only when your agent declares an au
 
 | Role | What it is |
 |---|---|
-| `user` | A message of the person, text in `content` |
+| `user` | A message the person wrote to your agent, text in `content` |
 | `assistant` | A reply of your agent, text in `content` |
 | `assistant` with `toolCalls` | A question your agent asked with `ask_person` |
 | `tool` | The answer to that question: `toolCallId` of the call, the choice in `content` |
+
+Every message carries its author in `name`: the person's name, or your agent's.
+
+What your agent did not take part in (the person's messages for other agents, the other agents' replies) comes
+quoted at the start of the next message the person writes to it, one JSON object per line, before the person's own
+text:
+
+```text
+[Earlier turns of this conversation that you did not take part in, one JSON object per line]
+{"author":"Marie","text":"How many days of leave do I have left?"}
+{"author":"Leave","text":"You have 12 days left"}
+[End of the earlier turns]
+
+How much does a week of unpaid leave cost me?
+```
+
+Only text is quoted: the other agents' actions, reasoning and questions are not, and a file is quoted by its name.
+A run that brings the answer to a question ends with a `user` message that holds the block alone, when there is
+something new to quote.
 
 The tools your agent ran itself are not in the history. A question the person left to write a new message instead
 gets the result `The person did not answer this question and wrote a new message instead.`
@@ -87,7 +107,7 @@ Your agent calls it, then ends the run without a result. The answer comes in the
 
 ## Stop
 
-The person stops the reply: Agent Chat closes the HTTP connection. What your agent wrote until then stays in the
+The person stops your agent's reply: Agent Chat closes the HTTP connection of that run. What your agent wrote until then stays in the
 conversation; its unfinished actions read "interrupted".
 
 ## Errors the person sees

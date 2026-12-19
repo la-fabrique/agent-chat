@@ -8,7 +8,7 @@ Feature: See the agents of a conversation
 
   Rule: Marie sees which agents a conversation holds
 
-    @e2e @todo
+    @e2e
     Scenario: Marie sees the agents of her conversation
       Given Marie has a conversation with the "Leave" agent
       And Marie has added the "Payroll" agent to that conversation

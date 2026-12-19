@@ -13,7 +13,6 @@ Feature: Reopen a conversation
       Then she sees its messages and the agent's replies
       And she can write to the "Leave" agent in it
 
-    @todo
     Scenario: Marie reopens a conversation with two agents
       Given the "Payroll" agent is declared and deployed
       And Marie had a conversation with the "Leave" and "Payroll" agents in an earlier session

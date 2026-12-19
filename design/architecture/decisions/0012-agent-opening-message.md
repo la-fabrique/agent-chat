@@ -1,9 +1,9 @@
 ---
-status: accepted
+status: superseded
 date: 2026-12-08
 elements: [chatApi, chatDb, chatUi, agentRegistry, aiAgent]
 supersedes: null
-superseded-by: null
+superseded-by: "0026"
 ---
 # 0012. An agent speaks first through a hidden opening message it declares in the registry
 

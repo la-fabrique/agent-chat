@@ -9,13 +9,12 @@ Feature: Name agents in a message
 
   Rule: An agent replies only when the message names it
 
-    @e2e @todo
+    @e2e
     Scenario: Only the agent named replies
       Given Marie has a conversation with the "Leave" and "Payroll" agents
       When Marie writes "And over two weeks?" to the "Payroll" agent in that conversation
       Then only the "Payroll" agent replies
 
-    @todo
     Scenario: A message that names no agent gets no reply
       Given Marie has a conversation with the "Leave" and "Payroll" agents
       When Marie writes "Thanks" in that conversation
@@ -30,7 +29,7 @@ Feature: Name agents in a message
 
   Rule: Each agent named writes its own reply, under its own name
 
-    @e2e @todo
+    @e2e
     Scenario: Two agents named reply side by side
       Given Marie has a conversation with the "Leave" and "Payroll" agents
       When Marie writes "How much does a week of unpaid leave cost me?" to the "Leave" and "Payroll" agents in that conversation
@@ -39,7 +38,6 @@ Feature: Name agents in a message
 
   Rule: Marie can write to an agent while another one replies
 
-    @todo
     Scenario: Marie asks Leave while Payroll still writes
       Given Marie has a conversation with the "Leave" and "Payroll" agents
       And the "Payroll" agent is writing its reply
@@ -49,7 +47,6 @@ Feature: Name agents in a message
 
   Rule: An agent still writing its reply cannot be named
 
-    @todo
     Scenario: Marie names an agent that is busy
       Given Marie has a conversation with the "Leave" and "Payroll" agents
       And the "Payroll" agent is writing its reply

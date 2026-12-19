@@ -57,8 +57,8 @@ describe('files the chat accepts', () => {
 
 describe('files sent to the agent', () => {
     const leave: CatalogAgent = { agent: 'leave', name: 'Leave', description: '', agUiUrl: new URL('http://leave:8080/ag-ui'), auth: { mode: 'none' } };
-    const marie = { person: { username: 'marie' }, token: 'marie-token' };
-    const jean = { person: { username: 'jean' }, token: 'jean-token' };
+    const marie = { person: { username: 'marie', name: 'Marie' }, token: 'marie-token' };
+    const jean = { person: { username: 'jean', name: 'Jean' }, token: 'jean-token' };
     let received: RunInput[];
     let chat: { runs: ReturnType<typeof createAgentRuns>; conversations: ReturnType<typeof createConversations> };
 
@@ -92,6 +92,7 @@ describe('files sent to the agent', () => {
     });
     const message = (text: string, parts: object[] = [], id: string = randomUUID()) => ({ id, role: 'user', content: [{ type: 'text', text }, ...parts] });
     const send = async (threadId: string, sentMessage: ReturnType<typeof message>) => {
+        await chat.conversations.addAgent(marie, threadId, 'leave');
         for await (const _ of await chat.runs.run(marie, {
             agent: 'leave',
             input: { threadId, runId: randomUUID(), messages: [sentMessage] },

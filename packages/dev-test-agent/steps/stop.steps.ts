@@ -10,17 +10,30 @@ Given('Marie has written to the {quoted} agent and its reply is being written', 
 });
 
 When('Marie stops the reply', async function (this: ScenarioWorld) {
-    await (await this.chat('Marie')).stop(this.conversation);
+    await (await this.chat('Marie')).stop(this.conversation, this.agentId(this.agentOfConversation(this.conversation)));
     if (this.writing) this.reply = await readReply(this.writing.events);
 });
 
-Then('the agent stops writing', async function (this: ScenarioWorld) {
-    // The agent sees the closed connection a moment after the chat has closed it.
+When('Marie stops the reply of the {quoted} agent', async function (this: ScenarioWorld, title: string) {
+    await (await this.chat('Marie')).stop(this.conversation, this.agentId(title));
+    await this.readWriting(title);
+});
+
+/** The agent sees the closed connection a moment after the chat has closed it. */
+async function assertStopsWriting(world: ScenarioWorld, title: string): Promise<void> {
     for (let attempt = 0; attempt < 20; attempt++) {
-        if ((await this.runsOf(this.agentOfConversation(this.conversation))).at(-1)?.outcome === 'stopped') return;
+        if ((await world.runsOf(title)).at(-1)?.outcome === 'stopped') return;
         await new Promise(resolve => setTimeout(resolve, 100));
     }
-    assert.fail(`the agent kept writing: ${JSON.stringify((await this.runsOf(this.agentOfConversation(this.conversation))).at(-1)?.outcome)}`);
+    assert.fail(`the agent kept writing: ${JSON.stringify((await world.runsOf(title)).at(-1)?.outcome)}`);
+}
+
+Then('the agent stops writing', async function (this: ScenarioWorld) {
+    await assertStopsWriting(this, this.agentOfConversation(this.conversation));
+});
+
+Then('the {quoted} agent stops writing', async function (this: ScenarioWorld, title: string) {
+    await assertStopsWriting(this, title);
 });
 
 Then('Marie does not see the reply as failed', function (this: ScenarioWorld) {

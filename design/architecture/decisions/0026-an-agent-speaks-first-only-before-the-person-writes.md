@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: accepted
 date: 2026-12-19
 elements: [chatApi, chatDb, chatUi, agentRegistry, aiAgent]
 supersedes: "0012"

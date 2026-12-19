@@ -52,6 +52,7 @@ const REFUSAL: Step = { text: 'No, you have 12 days left.' };
 
 export const SCENARIOS = {
     reply: { delayMs: 50, steps: [{ text: 'Yes, ' }, { text: 'all is ' }, { text: 'well.' }] },
+    'days-left': { delayMs: 50, steps: [{ text: 'You have 12 ' }, { text: 'days left' }] },
     slow: {
         delayMs: 250,
         steps: SLOW_STEPS('Let me check')

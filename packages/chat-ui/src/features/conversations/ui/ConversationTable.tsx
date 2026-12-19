@@ -23,7 +23,7 @@ function ConversationRow({ conversation, now, gestures }: { conversation: Conver
             className="cursor-pointer"
             onClick={() => navigate(pathOf(conversation))}
             data-testid="conversation-row"
-            data-agent={conversation.agent}
+            data-agent={conversation.agents.map(a => a.agent).join(' ')}
             data-conversation-id={conversation.id}
         >
             <TableCell className="max-w-0 w-1/2">
@@ -33,7 +33,7 @@ function ConversationRow({ conversation, now, gestures }: { conversation: Conver
                 </Link>
             </TableCell>
             <TableCell className="truncate text-muted-foreground" data-testid="conversation-agent-name">
-                {conversation.agentName}
+                {conversation.agents.map(a => a.name).join(', ')}
             </TableCell>
             <TableCell className="whitespace-nowrap text-muted-foreground" data-testid="conversation-date">
                 {lastMessageLabel(conversation.updatedAt, now)}

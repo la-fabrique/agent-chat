@@ -7,7 +7,7 @@ Feature: Add an agent to a conversation
 
   Rule: Marie can add an agent to a conversation under way
 
-    @e2e @todo
+    @e2e
     Scenario: Marie adds an agent and asks it
       Given the "Payroll" agent is declared and deployed
       And Marie has a conversation with the "Leave" agent
@@ -18,7 +18,6 @@ Feature: Add an agent to a conversation
   @ADR-17
   Rule: Only an agent offered to the person can be added
 
-    @todo
     Scenario: Jean cannot add an agent not meant for him
       Given the "Payroll" agent is declared and deployed for the "hr" group
       And Jean has a conversation with the "Leave" agent
@@ -28,7 +27,6 @@ Feature: Add an agent to a conversation
   @ADR-23
   Rule: An agent must be added before Marie can write to it
 
-    @todo
     Scenario: Marie writes to an agent the conversation does not hold
       Given the "Payroll" agent is declared and deployed
       And Marie has a conversation with the "Leave" agent
@@ -39,7 +37,6 @@ Feature: Add an agent to a conversation
   @ADR-26
   Rule: An agent added to a conversation already started does not speak first
 
-    @todo
     Scenario: An agent with an opening message added under way waits to be named
       Given the "Payroll" agent is declared and deployed with the opening message "Greet the user."
       And Marie has a conversation with the "Leave" agent

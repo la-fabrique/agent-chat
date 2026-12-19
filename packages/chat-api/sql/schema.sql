@@ -1,4 +1,4 @@
--- Chat database: each person's conversations, their messages and files, which the chat sends again to the agent on every run.
+-- Chat database: each person's conversations, their agents, their messages and files, which the chat sends again to the agents on every run.
 -- Applied at every start, without effect when already in place.
 CREATE SCHEMA IF NOT EXISTS chat;
 
@@ -6,12 +6,6 @@ CREATE TABLE IF NOT EXISTS chat.conversations (
     id uuid PRIMARY KEY,
     -- The person's username (preferred_username of the realm).
     owner text NOT NULL,
-    -- Agent of the catalog, by its registry name.
-    agent text NOT NULL,
-    -- Name shown for the agent when the conversation started.
-    agent_name text NOT NULL,
-    -- The conversation's thread at the agent, known only to the chat.
-    context_id text NOT NULL,
     -- Start of the person's first message, cut at 80 characters.
     title text NOT NULL DEFAULT '',
     -- Title given by the person, which replaces the previous one; null, the start of the first message comes back.
@@ -19,8 +13,7 @@ CREATE TABLE IF NOT EXISTS chat.conversations (
     created_at timestamptz NOT NULL DEFAULT now(),
     updated_at timestamptz NOT NULL DEFAULT now(),
     -- Archived: out of the list, nothing deleted; a new message puts it back in the list.
-    archived boolean NOT NULL DEFAULT false,
-    UNIQUE (owner, agent, context_id)
+    archived boolean NOT NULL DEFAULT false
 );
 
 -- Database created by an earlier schema: the schema is replayed at every start and completes the table.
@@ -72,6 +65,50 @@ ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS finished boolean NOT NULL DEF
 -- thinking or its reply ended. Null on every other message.
 ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS reasoning text;
 ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS reasoning_ended boolean NOT NULL DEFAULT false;
+
+-- The agent that wrote the message, or the one an opening message is for, by its registry name; null on a message of
+-- the person. Two agents may give their messages the same identifier: an agent's reply is kept under an identifier
+-- that starts with its registry name.
+ALTER TABLE chat.messages ADD COLUMN IF NOT EXISTS agent text;
+
+-- The agents of each conversation, in the order they joined.
+CREATE TABLE IF NOT EXISTS chat.conversation_agents (
+    conversation_id uuid NOT NULL REFERENCES chat.conversations (id) ON DELETE CASCADE,
+    -- Agent of the catalog, by its registry name.
+    agent text NOT NULL,
+    -- Name shown for the agent when it joined: its replies keep it once the agent is no longer offered.
+    name text NOT NULL,
+    -- The conversation's thread at that agent, known only to the chat.
+    context_id text NOT NULL,
+    position bigint GENERATED ALWAYS AS IDENTITY,
+    PRIMARY KEY (conversation_id, agent)
+);
+
+-- The agents a message of the person names, each from the run that asked it first: their replies keep that order.
+CREATE TABLE IF NOT EXISTS chat.message_agents (
+    conversation_id uuid NOT NULL,
+    message_id text NOT NULL,
+    agent text NOT NULL,
+    asked_at timestamptz NOT NULL,
+    PRIMARY KEY (conversation_id, message_id, agent),
+    FOREIGN KEY (conversation_id, message_id) REFERENCES chat.messages (conversation_id, id) ON DELETE CASCADE
+);
+
+-- Database created when a conversation had a single agent, kept in its row: the agent joins the conversation's agents,
+-- its messages take its name and the person's messages name it; the columns then go away, so this runs once.
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = 'chat' AND table_name = 'conversations' AND column_name = 'agent') THEN
+        EXECUTE 'INSERT INTO chat.conversation_agents (conversation_id, agent, name, context_id)
+                 SELECT id, agent, agent_name, context_id FROM chat.conversations ORDER BY created_at ON CONFLICT DO NOTHING';
+        EXECUTE 'UPDATE chat.messages m SET agent = c.agent FROM chat.conversations c
+                 WHERE c.id = m.conversation_id AND m.agent IS NULL AND (m.role = ''assistant'' OR m.opening)';
+        EXECUTE 'INSERT INTO chat.message_agents (conversation_id, message_id, agent, asked_at)
+                 SELECT m.conversation_id, m.id, c.agent, c.created_at FROM chat.messages m JOIN chat.conversations c ON c.id = m.conversation_id
+                 WHERE m.role = ''user'' AND NOT m.opening ON CONFLICT DO NOTHING';
+        ALTER TABLE chat.conversations DROP COLUMN agent, DROP COLUMN agent_name, DROP COLUMN context_id;
+    END IF;
+END $$;
 
 -- Search of the conversation list: a text found anywhere (ILIKE '%…%') in the messages the person reads and in their
 -- answers. Trigram indexes serve it from three characters; pg_trgm is a trusted extension, which the owner of the

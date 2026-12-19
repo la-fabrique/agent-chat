@@ -80,6 +80,7 @@ export const api = {
     archive: (conversationId: string) => request<ConversationSummary>(`/api/conversations/${id(conversationId)}/archive`, jsonBody({})),
     unarchive: (conversationId: string) => request<ConversationSummary>(`/api/conversations/${id(conversationId)}/unarchive`, jsonBody({})),
     rename: (conversationId: string, title: string) => request<ConversationSummary>(`/api/conversations/${id(conversationId)}/rename`, jsonBody({ title })),
+    addAgent: (conversationId: string, agent: string) => request<ConversationSummary>(`/api/conversations/${id(conversationId)}/agents`, jsonBody({ agent })),
     conversation: (conversationId: string) => request<ConversationSummary>(`/api/conversations/${id(conversationId)}`),
     messages: async (conversationId: string) => (await request<{ messages: StoredMessage[] }>(`/api/conversations/${id(conversationId)}/messages`)).messages,
     /** A file Marie attached, with its bytes. */
@@ -88,9 +89,9 @@ export const api = {
         if (!res.ok) throw await errorOf(res);
         return res.blob();
     },
-    /** Resolves once the reply is stopped and what the agent wrote is saved. */
-    stop: async (conversationId: string) => {
-        const res = await call(`/api/conversations/${id(conversationId)}/stop`, { method: 'POST' });
+    /** Resolves once the agent's reply is stopped and what the agent wrote is saved. */
+    stop: async (conversationId: string, agent: string) => {
+        const res = await call(`/api/conversations/${id(conversationId)}/agents/${id(agent)}/stop`, { method: 'POST' });
         if (!res.ok) throw await errorOf(res);
     }
 };
