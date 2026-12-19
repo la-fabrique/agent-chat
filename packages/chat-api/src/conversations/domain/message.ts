@@ -151,10 +151,15 @@ export function turnOf(stored: ChatMessage[], sent: SentMessage, agent: string, 
     return { kind: 'message', message, history: [...stored.slice(0, index), received, ...after.filter(m => m.agent !== agent)], contents: [] };
 }
 
-/** A question waits for the person until they answer it or write a new message, which leaves it unanswered. */
+/**
+ * A question waits for the person until they answer it or write a new message to the agent that asked it, which leaves
+ * it unanswered: a message to another agent, or to none, leaves it waiting.
+ */
 export function isWaiting(messages: ChatMessage[], index: number): boolean {
-    const question = messages[index]?.question;
-    return question !== undefined && question.answer === undefined && !messages.slice(index + 1).some(isFromPerson);
+    const asked = messages[index];
+    if (!asked?.question || asked.question.answer !== undefined) return false;
+    const agent = asked.agent ?? '';
+    return !messages.slice(index + 1).some(m => isFromPerson(m) && (m.to ?? []).includes(agent));
 }
 
 /**

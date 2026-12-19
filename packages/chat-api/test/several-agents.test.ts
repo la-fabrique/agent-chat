@@ -20,8 +20,11 @@ const agentAt = (agent: string, name: string, openingMessage?: string): CatalogA
 const marie = { person: { username: 'marie', name: 'Marie' }, token: 'marie-token' };
 const jean = { person: { username: 'jean', name: 'Jean' }, token: 'jean-token' };
 
-/** How an agent behaves on its next runs: held mid-reply, it waits to be let go or stopped. */
-type Script = { reply: string; hold?: boolean; fail?: boolean };
+/**
+ * How an agent behaves on its next runs: held mid-reply, it waits to be let go or stopped; `ask`: the question it asks
+ * the person after its reply, through the chat's tool.
+ */
+type Script = { reply: string; hold?: boolean; fail?: boolean; ask?: { question: string; choices: string[] } };
 
 /** Agents reached each at its own address, every one numbering its messages from "1", as some agents do. */
 function scriptedAgents() {
@@ -32,7 +35,7 @@ function scriptedAgents() {
         run: async (endpoint, input, _credentials, signal) => {
             const agent = endpoint.hostname;
             received.set(agent, [...(received.get(agent) ?? []), input]);
-            const { reply, hold, fail } = scripts.get(agent) ?? { reply: `${agent} replies` };
+            const { reply, hold, fail, ask } = scripts.get(agent) ?? { reply: `${agent} replies` };
             return (async function* (): AsyncGenerator<RunEvent> {
                 yield { type: 'RUN_STARTED', threadId: input.threadId, runId: input.runId };
                 yield { type: 'TEXT_MESSAGE_START', messageId: '1', role: 'assistant' };
@@ -45,6 +48,11 @@ function scriptedAgents() {
                 if (fail) throw new ChatError('agent_error');
                 yield { type: 'TEXT_MESSAGE_CONTENT', messageId: '1', delta: reply.slice(3) };
                 yield { type: 'TEXT_MESSAGE_END', messageId: '1' };
+                if (ask) {
+                    yield { type: 'TOOL_CALL_START', toolCallId: 'call_1', toolCallName: 'ask_person' };
+                    yield { type: 'TOOL_CALL_ARGS', toolCallId: 'call_1', delta: JSON.stringify(ask) };
+                    yield { type: 'TOOL_CALL_END', toolCallId: 'call_1' };
+                }
                 yield { type: 'RUN_FINISHED', threadId: input.threadId, runId: input.runId };
             })();
         }
@@ -111,6 +119,11 @@ describe('several agents in a conversation', () => {
     };
     const shown = async (id: string) => (await chat.conversations.history(marie, id)).map(m => `${m.agent ?? 'marie'}: ${m.text}`);
     const lastReceived = (agent: string) => agents.runsOf(agent).at(-1)?.messages ?? [];
+    const answer = async (agent: string, threadId: string, choice: string) => {
+        const question = (await chat.conversations.history(marie, threadId)).findLast(m => m.agent === agent && m.question);
+        const answered = { id: randomUUID(), role: 'tool', toolCallId: question?.id ?? 'none', content: choice };
+        return chat.runs.run(marie, { agent, input: { threadId, runId: randomUUID(), messages: [answered] }, language: 'en' });
+    };
 
     it('adds only an agent offered to the person, once, and tells which agents the conversation holds', async () => {
         const id = await conversationWith('leave', 'payroll');
@@ -219,6 +232,21 @@ describe('several agents in a conversation', () => {
                 [true, 'user', 'Marie', `${again}\n\nAnd next year?`]
             ]
         );
+    });
+    it("leaves an agent's question waiting while the person writes to another agent or to none, and closes it with a message to that agent", async () => {
+        const id = await conversationWith('leave', 'payroll');
+        agents.behave('leave', { reply: 'Let me check', ask: { question: 'Book Monday?', choices: ['Yes', 'No'] } });
+        await write(id, 'Book me Monday off', 'leave');
+        agents.behave('leave', { reply: 'Booked' });
+        await write(id, 'How much does the week cost?', 'payroll');
+        await drain(await chat.runs.note(marie, input(id, [message('Thanks')])));
+        await drain(await answer('leave', id, 'Yes'));
+        assert.equal((await chat.conversations.history(marie, id)).find(m => m.question)?.question?.answer, 'Yes');
+        agents.behave('leave', { reply: 'Let me check', ask: { question: 'Book Tuesday?', choices: ['Yes', 'No'] } });
+        await write(id, 'And Tuesday?', 'leave');
+        agents.behave('leave', { reply: 'Fine' });
+        await write(id, 'Never mind', 'leave');
+        await assert.rejects(answer('leave', id, 'Yes'), { code: 'question_answered' });
     });
     it('gives each agent a thread of its own, never the conversation identifier', async () => {
         const id = await conversationWith('leave', 'payroll');

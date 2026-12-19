@@ -77,11 +77,16 @@ const ASK_PERSON = 'ask_person';
 /** The agent asks Marie a question: the chat keeps it, checked, and the conversation is read again once the run ends. */
 export const asksPerson = (event: RunEvent): boolean => event.type === 'TOOL_CALL_START' && 'toolCallName' in event && event.toolCallName === ASK_PERSON;
 
-/** A question waits for Marie until she answers it or writes a new message instead. */
+/**
+ * A question waits for Marie until she answers it or writes a new message to the agent that asked it instead: a
+ * message to another agent, or to none, leaves it waiting.
+ */
 export function isWaiting(conversation: Conversation, questionId: string): boolean {
     const index = conversation.messages.findIndex(m => m.id === questionId);
-    const question = conversation.messages[index]?.question;
-    return !!question && question.answer === undefined && !conversation.messages.slice(index + 1).some(m => m.role === 'user');
+    const asked = conversation.messages[index];
+    if (!asked?.question || asked.question.answer !== undefined) return false;
+    const agent = asked.agent ?? '';
+    return !conversation.messages.slice(index + 1).some(m => m.role === 'user' && (m.to ?? []).includes(agent));
 }
 
 export function addAnswer(conversation: Conversation, questionId: string, choice: string): Conversation {
