@@ -1,6 +1,6 @@
 ---
 name: Send files to an agent
-status: done
+status: in progress
 milestone: C5
 priority: 1
 adr: [1, 3, 15]

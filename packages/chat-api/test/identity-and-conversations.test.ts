@@ -106,8 +106,8 @@ describe('conversations', () => {
             })();
         }
     };
-    const marie = { person: { username: 'marie' }, token: 'marie-token' };
-    const jean = { person: { username: 'jean' }, token: 'jean-token' };
+    const marie = { person: { username: 'marie', name: 'Marie' }, token: 'marie-token' };
+    const jean = { person: { username: 'jean', name: 'Jean' }, token: 'jean-token' };
     let tick = 0;
     const noTokens: TokenSource = { agentToken: async () => undefined, personTokenFor: async () => undefined };
     const build = (tokens: TokenSource = noTokens) => {
@@ -125,6 +125,7 @@ describe('conversations', () => {
     /** Marie (or Jean) writes to the agent, in a new conversation or in the given one. */
     const write = async (chat: Chat, caller: typeof marie, text: string, conversationId: string = randomUUID(), agent = 'leave') => {
         const input = { threadId: conversationId, runId: randomUUID(), messages: [{ id: randomUUID(), role: 'user', content: text }] };
+        await chat.conversations.addAgent(caller, conversationId, agent);
         for await (const _ of await chat.runs.run(caller, { agent, input, language: 'en' })) {
         }
         return conversationId;

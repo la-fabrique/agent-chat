@@ -4,8 +4,8 @@ import { createPreferences } from '../src/preferences/application/preferences.ts
 import { parsePreferences } from '../src/preferences/domain/preferences.ts';
 import { inMemoryPreferences } from './in-memory-stores.ts';
 
-const marie = { person: { username: 'marie' } };
-const jean = { person: { username: 'jean' } };
+const marie = { person: { username: 'marie', name: 'Marie' } };
+const jean = { person: { username: 'jean', name: 'Jean' } };
 
 describe('preferences', () => {
     it('waits for the person to send what they dictated until they choose otherwise', async () => {

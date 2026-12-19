@@ -1,9 +1,11 @@
-// The chat's API as its web app uses it, for one signed-in person: agents offered, a message and the stream of its
-// reply (AG-UI over SSE), the answer to an agent's question, the reply in progress, conversations and their messages.
+// The chat's API as its web app uses it, for one signed-in person: agents offered, adding one to a conversation, a
+// message and the stream of each agent's reply (AG-UI over SSE, one run per agent named), the answer to an agent's
+// question, an agent's reply in progress, conversations and their messages.
 import { randomUUID } from 'node:crypto';
 
 export type AgentChoice = { agent: string; name: string; description: string; speaksFirst: boolean };
-export type ConversationSummary = { id: string; agent: string; title: string; archived: boolean };
+/** `agents`: the agents the conversation holds, in the order they joined, by registry name and shown name. */
+export type ConversationSummary = { id: string; agents: { agent: string; name: string }[]; title: string; archived: boolean };
 /** A question of the agent: its text is the message's; the answer, once Marie gave it. */
 export type StoredQuestion = { choices: string[]; answer?: string };
 /** An action the agent ran itself: what it sent the tool, what it got back once it came, and whether the reply failed first. */
@@ -12,10 +14,13 @@ export type StoredAction = { toolCallId: string; tool: string; input: string; re
 export type StoredReasoning = { text: string; ended?: true };
 /** A file attached to a message, as the chat keeps it. */
 export type StoredFile = { id: string; name: string; mimeType: string; size: number };
+/** `agent`: the agent that wrote the message; `to`: the agents a message of the person names, in order. */
 export type StoredMessage = {
     id: string;
     role: 'user' | 'assistant';
     text: string;
+    agent?: string;
+    to?: string[];
     files?: StoredFile[];
     question?: StoredQuestion;
     action?: StoredAction;
@@ -70,21 +75,34 @@ export class ChatApi {
         return this.run(agent, conversationId, { id: randomUUID(), role: 'tool', toolCallId: questionId, content: choice });
     }
 
+    /** Sends a message that names no agent, in a run that reaches none; returns its stream. */
+    async writeToNoAgent(conversationId: string, message: UserMessage): Promise<AsyncGenerator<ReplyEvent>> {
+        const sent = { id: message.id, role: 'user', content: contentOf(message) };
+        return eventsOf(await this.send('POST', `/api/conversations/${conversationId}/ag-ui`, runInput(conversationId, [sent])));
+    }
+
     private async run(agent: string, conversationId: string, message?: object, signal?: AbortSignal): Promise<AsyncGenerator<ReplyEvent>> {
-        const messages = message ? [message] : [];
-        const input = { threadId: conversationId, runId: randomUUID(), messages, state: {}, tools: [], context: [], forwardedProps: {} };
-        const response = await this.send('POST', `/api/agents/${agent}/ag-ui`, input, signal);
+        const response = await this.send('POST', `/api/agents/${agent}/ag-ui`, runInput(conversationId, message ? [message] : []), signal);
         return eventsOf(response);
     }
 
-    /** The reply in progress from its start; undefined when the conversation has none. */
-    async follow(conversationId: string): Promise<AsyncGenerator<ReplyEvent> | undefined> {
-        const response = await this.send('GET', `/api/conversations/${conversationId}/reply`);
+    /** Adds the agent to the conversation, which starts with its first agent. */
+    addAgent(conversationId: string, agent: string): Promise<ConversationSummary> {
+        return this.json('POST', `/api/conversations/${conversationId}/agents`, { agent });
+    }
+
+    conversation(conversationId: string): Promise<ConversationSummary> {
+        return this.json('GET', `/api/conversations/${conversationId}`);
+    }
+
+    /** The agent's reply in progress from its start; undefined when the agent is not writing in the conversation. */
+    async follow(conversationId: string, agent: string): Promise<AsyncGenerator<ReplyEvent> | undefined> {
+        const response = await this.send('GET', `/api/conversations/${conversationId}/agents/${agent}/reply`);
         return response.status === 204 ? undefined : eventsOf(response);
     }
 
-    async stop(conversationId: string): Promise<void> {
-        await this.send('POST', `/api/conversations/${conversationId}/stop`);
+    async stop(conversationId: string, agent: string): Promise<void> {
+        await this.send('POST', `/api/conversations/${conversationId}/agents/${agent}/stop`);
     }
 
     async messages(conversationId: string): Promise<StoredMessage[]> {
@@ -147,6 +165,16 @@ export class ChatApi {
         throw new ChatRefusal(problem.code ?? String(response.status), problem.title ?? '');
     }
 }
+
+const runInput = (conversationId: string, messages: object[]) => ({
+    threadId: conversationId,
+    runId: randomUUID(),
+    messages,
+    state: {},
+    tools: [],
+    context: [],
+    forwardedProps: {}
+});
 
 /** A message with files goes as AG-UI media parts, the bytes inline and the file's name in the part's metadata. */
 function contentOf({ text, files }: UserMessage): unknown {

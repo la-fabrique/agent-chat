@@ -1,6 +1,6 @@
 ---
 name: See an agent's actions
-status: done
+status: in progress
 milestone: C3
 priority: 1
 adr: [1, 3, 10]

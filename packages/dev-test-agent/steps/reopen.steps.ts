@@ -1,5 +1,6 @@
 // Reopening a conversation from an earlier session.
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { Given, Then, When } from '@cucumber/cucumber';
 import { FULL_REPLY } from './clients/agent-mock.ts';
 import type { ScenarioWorld } from './world.ts';
@@ -8,6 +9,17 @@ Given('Marie had a conversation with the {quoted} agent in an earlier session', 
     assert.equal((await this.write('Marie', title, 'How many days of leave do I have left?')).text, FULL_REPLY);
     this.signOut('Marie');
 });
+
+Given(
+    'Marie had a conversation with the {quoted} and {quoted} agents in an earlier session',
+    async function (this: ScenarioWorld, first: string, second: string) {
+        const conversationId = randomUUID();
+        await this.hold('Marie', conversationId, [first, second]);
+        await this.writeTo('Marie', conversationId, 'How many days of leave do I have left?', [first, second]);
+        for (const title of [first, second]) assert.equal(this.replies.get(title)?.text, FULL_REPLY);
+        this.signOut('Marie');
+    }
+);
 
 When('Marie reopens that conversation', async function (this: ScenarioWorld) {
     this.reopened = await (await this.chat('Marie')).messages(this.conversation);

@@ -1,16 +1,13 @@
-// Chat database (sql/schema.sql), applied at start: each person's list of conversations.
+// Chat database (sql/schema.sql), applied at start: each person's list of conversations, each with its agents.
 import { readFile } from 'node:fs/promises';
 import type pg from 'pg';
 import { ChatError } from '../../shared/errors.ts';
 import type { ConversationStore } from '../application/ports.ts';
-import { type Conversation, isConversationId } from '../domain/conversation.ts';
+import { type Conversation, type ConversationAgent, isConversationId } from '../domain/conversation.ts';
 
 type Row = {
     id: string;
     owner: string;
-    agent: string;
-    agent_name: string;
-    context_id: string;
     title: string;
     custom_title: string | null;
     created_at: Date;
@@ -19,14 +16,14 @@ type Row = {
     listed: boolean;
 };
 
-const COLUMNS = 'id, owner, agent, agent_name, context_id, title, custom_title, created_at, updated_at, archived, listed';
+const COLUMNS = 'id, owner, title, custom_title, created_at, updated_at, archived, listed';
 
-const fromRow = (r: Row): Conversation => ({
+type AgentRow = { conversation_id: string; agent: string; name: string; context_id: string };
+
+const fromRow = (r: Row, agents: ConversationAgent[]): Conversation => ({
     id: r.id,
     owner: r.owner,
-    agent: r.agent,
-    agentName: r.agent_name,
-    contextId: r.context_id,
+    agents,
     title: r.title,
     ...(r.custom_title === null ? {} : { customTitle: r.custom_title }),
     createdAt: r.created_at,
@@ -99,17 +96,58 @@ async function waitForDatabase(pool: pg.Pool): Promise<void> {
 }
 
 export function createPgConversationStore(pool: Pick<pg.Pool, 'query'>): ConversationStore {
+    /** Each conversation with its agents, in the order they joined. */
+    async function withAgents(rows: Row[]): Promise<Conversation[]> {
+        if (rows.length === 0) return [];
+        const { rows: agents } = await pool.query<AgentRow>(
+            'SELECT conversation_id, agent, name, context_id FROM chat.conversation_agents WHERE conversation_id = ANY($1::uuid[]) ORDER BY position',
+            [rows.map(r => r.id)]
+        );
+        const byConversation = Map.groupBy(agents, a => a.conversation_id);
+        return rows.map(r =>
+            fromRow(
+                r,
+                (byConversation.get(r.id) ?? []).map(a => ({ agent: a.agent, name: a.name, contextId: a.context_id }))
+            )
+        );
+    }
+
+    async function find(id: string): Promise<Conversation | undefined> {
+        const { rows } = await pool.query<Row>(`SELECT ${COLUMNS} FROM chat.conversations WHERE id = $1`, [id]);
+        return (await withAgents(rows))[0];
+    }
+
+    /** The conversation the query changed and returned. */
+    async function changed(rows: Row[]): Promise<Conversation> {
+        const [conversation] = await withAgents(rows);
+        if (!conversation) throw new ChatError('unknown_conversation');
+        return conversation;
+    }
+
     return {
-        async record(c) {
+        async create(c) {
             const { rows } = await pool.query<Row>(
-                `INSERT INTO chat.conversations (${COLUMNS}) VALUES ($1, $2, $3, $4, $5, $6, NULL, $7, $8, false, $9)
-                 ON CONFLICT (owner, agent, context_id) DO UPDATE SET updated_at = EXCLUDED.updated_at, archived = false,
-                   title = CASE WHEN chat.conversations.listed THEN chat.conversations.title ELSE EXCLUDED.title END,
-                   listed = chat.conversations.listed OR EXCLUDED.listed
-                 RETURNING ${COLUMNS}`,
-                [c.id, c.owner, c.agent, c.agentName, c.contextId, c.title, c.createdAt, c.updatedAt, c.listed]
+                `INSERT INTO chat.conversations (${COLUMNS}) VALUES ($1, $2, $3, NULL, $4, $5, $6, $7) ON CONFLICT (id) DO NOTHING RETURNING ${COLUMNS}`,
+                [c.id, c.owner, c.title, c.createdAt, c.updatedAt, c.archived, c.listed]
             );
-            return fromRow(rows[0] as Row);
+            const [created] = await withAgents(rows);
+            return created ?? changed((await pool.query<Row>(`SELECT ${COLUMNS} FROM chat.conversations WHERE id = $1`, [c.id])).rows);
+        },
+        async addAgent(id, { agent, name, contextId }) {
+            await pool.query(
+                'INSERT INTO chat.conversation_agents (conversation_id, agent, name, context_id) VALUES ($1, $2, $3, $4) ON CONFLICT (conversation_id, agent) DO NOTHING',
+                [id, agent, name, contextId]
+            );
+            return changed((await pool.query<Row>(`SELECT ${COLUMNS} FROM chat.conversations WHERE id = $1`, [id])).rows);
+        },
+        async resume(id, { title, listed, at }) {
+            const { rows } = await pool.query<Row>(
+                `UPDATE chat.conversations SET updated_at = $2, archived = false,
+                   title = CASE WHEN listed THEN title ELSE $3 END, listed = listed OR $4
+                 WHERE id = $1 RETURNING ${COLUMNS}`,
+                [id, at, title, listed]
+            );
+            return changed(rows);
         },
         async listFor({ owner, archived, search, after, limit }) {
             // A tampered token must not reach the uuid conversion of the database.
@@ -118,25 +156,21 @@ export function createPgConversationStore(pool: Pick<pg.Pool, 'query'>): Convers
             const { rows } = !search
                 ? await pool.query<Row>(`SELECT ${COLUMNS} FROM chat.conversations WHERE ${PAGE} ${ORDER}`, params)
                 : await pool.query<Row>(search.length < TRIGRAM ? SHORT_SEARCH : INDEXED_SEARCH, [...params, containing(search)]);
-            return rows.map(fromRow);
+            return withAgents(rows);
         },
-        async find(id) {
-            const { rows } = await pool.query<Row>(`SELECT ${COLUMNS} FROM chat.conversations WHERE id = $1`, [id]);
-            return rows[0] && fromRow(rows[0]);
-        },
+        find,
         async remove(id) {
             await pool.query('DELETE FROM chat.conversations WHERE id = $1', [id]);
         },
         async setArchived(id, archived) {
-            const { rows } = await pool.query<Row>(`UPDATE chat.conversations SET archived = $2 WHERE id = $1 RETURNING ${COLUMNS}`, [id, archived]);
-            return fromRow(rows[0] as Row);
+            return changed((await pool.query<Row>(`UPDATE chat.conversations SET archived = $2 WHERE id = $1 RETURNING ${COLUMNS}`, [id, archived])).rows);
         },
         async setCustomTitle(id, customTitle) {
             const { rows } = await pool.query<Row>(`UPDATE chat.conversations SET custom_title = $2 WHERE id = $1 RETURNING ${COLUMNS}`, [
                 id,
                 customTitle ?? null
             ]);
-            return fromRow(rows[0] as Row);
+            return changed(rows);
         }
     };
 }

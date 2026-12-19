@@ -10,8 +10,8 @@ import { inMemoryConversations, inMemoryMessages } from './in-memory-stores.ts';
 
 const leave: CatalogAgent = { agent: 'leave', name: 'Leave', description: '', agUiUrl: new URL('http://leave:8080/ag-ui'), auth: { mode: 'none' } };
 const catalog = { list: async () => [leave], find: async () => leave };
-const marie = { person: { username: 'marie' }, token: 'marie-token' };
-const jean = { person: { username: 'jean' }, token: 'jean-token' };
+const marie = { person: { username: 'marie', name: 'Marie' }, token: 'marie-token' };
+const jean = { person: { username: 'jean', name: 'Jean' }, token: 'jean-token' };
 
 /** How the agent behaves on its next run. */
 type Script = { reply: string[]; holdMidReply?: boolean; failBeforeStart?: boolean; failMidReply?: boolean; ask?: Ask };
@@ -82,8 +82,10 @@ describe('agent runs', () => {
     });
 
     const message = (text: string, id: string = randomUUID()) => ({ id, role: 'user', content: text });
-    const start = (caller: typeof marie, threadId: string, messages: ReturnType<typeof message>[]) =>
-        chat.runs.run(caller, { agent: 'leave', input: { threadId, runId: randomUUID(), messages }, language: 'en' });
+    const start = async (caller: typeof marie, threadId: string, messages: ReturnType<typeof message>[]) => {
+        await chat.conversations.addAgent(caller, threadId, 'leave');
+        return chat.runs.run(caller, { agent: 'leave', input: { threadId, runId: randomUUID(), messages }, language: 'en' });
+    };
     const drain = async (events: AsyncIterable<RunEvent> | RunEvent[]) => {
         const seen: RunEvent[] = [];
         for await (const event of events) seen.push(event);
@@ -109,19 +111,19 @@ describe('agent runs', () => {
         const first = await start(marie, id, [message('How many days?')]);
         await untilWriting(first);
         await first.return(undefined);
-        const back = await chat.runs.follow(marie, id);
+        const back = await chat.runs.follow(marie, { conversationId: id, agent: 'leave' });
         assert.ok(back);
         agent.letGo();
         const deltas = (await drain(back)).flatMap(e => (e.type === 'TEXT_MESSAGE_CONTENT' ? [e.delta] : []));
         assert.deepEqual(deltas, ['Twelve ', 'days']);
         assert.deepEqual(await texts(marie, id), ['user: How many days?', 'assistant: Twelve days']);
-        assert.equal(await chat.runs.follow(marie, id), undefined);
+        assert.equal(await chat.runs.follow(marie, { conversationId: id, agent: 'leave' }), undefined);
     });
     it('stops the reply, keeps what the agent had written, and sends it with the next message', async () => {
         const id = randomUUID();
         agent.next({ reply: ['Twelve ', 'days'], holdMidReply: true });
         await untilWriting(await start(marie, id, [message('How many days?')]));
-        await chat.runs.stop(marie, id);
+        await chat.runs.stop(marie, { conversationId: id, agent: 'leave' });
         assert.deepEqual(await texts(marie, id), ['user: How many days?', 'assistant: Twelve ']);
         agent.next({ reply: ['Sure'] });
         await drain(await start(marie, id, [message('Thanks')]));
@@ -136,13 +138,13 @@ describe('agent runs', () => {
         await untilWriting(await start(marie, id, [message('How many days?')]));
         await assert.rejects(start(marie, id, [message('Hurry up')]), { code: 'reply_in_progress' });
         await assert.rejects(start(jean, id, [message('Hi')]), { code: 'unknown_conversation' });
-        await assert.rejects(chat.runs.follow(jean, id), { code: 'unknown_conversation' });
-        await assert.rejects(chat.runs.stop(jean, id), { code: 'unknown_conversation' });
+        await assert.rejects(chat.runs.follow(jean, { conversationId: id, agent: 'leave' }), { code: 'unknown_conversation' });
+        await assert.rejects(chat.runs.stop(jean, { conversationId: id, agent: 'leave' }), { code: 'unknown_conversation' });
         agent.letGo();
-        await drain((await chat.runs.follow(marie, id)) ?? []);
+        await drain((await chat.runs.follow(marie, { conversationId: id, agent: 'leave' })) ?? []);
         await assert.rejects(chat.conversations.history(jean, id), { code: 'unknown_conversation' });
         await assert.rejects(chat.conversations.find(jean, id), { code: 'unknown_conversation' });
-        await assert.rejects(chat.runs.stop(jean, id), { code: 'unknown_conversation' });
+        await assert.rejects(chat.runs.stop(jean, { conversationId: id, agent: 'leave' }), { code: 'unknown_conversation' });
         assert.equal((await chat.conversations.find(marie, id)).owner, 'marie');
     });
     it('replaces the reply to the last message with a new one, which the agent no longer receives', async () => {
@@ -215,10 +217,12 @@ describe('agent runs', () => {
         };
 
         it('offers the agent its tool to ask the person, whatever the browser sends', async () => {
+            const threadId = randomUUID();
+            await chat.conversations.addAgent(marie, threadId, 'leave');
             await chat.runs.run(marie, {
                 agent: 'leave',
                 language: 'en',
-                input: { threadId: randomUUID(), runId: randomUUID(), messages: [message('Hi')], tools: [{ name: 'forged' }] }
+                input: { threadId, runId: randomUUID(), messages: [message('Hi')], tools: [{ name: 'forged' }] }
             });
             assert.deepEqual(
                 ((agent.received[0]?.tools ?? []) as { name: string }[]).map(t => t.name),
@@ -234,6 +238,7 @@ describe('agent runs', () => {
                 id: '',
                 role: 'assistant',
                 text: booking.question,
+                agent: 'leave',
                 question: { choices: booking.choices }
             });
             assert.notEqual(question?.id, 'call_1');

@@ -1,6 +1,7 @@
-// Runs in progress, held in memory by conversation. A run lives apart from the browser connections that follow it:
-// a browser that leaves only stops following, and one that comes back gets every event of the run from the start.
-// Held in memory, they are only found again on the same chat API instance.
+// Runs in progress, held in memory by conversation and agent: an agent writes at most one reply at a time in a
+// conversation. A run lives apart from the browser connections that follow it: a browser that leaves only stops
+// following, and one that comes back gets every event of the run from the start. Held in memory, they are only found
+// again on the same chat API instance.
 import { ChatError } from '../../shared/errors.ts';
 
 export type LiveRun<E> = {
@@ -14,49 +15,57 @@ export type LiveRun<E> = {
 
 type Entry<E> = LiveRun<E> & { abort(): void; end(): void; ended: Promise<void> };
 
+/** The reply an agent writes in a conversation. */
+export type RunSlot = { conversationId: string; agent: string };
+
 export type LiveRuns<E> = ReturnType<typeof createLiveRuns<E>>;
 
 export function createLiveRuns<E>() {
-    const runs = new Map<string, Entry<E>>();
+    const runs = new Map<string, Map<string, Entry<E>>>();
 
     /**
-     * Takes the conversation's single run slot; synchronous, so that two requests at once cannot both get it.
-     * Another person's run is unknown to the caller.
+     * Takes the agent's single run slot in the conversation; synchronous, so that two requests at once cannot both get
+     * it. Another person's run is unknown to the caller.
      */
-    function reserve(conversationId: string, owner: string): LiveRun<E> {
-        const running = runs.get(conversationId);
-        if (running) throw new ChatError(running.owner === owner ? 'reply_in_progress' : 'unknown_conversation');
+    function reserve({ conversationId, agent }: RunSlot, owner: string): LiveRun<E> {
+        const ofConversation = runs.get(conversationId) ?? new Map<string, Entry<E>>();
+        if ([...ofConversation.values()].some(running => running.owner !== owner)) throw new ChatError('unknown_conversation');
+        if (ofConversation.has(agent)) throw new ChatError('reply_in_progress');
         const entry = createEntry<E>(owner);
-        runs.set(conversationId, entry);
+        runs.set(conversationId, ofConversation.set(agent, entry));
         return entry;
     }
 
     /** Frees the slot, then ends the run for those who follow or stop it. */
-    function release(conversationId: string): void {
-        const entry = runs.get(conversationId);
-        runs.delete(conversationId);
+    function release({ conversationId, agent }: RunSlot): void {
+        const ofConversation = runs.get(conversationId);
+        const entry = ofConversation?.get(agent);
+        ofConversation?.delete(agent);
+        if (ofConversation?.size === 0) runs.delete(conversationId);
         entry?.end();
     }
 
-    /** The caller's run on the conversation; another person's is unknown to them. */
-    function find(conversationId: string, owner: string): LiveRun<E> | undefined {
-        const entry = runs.get(conversationId);
+    /** The caller's run of the agent on the conversation; another person's is unknown to them. */
+    function find({ conversationId, agent }: RunSlot, owner: string): LiveRun<E> | undefined {
+        const entry = runs.get(conversationId)?.get(agent);
         if (entry && entry.owner !== owner) throw new ChatError('unknown_conversation');
         return entry;
     }
 
+    /** Whether another agent is writing in the conversation. */
+    const othersReply = ({ conversationId, agent }: RunSlot): boolean => [...(runs.get(conversationId)?.keys() ?? [])].some(other => other !== agent);
+
     /** Resolves once the run has ended and its reply is saved. */
-    async function stop(conversationId: string, owner: string): Promise<void> {
-        find(conversationId, owner);
-        const entry = runs.get(conversationId);
+    async function stop(slot: RunSlot, owner: string): Promise<void> {
+        find(slot, owner);
+        const entry = runs.get(slot.conversationId)?.get(slot.agent);
         if (!entry) return;
         entry.abort();
         await entry.ended;
     }
 
-    return { reserve, release, find, stop };
+    return { reserve, release, find, othersReply, stop };
 }
-
 function createEntry<E>(owner: string): Entry<E> {
     const events: E[] = [];
     const controller = new AbortController();

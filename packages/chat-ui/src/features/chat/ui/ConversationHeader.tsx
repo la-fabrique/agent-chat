@@ -1,13 +1,9 @@
-// Header of the shown conversation, on the right of the top bar: a discreet reminder of its agent, and the menu of the
-// conversation (rename it, archive it, or unarchive it if it is archived).
-import { BotIcon } from 'lucide-react';
+// Header of the shown conversation, on the right of the top bar: whether it is archived, and its menu (rename it,
+// archive it, or unarchive it if it is archived).
 import { useTranslation } from 'react-i18next';
 import { ConversationMenu } from '../../../shared/ui/ConversationMenu.tsx';
 
-export type ConversationAgent = { agent: string; name: string };
-
 export function ConversationHeader(props: {
-    agent?: ConversationAgent;
     title: string;
     archived: boolean;
     /** False while the conversation does not exist on the API side (before the first message) or is loading. */
@@ -17,16 +13,10 @@ export function ConversationHeader(props: {
     onUnarchive: () => void;
 }) {
     const { t } = useTranslation();
-    const { agent, title, archived, canEdit, onRename, onArchive, onUnarchive } = props;
+    const { title, archived, canEdit, onRename, onArchive, onUnarchive } = props;
     return (
         <>
-            {agent && (
-                <span className="flex items-center gap-1.5 text-sm text-muted-foreground" data-testid="conversation-agent" data-agent={agent.agent}>
-                    <BotIcon className="size-4" aria-hidden />
-                    {agent.name}
-                    {archived && <span className="text-xs">{t('chat.archived')}</span>}
-                </span>
-            )}
+            {archived && <span className="text-xs text-muted-foreground">{t('chat.archived')}</span>}
             {canEdit && (
                 <ConversationMenu
                     label={t('conversationMenu')}

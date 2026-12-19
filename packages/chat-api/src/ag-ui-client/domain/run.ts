@@ -5,7 +5,8 @@ import { type SentFile, sentFilesOf } from './files.ts';
 
 export type ToolCall = { id: string; type: 'function'; function: { name: string; arguments: string } };
 
-export type RunMessage = { id: string; role: string; content?: unknown; toolCalls?: ToolCall[]; toolCallId?: string };
+/** `name`: the author's display name, which tells apart the participants of one role. */
+export type RunMessage = { id: string; role: string; name?: string; content?: unknown; toolCalls?: ToolCall[]; toolCallId?: string };
 
 export type RunInput = { threadId: string; runId: string; messages: RunMessage[]; [field: string]: unknown };
 

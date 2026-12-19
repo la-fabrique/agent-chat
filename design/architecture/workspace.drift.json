@@ -1,14 +1,14 @@
 {
   "model": "design/architecture/workspace.json",
-  "date": "2026-12-17",
+  "date": "2026-12-19",
   "scope": {
-    "request": "chatApi, agentRegistry",
+    "request": "chatApi, chatUi",
     "elements": [
       "chatApi",
-      "agentRegistry"
+      "chatUi"
     ],
     "notAssessed": [
-      "agentRegistry->keycloak"
+      "businessUser->chatUi"
     ]
   },
   "mapping": [
@@ -17,6 +17,13 @@
       "kind": "code",
       "code": [
         "packages/chat-api/"
+      ]
+    },
+    {
+      "element": "chatUi",
+      "kind": "code",
+      "code": [
+        "packages/chat-ui/"
       ]
     },
     {
@@ -29,20 +36,56 @@
   "links": [
     {
       "status": "matched",
-      "from": "chatApi",
-      "to": "keycloak",
+      "from": "chatUi",
+      "to": "identityProvider",
       "external": true,
-      "code": "packages/chat-api/src/identity/adapters/keycloak.ts:7",
+      "code": "packages/chat-ui/src/shared/model/auth.ts:1",
+      "model": "systems/ai-chat.json#/model/relationships/1",
+      "summary": "chatUi gets the person's token over OIDC"
+    },
+    {
+      "status": "matched",
+      "from": "chatUi",
+      "to": "chatApi",
+      "external": false,
+      "code": "packages/chat-ui/src/shared/api/events.ts:66",
+      "model": "systems/ai-chat.json#/model/relationships/2",
+      "summary": "chatUi sends messages and follows replies over HTTPS/JSON and SSE"
+    },
+    {
+      "status": "matched",
+      "from": "chatUi",
+      "to": "chatApi",
+      "external": false,
+      "code": "packages/chat-ui/src/shared/api/client.ts:75",
+      "model": "systems/ai-chat.json#/model/relationships/3",
+      "summary": "chatUi reads the person's links to other apps"
+    },
+    {
+      "status": "matched",
+      "from": "chatUi",
+      "to": "chatApi",
+      "external": false,
+      "code": "packages/chat-ui/src/shared/api/client.ts:83",
       "model": "systems/ai-chat.json#/model/relationships/4",
-      "summary": "chatApi checks people's tokens against Keycloak's keys"
+      "summary": "the Chat UI adds an agent to a conversation by a request to the Chat API"
+    },
+    {
+      "status": "matched",
+      "from": "chatApi",
+      "to": "identityProvider",
+      "external": true,
+      "code": "packages/chat-api/src/identity/adapters/oidc-token-verifier.ts:18",
+      "model": "systems/ai-chat.json#/model/relationships/5",
+      "summary": "chatApi checks people's tokens against the provider's keys"
     },
     {
       "status": "matched",
       "from": "chatApi",
       "to": "chatDb",
       "external": false,
-      "code": "packages/chat-api/src/main.ts:66",
-      "model": "systems/ai-chat.json#/model/relationships/5",
+      "code": "packages/chat-api/src/conversations/adapters/pg-conversation-store.ts:1",
+      "model": "systems/ai-chat.json#/model/relationships/6",
       "summary": "chatApi reads and writes the Chat database"
     },
     {
@@ -51,7 +94,7 @@
       "to": "aiAgent",
       "external": true,
       "code": "packages/chat-api/src/ag-ui-client/adapters/http-agent-runner.ts:40",
-      "model": "systems/ai-chat.json#/model/relationships/6",
+      "model": "systems/ai-chat.json#/model/relationships/7",
       "summary": "chatApi runs the agent over AG-UI"
     },
     {
@@ -60,26 +103,26 @@
       "to": "agentRegistry",
       "external": true,
       "code": "packages/chat-api/src/agent-catalog/adapters/agent-registry-catalog.ts:44",
-      "model": "systems/ai-chat.json#/model/relationships/7",
+      "model": "systems/ai-chat.json#/model/relationships/8",
       "summary": "chatApi reads agents and deployments over HTTP/JSON"
     },
     {
       "status": "matched",
       "from": "chatApi",
-      "to": "keycloak",
+      "to": "identityProvider",
       "external": true,
-      "code": "packages/chat-api/src/identity/adapters/keycloak-service-account.ts:18",
-      "model": "systems/ai-chat.json#/model/relationships/8",
+      "code": "packages/chat-api/src/identity/adapters/oidc-service-account.ts:19",
+      "model": "systems/ai-chat.json#/model/relationships/9",
       "summary": "chatApi gets its service account token"
     },
     {
       "status": "matched",
       "from": "chatApi",
-      "to": "keycloak",
+      "to": "identityProvider",
       "external": true,
-      "code": "packages/chat-api/src/identity/adapters/keycloak-service-account.ts:34",
-      "model": "systems/ai-chat.json#/model/relationships/9",
-      "summary": "chatApi exchanges the person's token for the registry's or an agent's audience"
+      "code": "packages/chat-api/src/identity/adapters/oidc-service-account.ts:35",
+      "model": "systems/ai-chat.json#/model/relationships/10",
+      "summary": "chatApi exchanges the person's token"
     },
     {
       "status": "matched",
@@ -87,143 +130,224 @@
       "to": "openBao",
       "external": true,
       "code": "packages/chat-api/src/identity/adapters/openbao-agent-tokens.ts:29",
-      "model": "systems/ai-chat.json#/model/relationships/10",
-      "summary": "chatApi reads fixed agent tokens from OpenBao"
+      "model": "systems/ai-chat.json#/model/relationships/11",
+      "summary": "chatApi reads an agent's fixed token"
     }
   ],
   "decisions": [
     {
       "status": "consistent",
       "adr": "design/architecture/decisions/0001-multi-agent-chat-over-ag-ui.md",
-      "elements": [],
+      "elements": [
+        "aiChat",
+        "chatApi",
+        "aiAgent"
+      ],
       "model": null,
-      "summary": "consistent"
+      "summary": "superseded by 0023"
+    },
+    {
+      "status": "unknownElement",
+      "adr": "design/architecture/decisions/0004-per-agent-authentication.md",
+      "elements": [
+        "chatApi",
+        "agentRegistry",
+        "aiAgent",
+        "openBao"
+      ],
+      "model": null,
+      "summary": "unknown element `keycloak`"
+    },
+    {
+      "status": "unknownElement",
+      "adr": "design/architecture/decisions/0005-openbao-for-agent-tokens.md",
+      "elements": [
+        "openBao",
+        "chatApi"
+      ],
+      "model": null,
+      "summary": "unknown element `keycloak`"
+    },
+    {
+      "status": "unknownElement",
+      "adr": "design/architecture/decisions/0008-audience-restricted-tokens-through-client-scopes.md",
+      "elements": [
+        "chatApi",
+        "aiAgent",
+        "openBao"
+      ],
+      "model": null,
+      "summary": "unknown element `keycloak`"
+    },
+    {
+      "status": "unknownElement",
+      "adr": "design/architecture/decisions/0016-links-to-other-apps-served-by-the-chat-api-per-keycloak-group.md",
+      "elements": [
+        "chatUi",
+        "chatApi"
+      ],
+      "model": null,
+      "summary": "unknown element `keycloak`"
+    },
+    {
+      "status": "unknownElement",
+      "adr": "design/architecture/decisions/0017-agents-filtered-per-keycloak-group-by-the-agent-registry.md",
+      "elements": [
+        "chatApi",
+        "agentRegistry"
+      ],
+      "model": null,
+      "summary": "unknown element `keycloak`"
+    },
+    {
+      "status": "unknownElement",
+      "adr": "design/architecture/decisions/0020-person-token-exchanged-for-the-audience-an-agent-declares.md",
+      "elements": [
+        "chatApi",
+        "aiAgent",
+        "agentRegistry"
+      ],
+      "model": null,
+      "summary": "unknown element `keycloak`"
+    },
+    {
+      "status": "consistent",
+      "adr": "design/architecture/decisions/0023-several-agents-in-a-conversation-one-ag-ui-run-per-named-agent.md",
+      "elements": [
+        "aiChat",
+        "chatUi",
+        "chatApi",
+        "chatDb",
+        "agentRegistry",
+        "aiAgent"
+      ],
+      "model": null,
+      "summary": "the model shows several agents per conversation; 0001 points back"
+    },
+    {
+      "status": "brokenLink",
+      "adr": "design/architecture/decisions/0025-only-a-message-to-the-asking-agent-closes-its-question.md",
+      "elements": [
+        "chatApi",
+        "chatUi",
+        "aiAgent"
+      ],
+      "model": null,
+      "summary": "supersedes 0009, which does not point back and is still accepted"
+    },
+    {
+      "status": "consistent",
+      "adr": "design/architecture/decisions/0026-an-agent-speaks-first-only-before-the-person-writes.md",
+      "elements": [
+        "chatApi",
+        "chatDb",
+        "chatUi",
+        "agentRegistry",
+        "aiAgent"
+      ],
+      "model": null,
+      "summary": "0012 points back"
     },
     {
       "status": "consistent",
       "adr": "design/architecture/decisions/0002-agent-registry-run-from-its-published-image.md",
       "elements": [],
       "model": null,
-      "summary": "consistent"
+      "summary": "consistent with the model"
     },
     {
       "status": "consistent",
       "adr": "design/architecture/decisions/0003-history-kept-by-the-chat-api.md",
       "elements": [],
       "model": null,
-      "summary": "consistent"
-    },
-    {
-      "status": "consistent",
-      "adr": "design/architecture/decisions/0004-per-agent-authentication.md",
-      "elements": [],
-      "model": null,
-      "summary": "consistent"
-    },
-    {
-      "status": "consistent",
-      "adr": "design/architecture/decisions/0005-openbao-for-agent-tokens.md",
-      "elements": [],
-      "model": null,
-      "summary": "consistent"
-    },
-    {
-      "status": "consistent",
-      "adr": "design/architecture/decisions/0006-one-shared-postgresql-engine.md",
-      "elements": [],
-      "model": null,
-      "summary": "consistent"
+      "summary": "consistent with the model"
     },
     {
       "status": "consistent",
       "adr": "design/architecture/decisions/0007-agent-run-detached-from-the-browser.md",
       "elements": [],
       "model": null,
-      "summary": "consistent"
+      "summary": "consistent with the model"
     },
     {
       "status": "consistent",
-      "adr": "design/architecture/decisions/0008-audience-restricted-tokens-through-client-scopes.md",
+      "adr": "design/architecture/decisions/0010-agent-actions-shown-not-resent.md",
       "elements": [],
       "model": null,
-      "summary": "consistent"
-    },
-    {
-      "status": "consistent",
-      "adr": "design/architecture/decisions/0009-agent-asks-the-person-through-a-frontend-tool.md",
-      "elements": [],
-      "model": null,
-      "summary": "consistent"
+      "summary": "consistent with the model"
     },
     {
       "status": "consistent",
       "adr": "design/architecture/decisions/0011-agent-actions-end-with-the-reply.md",
       "elements": [],
       "model": null,
-      "summary": "consistent"
-    },
-    {
-      "status": "consistent",
-      "adr": "design/architecture/decisions/0012-agent-opening-message.md",
-      "elements": [],
-      "model": null,
-      "summary": "consistent"
+      "summary": "consistent with the model"
     },
     {
       "status": "consistent",
       "adr": "design/architecture/decisions/0013-dictation-recognised-in-the-browser-on-the-device.md",
       "elements": [],
       "model": null,
-      "summary": "consistent"
+      "summary": "consistent with the model"
     },
     {
       "status": "consistent",
       "adr": "design/architecture/decisions/0014-annotation-keys-under-la-fabrique-github-io.md",
       "elements": [],
       "model": null,
-      "summary": "consistent"
+      "summary": "consistent with the model"
     },
     {
       "status": "consistent",
       "adr": "design/architecture/decisions/0015-files-carried-in-the-ag-ui-message-and-kept-in-the-chat-database.md",
       "elements": [],
       "model": null,
-      "summary": "consistent"
-    },
-    {
-      "status": "consistent",
-      "adr": "design/architecture/decisions/0016-links-to-other-apps-served-by-the-chat-api-per-keycloak-group.md",
-      "elements": [],
-      "model": null,
-      "summary": "consistent"
-    },
-    {
-      "status": "consistent",
-      "adr": "design/architecture/decisions/0017-agents-filtered-per-keycloak-group-by-the-agent-registry.md",
-      "elements": [],
-      "model": null,
-      "summary": "consistent"
-    },
-    {
-      "status": "consistent",
-      "adr": "design/architecture/decisions/0018-only-the-agent-publisher-role-writes-to-the-agent-registry.md",
-      "elements": [],
-      "model": null,
-      "summary": "consistent"
+      "summary": "consistent with the model"
     },
     {
       "status": "consistent",
       "adr": "design/architecture/decisions/0019-agent-reasoning-shown-not-resent.md",
       "elements": [],
       "model": null,
-      "summary": "consistent"
+      "summary": "consistent with the model"
     },
     {
       "status": "consistent",
-      "adr": "design/architecture/decisions/0020-person-token-exchanged-for-the-audience-an-agent-declares.md",
+      "adr": "design/architecture/decisions/0021-any-openid-connect-provider-with-token-exchange.md",
       "elements": [],
       "model": null,
-      "summary": "consistent"
+      "summary": "consistent with the model"
+    },
+    {
+      "status": "consistent",
+      "adr": "design/architecture/decisions/0024-each-agent-reads-the-other-turns-quoted-in-the-message-it-answers.md",
+      "elements": [],
+      "model": null,
+      "summary": "consistent with the model"
+    },
+    {
+      "status": "consistent",
+      "adr": "design/architecture/decisions/0009-agent-asks-the-person-through-a-frontend-tool.md",
+      "elements": [
+        "chatApi",
+        "chatUi",
+        "aiAgent"
+      ],
+      "model": null,
+      "summary": "consistent with the model"
+    },
+    {
+      "status": "consistent",
+      "adr": "design/architecture/decisions/0012-agent-opening-message.md",
+      "elements": [
+        "chatApi",
+        "chatDb",
+        "chatUi",
+        "agentRegistry",
+        "aiAgent"
+      ],
+      "model": null,
+      "summary": "consistent with the model"
     }
   ]
 }

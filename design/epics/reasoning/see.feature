@@ -14,6 +14,15 @@ Feature: See the agent's reasoning
       Then Marie sees the reasoning of the agent done, before the reply of the "Leave" agent
 
    
+    @e2e @todo
+    Scenario: Marie sees the reasoning of each agent under its own reply
+      Given the "Payroll" agent is declared and deployed
+      And the "Leave" agent thinks before it replies
+      And the "Payroll" agent thinks before it replies
+      When Marie writes "Can I take three weeks off in August?" to the "Leave" and "Payroll" agents
+      Then Marie sees the reasoning of the agent done, before the reply of the "Leave" agent
+      And Marie sees the reasoning of the agent done, before the reply of the "Payroll" agent
+
     Scenario: An agent that sends no reasoning replies as usual
       When Marie writes "Can I take three weeks off in August?" to the "Leave" agent
       Then the "Leave" agent replies in a new conversation

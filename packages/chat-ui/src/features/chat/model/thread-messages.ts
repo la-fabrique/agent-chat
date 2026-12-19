@@ -1,8 +1,9 @@
-// Conversation as assistant-ui sees it: Marie's messages, the agent's replies, questions, actions and reasoning. A reply not written
-// yet still has its place, so that its progress or its failure shows below the last message. Stable identifiers: a
+// Conversation as assistant-ui sees it: Marie's messages, each agent's replies, questions, actions and reasoning. A
+// reply not written yet still has its place, so that its progress or its failure shows below the last message. Stable identifiers: a
 // piece that arrives does not recreate the block already shown, and actions in a row share the block of the first.
 import type { ThreadMessageLike } from '@assistant-ui/react';
 import type { StoredFile, StoredMessage } from '../../../shared/api/types.ts';
+import { type AgentIdentity, identityOf } from './agent-identity.ts';
 import { type Conversation, isWaiting, replyStart } from './conversation.ts';
 
 /** A question of the agent: `waiting` while Marie can still answer it. */
@@ -20,12 +21,19 @@ export type ThreadAction = { key: string; tool: string; input: string; result?: 
 /** What the agent thought; `thinking` while it still thinks in the reply being written. */
 export type ThreadReasoning = { text: string; thinking: boolean };
 
-/** `failure`: what the agent said when the reply failed; `last`: the reply Marie can ask again. */
+/**
+ * `to`: the names of the agents Marie's message named. `agent`: the agent that wrote the reply, `agentName` the name
+ * the conversation shows for it; `failure`: what the agent said when its reply failed; `last`: the end of the agent's
+ * reply to the last message, which Marie can ask again.
+ */
 export type ThreadItem =
-    | { id: string; role: 'user'; text: string; files?: StoredFile[] }
+    | { id: string; role: 'user'; text: string; files?: StoredFile[]; to: string[] }
     | {
           id: string;
           role: 'assistant';
+          agent: string;
+          agentName?: string;
+          identity: AgentIdentity;
           text: string;
           running: boolean;
           last: boolean;
@@ -35,33 +43,39 @@ export type ThreadItem =
           reasoning?: ThreadReasoning;
       };
 
+/** A message in its place in the thread; `current`: written in reply to what Marie last sent. */
+type Placed = { message: StoredMessage; current: boolean };
+
 type Shown =
     | Omit<StoredMessage, 'reasoning'>
-    | { id: string; role: 'assistant'; text: string; actions: ThreadAction[] }
-    | { id: string; role: 'assistant'; text: string; reasoning: ThreadReasoning };
+    | { id: string; role: 'assistant'; agent?: string; text: string; actions: ThreadAction[] }
+    | { id: string; role: 'assistant'; agent?: string; text: string; reasoning: ThreadReasoning };
 
 const PENDING_REPLY = 'pending-reply';
 
-export function threadItemsOf(conversation: Conversation, streaming: boolean): ThreadItem[] {
-    const { messages, failure, replyFrom } = conversation;
-    const sent = messages.at(-1);
-    const replied =
-        replyFrom === undefined ? sent?.role !== 'user' && sent?.question?.answer === undefined : messages.slice(replyFrom).some(m => m.role === 'assistant');
-    const waitingForReply = !replied && (streaming || !!failure);
-    const pending: Shown[] = waitingForReply ? [{ id: PENDING_REPLY, role: 'assistant', text: '' }] : [];
-    const shown = [...withActionsInRows(conversation, streaming), ...pending];
+/** `writing`: the agents whose reply is being written. */
+export function threadItemsOf(conversation: Conversation, writing: string[]): ThreadItem[] {
+    const shown = withActionsInRows(conversation, inThreadOrder(conversation, writing), writing);
+    const lastQuestion = shown.findLastIndex(m => m.role === 'user');
     return shown.map((message, i): ThreadItem => {
-        if (message.role === 'user')
-            return { id: message.id, role: 'user', text: message.text, ...('files' in message && message.files ? { files: message.files } : {}) };
-        const last = i === shown.length - 1;
+        if (message.role === 'user') {
+            const to = ('to' in message ? (message.to ?? []) : []).flatMap(named => conversation.agents.find(a => a.agent === named)?.name ?? []);
+            return { id: message.id, role: 'user', text: message.text, to, ...('files' in message && message.files ? { files: message.files } : {}) };
+        }
+        const agent = message.agent ?? '';
+        const last = i > lastQuestion && !shown.slice(i + 1).some(m => m.agent === message.agent);
+        const failure = last ? conversation.failures[agent] : undefined;
         const question = 'question' in message && message.question && { ...message.question, waiting: isWaiting(conversation, message.id) };
         return {
             id: message.id,
             role: 'assistant',
+            agent,
+            agentName: conversation.agents.find(a => a.agent === agent)?.name,
+            identity: identityOf(conversation.agents, agent),
             text: message.text,
-            running: streaming && last,
+            running: last && writing.includes(agent),
             last,
-            ...(last && failure ? { failure } : {}),
+            ...(failure ? { failure } : {}),
             ...(question ? { question } : {}),
             ...('actions' in message ? { actions: message.actions } : {}),
             ...('reasoning' in message ? { reasoning: message.reasoning } : {})
@@ -70,33 +84,57 @@ export function threadItemsOf(conversation: Conversation, streaming: boolean): T
 }
 
 /**
- * The messages, each run of actions in a row gathered under the identifier of its first one. A reasoning not ended is
+ * The messages, the replies to Marie's last message gathered by agent in the order she named them, whatever the order
+ * their pieces arrived in. An agent that has not written yet has its place while its reply is awaited, or once its
+ * reply to what Marie last sent failed: a failure to what she sent before stays out of her new message.
+ */
+function inThreadOrder(conversation: Conversation, writing: string[]): Placed[] {
+    const { messages, failures } = conversation;
+    const placed = messages.map((message, index): Placed => ({ message, current: index >= replyStart(conversation, message.agent ?? '') }));
+    const last = messages.findLastIndex(m => m.role === 'user');
+    const failedLast = Object.keys(failures).filter(agent => replyStart(conversation, agent) > last);
+    const awaited = [...new Set([...writing, ...failedLast])].filter(agent => !placed.some(p => p.current && p.message.agent === agent));
+    const pending = awaited.map((agent): Placed => ({ message: { id: `${PENDING_REPLY}:${agent}`, role: 'assistant', text: '', agent }, current: true }));
+    const named = messages[last]?.to ?? [];
+    const rank = ({ message }: Placed) => {
+        const index = named.indexOf(message.agent ?? '');
+        return index < 0 ? named.length : index;
+    };
+    const replies = [...placed.slice(last + 1), ...pending].sort((a, b) => rank(a) - rank(b));
+    return [...placed.slice(0, last + 1), ...replies];
+}
+
+/**
+ * Each run of actions in a row of one agent gathered under the identifier of its first one. A reasoning not ended is
  * still thinking only in the reply being written: a stopped or failed reply ended it.
  */
-function withActionsInRows(conversation: Conversation, streaming: boolean): Shown[] {
-    const from = replyStart(conversation);
+function withActionsInRows(conversation: Conversation, placed: Placed[], writing: string[]): Shown[] {
     const shown: Shown[] = [];
     const met = new Map<string, number>();
-    conversation.messages.forEach((message, index) => {
+    for (const { message, current } of placed) {
+        const agent = message.agent ?? '';
+        const failed = conversation.failures[agent] !== undefined;
+        const written = current && writing.includes(agent);
         if (message.reasoning) {
-            const thinking = !message.reasoning.ended && index >= from && streaming && !conversation.failure;
-            shown.push({ id: message.id, role: 'assistant', text: '', reasoning: { text: message.reasoning.text, thinking } });
-            return;
+            const thinking = !message.reasoning.ended && written && !failed;
+            shown.push({ id: message.id, role: 'assistant', agent: message.agent, text: '', reasoning: { text: message.reasoning.text, thinking } });
+            continue;
         }
         if (!message.action) {
             shown.push(message);
-            return;
+            continue;
         }
-        const { toolCallId, tool, input, result, failed, finished } = message.action;
-        const times = met.get(toolCallId) ?? 0;
-        met.set(toolCallId, times + 1);
-        const unfinished: ActionState = index < from ? 'interrupted' : conversation.failure ? 'failed' : streaming ? 'running' : 'interrupted';
-        const state: ActionState = result !== undefined || finished ? 'done' : failed ? 'failed' : unfinished;
-        const action: ThreadAction = { key: `${toolCallId}#${times}`, tool, input, state, ...(result !== undefined ? { result } : {}) };
+        const { toolCallId, tool, input, result } = message.action;
+        const key = `${agent}:${toolCallId}`;
+        const times = met.get(key) ?? 0;
+        met.set(key, times + 1);
+        const unfinished: ActionState = current && failed ? 'failed' : written ? 'running' : 'interrupted';
+        const state: ActionState = result !== undefined || message.action.finished ? 'done' : message.action.failed ? 'failed' : unfinished;
+        const action: ThreadAction = { key: `${key}#${times}`, tool, input, state, ...(result !== undefined ? { result } : {}) };
         const previous = shown.at(-1);
-        if (previous && 'actions' in previous) previous.actions.push(action);
-        else shown.push({ id: message.id, role: 'assistant', text: '', actions: [action] });
-    });
+        if (previous && 'actions' in previous && previous.agent === message.agent) previous.actions.push(action);
+        else shown.push({ id: message.id, role: 'assistant', agent: message.agent, text: '', actions: [action] });
+    }
     return shown;
 }
 

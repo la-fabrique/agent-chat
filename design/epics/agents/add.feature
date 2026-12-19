@@ -1,0 +1,44 @@
+Feature: Add an agent to a conversation
+  Marie brings another agent into a conversation under way; it answers knowing what was already said.
+
+  Background:
+    Given Marie is signed in to the chat
+    And the "Leave" agent is declared and deployed
+
+  Rule: Marie can add an agent to a conversation under way
+
+    @e2e
+    Scenario: Marie adds an agent and asks it
+      Given the "Payroll" agent is declared and deployed
+      And Marie has a conversation with the "Leave" agent
+      When Marie adds the "Payroll" agent to that conversation
+      And Marie writes "How much does a week of unpaid leave cost me?" to the "Payroll" agent in that conversation
+      Then the "Payroll" agent receives the earlier messages of the conversation with the new one
+
+  @ADR-17
+  Rule: Only an agent offered to the person can be added
+
+    Scenario: Jean cannot add an agent not meant for him
+      Given the "Payroll" agent is declared and deployed for the "hr" group
+      And Jean has a conversation with the "Leave" agent
+      When Jean tries to add the "Payroll" agent to that conversation
+      Then he is told the agent is not available to him
+
+  @ADR-23
+  Rule: An agent must be added before Marie can write to it
+
+    Scenario: Marie writes to an agent the conversation does not hold
+      Given the "Payroll" agent is declared and deployed
+      And Marie has a conversation with the "Leave" agent
+      When Marie writes "How much does a week of unpaid leave cost me?" to the "Payroll" agent in that conversation
+      Then she is told the "Payroll" agent is not in the conversation
+      And the "Payroll" agent receives nothing
+
+  @ADR-26
+  Rule: An agent added to a conversation already started does not speak first
+
+    Scenario: An agent with an opening message added under way waits to be named
+      Given the "Payroll" agent is declared and deployed with the opening message "Greet the user."
+      And Marie has a conversation with the "Leave" agent
+      When Marie adds the "Payroll" agent to that conversation
+      Then the "Payroll" agent receives nothing

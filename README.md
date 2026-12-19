@@ -115,8 +115,8 @@ speaks AG-UI plugs in; swap it or change its model, and the chat does not move.
 
 Agent Chat is the place where people find the company's agents and talk to them, a client of open standards, and
 the keeper of conversations. It is not an agent builder or an agent host, not a control plane for agents (usage
-limits and audits are elsewhere), and not a multi-agent orchestrator: one agent per conversation. It calls no LLM
-itself: each agent uses the model its owner chose.
+limits and audits are elsewhere), and not a multi-agent orchestrator: an agent answers only when a person names
+it. It calls no LLM itself: each agent uses the model its owner chose.
 
 ## Quickstart
 
@@ -126,11 +126,11 @@ Requirements: Docker with the Compose plugin, Node.js, and `keycloak.chat.local`
 git clone https://github.com/la-fabrique/agent-chat.git
 cd agent-chat
 export ANTHROPIC_API_KEY=…   # the demo agent's LLM
-npm run demo-agent:up        # the chat on http://localhost:5175, with a demo agent
+npm run demo-agent:up        # the chat on http://localhost:5175, with two demo agents
 ```
 
 Sign in as `marie` / `marie` (a demo account) and pick the "Demo" agent: a real assistant on your LLM, built with
-[Docker Agent](https://docker.github.io/docker-agent/). Another LLM compatible with the OpenAI API works too. Your own agent: [docs/agents/tutorial.md](docs/agents/tutorial.md). Developer guide: [docs/development.md](docs/development.md). Deploying in your company: [docs/deployment.md](docs/deployment.md).
+[Docker Agent](https://docker.github.io/docker-agent/). Add "Demo Payroll" to the conversation to ask both at once. Another LLM compatible with the OpenAI API works too. Your own agent: [docs/agents/tutorial.md](docs/agents/tutorial.md). Developer guide: [docs/development.md](docs/development.md). Deploying in your company: [docs/deployment.md](docs/deployment.md).
 
 ## Early adopters and contributors
 
@@ -185,8 +185,9 @@ SAML 2.0, LDAP, Active Directory and MFA come through the provider, with no code
 <details>
 <summary><b>Can several agents work together in one conversation?</b></summary>
 
-No. A conversation talks with the one agent chosen when it starts. Teams of agents belong inside the agent
-itself, behind its AG-UI endpoint.
+A conversation can hold several agents: each answers when the person names it, in its own reply, knowing what
+was said before. Agents do not call each other: teams of agents belong inside the agent itself, behind its AG-UI
+endpoint.
 </details>
 
 ## License

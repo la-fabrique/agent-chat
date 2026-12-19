@@ -1,5 +1,6 @@
-// Composer of a message: its text, dictated or typed, the files attached with the button or dropped on the conversation,
-// send or stop.
+// Composer of a message: the agents it names, its text, dictated or typed, the files attached with the button or
+// dropped on the conversation, send or stop. Among several agents, a message that names none is announced as one
+// nobody will reply to.
 // A file the chat refuses is named at once; files too many or too heavy together keep the message from leaving.
 import { ComposerPrimitive, useAuiState } from '@assistant-ui/react';
 import { ErrorAlert } from 'core-ui/Feedback';
@@ -12,6 +13,7 @@ import { MAX_FILES, MAX_TOTAL_BYTES, refusalOf } from '../model/files.ts';
 import type { Dictation } from '../model/useDictation.ts';
 import { DictationControls, DictationNotices } from './Dictation.tsx';
 import { ComposerFiles } from './FileTiles.tsx';
+import { NamedAgents, type Recipients } from './NamedAgents.tsx';
 
 function AttachButton() {
     const { t } = useTranslation();
@@ -42,40 +44,53 @@ function useFilesRefusal(): string | undefined {
     return undefined;
 }
 
+/** What the message box says of whom the message is for. */
+function usePlaceholder({ agents, named }: Recipients): string {
+    const { t } = useTranslation();
+    if (!agents.length) return t('composer.chooseAgent');
+    const names = agents.filter(a => named.includes(a.agent)).map(a => a.name);
+    return names.length ? t('composer.writeTo', { name: names.join(', ') }) : t('composer.writeToNone');
+}
+
 /** `onStop` is only given while a reply Marie can stop is written; `refused`: the name of the file last refused. */
 export function Composer({
-    agentName,
-    streaming,
+    recipients,
+    sendable,
     dictation,
     onStop,
     refused
 }: {
-    agentName?: string;
-    streaming: boolean;
+    recipients: Recipients;
+    /** False while the message could not leave: Stop then takes the place of Send. */
+    sendable: boolean;
     dictation: Dictation;
     onStop?: () => void;
     refused?: string;
 }) {
     const { t } = useTranslation();
     const filesRefusal = useFilesRefusal();
+    const placeholder = usePlaceholder(recipients);
+    const hasAgent = recipients.agents.length > 0;
+    const noneNamed = recipients.agents.length > 1 && recipients.named.length === 0;
     return (
         <div className="flex flex-col gap-1.5">
             <DictationNotices dictation={dictation} />
             {refused && <ErrorAlert data-testid="file-refusal">{t('files.refusedType', { name: refused })}</ErrorAlert>}
             {filesRefusal && <ErrorAlert data-testid="file-refusal">{filesRefusal}</ErrorAlert>}
             <ComposerPrimitive.Root className="flex flex-col gap-2 rounded-2xl border bg-card p-2 shadow-sm focus-within:ring-1 focus-within:ring-ring has-disabled:opacity-60">
+                {hasAgent && <NamedAgents {...recipients} />}
                 <ComposerFiles />
                 <div className="flex items-end gap-2">
-                    {agentName && <AttachButton />}
+                    {hasAgent && <AttachButton />}
                     <ComposerPrimitive.Input
                         className="max-h-[40svh] min-h-10 flex-1 resize-none bg-transparent px-2 py-2 outline-none"
-                        placeholder={agentName ? t('composer.writeTo', { name: agentName }) : t('composer.chooseAgent')}
+                        placeholder={placeholder}
                         aria-label={t('composer.message')}
                         // Without an agent nothing can be sent: the composer is closed rather than keeping a text that will not leave.
-                        disabled={!agentName}
+                        disabled={!hasAgent}
                         submitMode={filesRefusal ? 'none' : 'enter'}
                     />
-                    <DictationControls dictation={dictation} disabled={!agentName} />
+                    <DictationControls dictation={dictation} disabled={!hasAgent} />
                     {onStop && (
                         <Button
                             aria-label={t('composer.stop')}
@@ -88,7 +103,7 @@ export function Composer({
                             <SquareIcon className="fill-current" />
                         </Button>
                     )}
-                    {!(streaming && onStop) && (
+                    {(sendable || !onStop) && (
                         <ComposerPrimitive.Send
                             disabled={!!filesRefusal}
                             render={<Button aria-label={t('composer.send')} title={t('composer.send')} size="icon" className="rounded-full" />}
@@ -98,7 +113,13 @@ export function Composer({
                     )}
                 </div>
             </ComposerPrimitive.Root>
-            <p className="text-center text-xs text-muted-foreground">{t('composer.hint')}</p>
+            {noneNamed ? (
+                <p className="text-center text-xs font-medium text-warning" role="status" data-testid="none-named">
+                    {t('composer.noneNamed')}
+                </p>
+            ) : (
+                <p className="text-center text-xs text-muted-foreground">{t('composer.hint')}</p>
+            )}
         </div>
     );
 }

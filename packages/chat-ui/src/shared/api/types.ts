@@ -52,12 +52,15 @@ export type StoredFile = { id: string; name: string; mimeType: string; size: num
 
 /**
  * A message of a conversation as the chat keeps it: text, the files Marie attached, for a question of the agent its
- * choices, an action, or what the agent thought.
+ * choices, an action, or what the agent thought. `agent`: the agent that wrote it; `to`: the agents a message of
+ * Marie names, in the order she named them.
  */
 export type StoredMessage = {
     id: string;
     role: 'user' | 'assistant';
     text: string;
+    agent?: string;
+    to?: string[];
     files?: StoredFile[];
     question?: StoredQuestion;
     action?: StoredAction;
@@ -67,11 +70,14 @@ export type StoredMessage = {
 /** A file Marie sends with her message, its bytes in base64. */
 export type OutgoingFile = { name: string; mimeType: string; size: number; base64: string };
 
+/** An agent a conversation holds, with the name it joined under. */
+export type ConversationAgent = { agent: string; name: string };
+
 /**
- * Conversation of the list: its title (start of the first message, or the one the person gave), `updatedAt` the
- * date of its last message; archived, it leaves the list.
+ * Conversation of the list: its agents, in the order they joined, its title (start of the first message, or the one
+ * the person gave), `updatedAt` the date of its last message; archived, it leaves the list.
  */
-export type ConversationSummary = { id: string; agent: string; agentName: string; title: string; updatedAt: string; archived: boolean };
+export type ConversationSummary = { id: string; agents: ConversationAgent[]; title: string; updatedAt: string; archived: boolean };
 
 /** Page of the list (GET /api/conversations): `nextPageToken`, absent on the last page, asks for the next one. */
 export type ConversationPage = { conversations: ConversationSummary[]; nextPageToken?: string };

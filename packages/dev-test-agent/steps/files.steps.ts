@@ -153,9 +153,10 @@ Then('she is told the file {quoted} is not of a type the chat accepts', function
     assert.equal(this.reply?.error, 'file_type_refused');
 });
 
-Then('the file {quoted} is not attached', async function (this: ScenarioWorld, _name: string) {
-    await this.attempt(async () => (await this.chat('Marie')).messages(this.conversation));
-    assert.equal(this.refusal, 'unknown_conversation');
+// The agent joined the conversation before the message was refused: the conversation is kept, without the file.
+Then('the file {quoted} is not attached', async function (this: ScenarioWorld, name: string) {
+    const messages = await (await this.chat('Marie')).messages(this.conversation);
+    assert.ok(!messages.some(m => m.files?.some(f => f.name === name)));
 });
 
 Then('she is told the files are too large', function (this: ScenarioWorld) {

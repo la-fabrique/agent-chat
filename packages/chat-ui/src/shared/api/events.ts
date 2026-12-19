@@ -1,6 +1,8 @@
 // Stream of an agent's reply, read by the AG-UI client: the run started by a message or by the answer to the agent's
-// question, or the reply in progress followed again after a cut, from its start, without sending the message to the agent again. Requests go through the
-// API client, for the person's token and the API's reasons of refusal.
+// question, or the agent's reply in progress followed again after a cut, from its start, without sending the message
+// to the agent again. A message reaches each agent it names in a run of its own; a message that names none goes in a
+// run of the conversation, which reaches no agent. Requests go through the API client, for the person's token and the
+// API's reasons of refusal.
 import { type ContentPart, HttpAgent, type RunAgentInput } from '@ag-ui/client';
 import { ApiError, call, errorOf } from './client.ts';
 import type { OutgoingFile, RunEvent } from './types.ts';
@@ -8,7 +10,8 @@ import type { OutgoingFile, RunEvent } from './types.ts';
 /** End of a stream: closed by the API, cut on the way (connection lost), or no reply in progress to follow. */
 export type StreamEnd = 'closed' | 'cut' | 'none';
 
-export type StreamOptions = { onEvent: (event: RunEvent) => void; signal: AbortSignal };
+/** `onOpen`: the API answered the request, or refused it: the next run of the same message may leave. */
+export type StreamOptions = { onEvent: (event: RunEvent) => void; signal: AbortSignal; onOpen?: () => void };
 
 /** The API answers 204 when the conversation has no reply in progress: there is no stream to read. */
 class NoReplyInProgress extends Error {}
@@ -21,14 +24,19 @@ class ReplyFollower extends HttpAgent {
 }
 
 /** The message as a run of the agent: the conversation is the thread, the person's message its only message. */
-export function runAgent(
-    agent: string,
-    conversationId: string,
-    message: { id: string; text: string; files?: OutgoingFile[] },
-    options: StreamOptions
-): Promise<StreamEnd> {
-    return agentRun(agent, runInput(conversationId, [{ id: message.id, role: 'user', content: contentOf(message.text, message.files ?? []) }]), options);
+export function runAgent(agent: string, conversationId: string, message: SentMessage, options: StreamOptions): Promise<StreamEnd> {
+    return agentRun(agent, runInput(conversationId, [userMessage(message)]), options);
 }
+
+/** The message as a run of the conversation, which keeps it without reaching any agent. */
+export function writeToNoAgent(conversationId: string, message: SentMessage, options: StreamOptions): Promise<StreamEnd> {
+    const url = `/api/conversations/${encodeURIComponent(conversationId)}/ag-ui`;
+    return follow(new HttpAgent({ url, fetch: apiFetch(options) }), runInput(conversationId, [userMessage(message)]), options.onEvent);
+}
+
+type SentMessage = { id: string; text: string; files?: OutgoingFile[] };
+
+const userMessage = (message: SentMessage) => ({ id: message.id, role: 'user' as const, content: contentOf(message.text, message.files ?? []) });
 
 /**
  * Files go as AG-UI media parts with their bytes inline; the file's name, which no standard field of the part holds,
@@ -64,12 +72,12 @@ export function answerQuestion(
 
 function agentRun(agent: string, input: RunAgentInput, options: StreamOptions): Promise<StreamEnd> {
     const url = `/api/agents/${encodeURIComponent(agent)}/ag-ui`;
-    return follow(new HttpAgent({ url, fetch: apiFetch(options.signal) }), input, options.onEvent);
+    return follow(new HttpAgent({ url, fetch: apiFetch(options) }), input, options.onEvent);
 }
 
-export function followReply(conversationId: string, options: StreamOptions): Promise<StreamEnd> {
-    const url = `/api/conversations/${encodeURIComponent(conversationId)}/reply`;
-    return follow(new ReplyFollower({ url, fetch: apiFetch(options.signal) }), runInput(conversationId, []), options.onEvent);
+export function followReply(agent: string, conversationId: string, options: StreamOptions): Promise<StreamEnd> {
+    const url = `/api/conversations/${encodeURIComponent(conversationId)}/agents/${encodeURIComponent(agent)}/reply`;
+    return follow(new ReplyFollower({ url, fetch: apiFetch(options) }), runInput(conversationId, []), options.onEvent);
 }
 
 const runInput = (threadId: string, messages: RunAgentInput['messages']): RunAgentInput => ({
@@ -83,9 +91,9 @@ const runInput = (threadId: string, messages: RunAgentInput['messages']): RunAge
 });
 
 /** A refusal of the API (non 2xx) is thrown as an ApiError before any event, with the API's reason. */
-function apiFetch(signal: AbortSignal) {
+function apiFetch({ signal, onOpen }: StreamOptions) {
     return async (url: string, init: RequestInit): Promise<Response> => {
-        const res = await call(url, { ...init, signal });
+        const res = await call(url, { ...init, signal }).finally(onOpen);
         if (!res.ok) throw await errorOf(res);
         if (res.status === 204) throw new NoReplyInProgress();
         return res;

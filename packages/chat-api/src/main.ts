@@ -92,7 +92,7 @@ const store = createPgConversationStore(pool);
 const messages = createPgMessageStore(pool);
 const clock = { now: () => new Date() };
 const ids = { next: randomUUID };
-const conversations = createConversations<Caller>({ catalog, store, messages });
+const conversations = createConversations<Caller>({ catalog, store, messages, clock, ids });
 const runs = createAgentRuns<Caller>({ agUi: createAgUiClient({ runner: createHttpAgentRunner() }), catalog, store, messages, tokens: identity, clock, ids });
 
 // A message carries its files in base64, a third heavier than the 20 MB they may weigh in all.

@@ -1,7 +1,17 @@
 // Chat browser steps: writing to an agent and following its reply, piece by piece, to its end or its failure.
 import { expect, type Page } from '@playwright/test';
 import { FULL_REPLY } from '../../../dev-test-agent/steps/clients/agent-mock.ts';
-import { conversationIdOf, ensureAgent, lastAgentMessage, readTrace, responseText, sendText, sidebarItem, waitForResponseEnd } from '../chat-page.ts';
+import {
+    conversationIdOf,
+    ensureAgent,
+    lastAgentMessage,
+    presentedAgents,
+    readTrace,
+    responseText,
+    sendText,
+    sidebarItem,
+    waitForResponseEnd
+} from '../chat-page.ts';
 import { type ChatWorld, Given, Then, When } from './fixtures.ts';
 
 export const QUESTION = 'How many days of leave do I have left?';
@@ -45,7 +55,7 @@ Then('the {string} agent replies in a new conversation', async ({ chat }, title:
     const page = await chat.page('Marie');
     await waitForResponseEnd(page);
     await expect(lastAgentMessage(page).getByTestId('reply')).toHaveText(FULL_REPLY);
-    await expect(page.getByTestId('conversation-agent')).toHaveAttribute('data-agent', chat.agentId(title));
+    expect(await presentedAgents(page)).toEqual([chat.agentId(title)]);
     await expect(page.getByTestId('user-text')).toHaveText([chat.lastSent ?? '']);
 });
 

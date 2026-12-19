@@ -1,4 +1,4 @@
-// The person's most recent conversations, in the sidebar, each by its title and the name of its agent, or those that
+// The person's most recent conversations, in the sidebar, each by its title and the names of its agents, or those that
 // mention what the person types in the search box above them; a click reopens it, its menu (on hover) renames or
 // archives it. "Show more", always present, opens the page of all conversations:
 // it is the only way to the archived conversations.
@@ -34,7 +34,7 @@ function ConversationItem({ conversation, onChanged }: { conversation: Conversat
                 isActive={isActive}
                 size="lg"
                 data-testid="conversation-item"
-                data-agent={conversation.agent}
+                data-agent={conversation.agents.map(a => a.agent).join(' ')}
                 data-conversation-id={conversation.id}
                 title={conversation.title}
             >
@@ -42,7 +42,7 @@ function ConversationItem({ conversation, onChanged }: { conversation: Conversat
                     <span className="truncate" data-testid="conversation-title">
                         {conversation.title}
                     </span>
-                    <span className="truncate text-xs font-normal text-muted-foreground">{conversation.agentName}</span>
+                    <span className="truncate text-xs font-normal text-muted-foreground">{conversation.agents.map(a => a.name).join(', ')}</span>
                 </div>
             </SidebarMenuButton>
             <ConversationMenu

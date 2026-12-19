@@ -1,6 +1,7 @@
-// Contract between the chat's web app and its API: agents offered, a message and the stream of its reply (AG-UI over
-// SSE), following again the reply in progress, stopping it, the list of conversations (active or archived, searched, by pages),
-// a conversation, its messages and their files, renaming and archiving. The web app names an agent by its catalog identifier.
+// Contract between the chat's web app and its API: agents offered, adding one to a conversation, a message and the
+// stream of each agent's reply (AG-UI over SSE, one run per agent named), a message that names no agent, following again
+// an agent's reply in progress, stopping it, the list of conversations (active or archived, searched, by pages), a
+// conversation, its messages and their files, renaming and archiving. The web app names an agent by its catalog identifier.
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { parseRunInput } from '../../ag-ui-client/index.ts';
 import { ChatError, isChatErrorCode, titleOf } from '../../shared/errors.ts';
@@ -9,7 +10,7 @@ import type { AgentRuns } from '../application/agent-runs.ts';
 import type { Conversations } from '../application/conversations.ts';
 import { type Conversation, shownTitle } from '../domain/conversation.ts';
 
-type CallerLike = { person: { username: string }; token: string };
+type CallerLike = { person: { username: string; name: string }; token: string };
 
 export type ConversationRoutesOptions<S extends CallerLike> = {
     /** Person of the request; ChatError not_signed_in without a valid token. */
@@ -20,8 +21,7 @@ export type ConversationRoutesOptions<S extends CallerLike> = {
 
 const summary = (c: Conversation) => ({
     id: c.id,
-    agent: c.agent,
-    agentName: c.agentName,
+    agents: c.agents.map(({ agent, name }) => ({ agent, name })),
     title: shownTitle(c),
     updatedAt: c.updatedAt.toISOString(),
     archived: c.archived
@@ -45,14 +45,25 @@ export function registerConversationRoutes<S extends CallerLike>(
         return streamEvents(req, reply, await options.runs.run(caller, { agent: req.params.agent, input, language }));
     });
 
-    app.get<{ Params: { id: string } }>('/api/conversations/:id/reply', async (req, reply) => {
-        const events = await options.runs.follow(await authenticate(req), req.params.id);
+    app.post<{ Params: { id: string } }>('/api/conversations/:id/ag-ui', async (req, reply) => {
+        const caller = await authenticate(req);
+        const input = parseRunInput(req.body);
+        if (input.threadId !== req.params.id) throw new ChatError('invalid_run');
+        return streamEvents(req, reply, await options.runs.note(caller, input));
+    });
+
+    app.post<{ Params: { id: string }; Body: { agent?: unknown } }>('/api/conversations/:id/agents', async req =>
+        summary(await conversations.addAgent(await authenticate(req), req.params.id, String(req.body?.agent ?? '')))
+    );
+
+    app.get<{ Params: RunSlotParams }>('/api/conversations/:id/agents/:agent/reply', async (req, reply) => {
+        const events = await options.runs.follow(await authenticate(req), slotOf(req.params));
         if (!events) return reply.status(204).send();
         return streamEvents(req, reply, events);
     });
 
-    app.post<{ Params: { id: string } }>('/api/conversations/:id/stop', async (req, reply) => {
-        await options.runs.stop(await authenticate(req), req.params.id);
+    app.post<{ Params: RunSlotParams }>('/api/conversations/:id/agents/:agent/stop', async (req, reply) => {
+        await options.runs.stop(await authenticate(req), slotOf(req.params));
         return reply.status(204).send();
     });
 
@@ -90,6 +101,10 @@ export function registerConversationRoutes<S extends CallerLike>(
         summary(await conversations.unarchive(await authenticate(req), req.params.id))
     );
 }
+
+type RunSlotParams = { id: string; agent: string };
+
+const slotOf = ({ id, agent }: RunSlotParams) => ({ conversationId: id, agent });
 
 /** A parameter given twice in the query string reaches the route as an array: the list refuses it. */
 function singleValue(value: unknown): string | undefined {

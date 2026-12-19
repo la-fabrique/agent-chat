@@ -10,7 +10,7 @@ import { inMemoryConversations, inMemoryMessages } from './in-memory-stores.ts';
 
 const leave: CatalogAgent = { agent: 'leave', name: 'Leave', description: '', agUiUrl: new URL('http://leave:8080/ag-ui'), auth: { mode: 'none' } };
 const catalog = { list: async () => [leave], find: async () => leave };
-const marie = { person: { username: 'marie' }, token: 'marie-token' };
+const marie = { person: { username: 'marie', name: 'Marie' }, token: 'marie-token' };
 
 /** How the agent ends the action it runs after its first words. */
 type Ending = 'result' | 'no result' | 'fail' | 'hold' | 'agent error' | 'agent error once stopped' | 'around one message';
@@ -85,12 +85,14 @@ describe('actions of the agent', () => {
         chat = { runs: createAgentRuns({ ...deps, agUi: agent.agUi }), conversations: createConversations(deps) };
     });
 
-    const start = (threadId: string, text: string) =>
-        chat.runs.run(marie, {
+    const start = async (threadId: string, text: string) => {
+        await chat.conversations.addAgent(marie, threadId, 'leave');
+        return chat.runs.run(marie, {
             agent: 'leave',
             language: 'en',
             input: { threadId, runId: randomUUID(), messages: [{ id: randomUUID(), role: 'user', content: text }] }
         });
+    };
     const drain = async (events: AsyncIterable<RunEvent>) => {
         for await (const _ of events);
     };
@@ -115,7 +117,7 @@ describe('actions of the agent', () => {
         const shown = (await history(id)).map(m => (m.action ? `action: ${m.action.tool}` : `${m.role}: ${m.text}`));
         assert.deepEqual(shown, ['user: How many days?', 'assistant: Let me check. ', 'action: read_leave_balance', 'assistant: Twelve days']);
         // Derived the same way by the web app, which finds it again when it follows the reply anew.
-        assert.equal((await history(id)).at(-1)?.id, 'm1~call_1');
+        assert.equal((await history(id)).at(-1)?.id, 'leave:m1~call_1');
     });
     it('never sends the action back to the agent', async () => {
         const id = randomUUID();
@@ -147,7 +149,7 @@ describe('actions of the agent', () => {
         const id = randomUUID();
         const events = await start(id, 'How many days?');
         await readUntil(events, 'TOOL_CALL_END');
-        await chat.runs.stop(marie, id);
+        await chat.runs.stop(marie, { conversationId: id, agent: 'leave' });
         const rest = [];
         for await (const event of events) rest.push(event.type);
         assert.ok(rest.includes('RUN_ERROR'), "the agent's failure is not relayed");
@@ -159,7 +161,7 @@ describe('actions of the agent', () => {
         const id = randomUUID();
         const events = await start(id, 'How many days?');
         await readUntil(events, 'TOOL_CALL_END');
-        await chat.runs.stop(marie, id);
+        await chat.runs.stop(marie, { conversationId: id, agent: 'leave' });
         const rest = [];
         for await (const event of events) rest.push(event.type);
         assert.ok(!rest.includes('RUN_ERROR'), 'the stop is relayed as a failure');

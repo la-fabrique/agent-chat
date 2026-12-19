@@ -1,6 +1,6 @@
 ---
 name: See an agent's reasoning
-status: done
+status: in progress
 milestone: C8
 priority: 1
 adr: [3, 11, 19]

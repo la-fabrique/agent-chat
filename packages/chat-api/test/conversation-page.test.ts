@@ -7,9 +7,7 @@ import { DEFAULT_PAGE_SIZE, listQueryOf, MAX_PAGE_SIZE, pageOf } from '../src/co
 const conversation = (id: string, minute: number): Conversation => ({
     id,
     owner: 'marie',
-    agent: 'echo-agent',
-    agentName: 'Echo agent',
-    contextId: `c-${id}`,
+    agents: [{ agent: 'echo-agent', name: 'Echo agent', contextId: `c-${id}` }],
     title: id,
     createdAt: new Date(0),
     updatedAt: new Date(Date.UTC(2026, 10, 14, 10, minute)),

@@ -1,5 +1,6 @@
 // Messages of each conversation in the chat's database, in the order the chat wrote them: identifiers come from the
-// web app and the agent, so they neither order the messages nor are trusted to be unique across conversations.
+// web app and the agent, so they neither order the messages nor are trusted to be unique across conversations. Each
+// message of an agent is kept with its agent, each message of the person with the agents it names.
 import type pg from 'pg';
 import { ChatError } from '../../shared/errors.ts';
 import type { MessageStore } from '../application/ports.ts';
@@ -21,9 +22,13 @@ type Row = {
     reasoning: string | null;
     reasoning_ended: boolean;
     opening: boolean;
+    agent: string | null;
+    named: string[] | null;
 };
 
-const COLUMNS = 'id, role, text, choices, answer, tool_call_id, tool, tool_input, tool_result, failed, finished, reasoning, reasoning_ended, opening';
+// `named`: the agents a message of the person names, in the order their runs arrived.
+const COLUMNS = `id, role, text, choices, answer, tool_call_id, tool, tool_input, tool_result, failed, finished, reasoning, reasoning_ended, opening, agent,
+    (SELECT array_agg(a.agent ORDER BY a.asked_at) FROM chat.message_agents a WHERE a.conversation_id = m.conversation_id AND a.message_id = m.id) AS named`;
 
 type FileRow = { message_id: string; id: string; name: string; mime_type: string; size: number; content?: Buffer };
 
@@ -41,14 +46,21 @@ function withFiles(messages: ChatMessage[], files: FileRow[]): ChatMessage[] {
 }
 
 function fromRow(row: Row): ChatMessage {
-    const { id, role, text, choices, answer, tool_call_id } = row;
-    if (row.tool !== null) return { id, role, text, action: actionOf(row, row.tool) };
-    if (row.reasoning !== null) return { id, role, text, reasoning: row.reasoning_ended ? { text: row.reasoning, ended: true } : { text: row.reasoning } };
-    if (row.opening) return { id, role, text, opening: true };
-    if (!choices) return { id, role, text };
+    const { id, role, text } = row;
+    const author = row.agent === null ? {} : { agent: row.agent };
+    if (role === 'user' && !row.opening) return { id, role, text, to: row.named ?? [] };
+    return { id, role, text, ...author, ...kindOf(row) };
+}
+
+function kindOf(row: Row): Pick<ChatMessage, 'action' | 'reasoning' | 'opening' | 'question'> {
+    const { id, choices, answer, tool_call_id } = row;
+    if (row.tool !== null) return { action: actionOf(row, row.tool) };
+    if (row.reasoning !== null) return { reasoning: row.reasoning_ended ? { text: row.reasoning, ended: true } : { text: row.reasoning } };
+    if (row.opening) return { opening: true };
+    if (!choices) return {};
     // A question saved before the column existed was identified by the agent's call.
     const toolCallId = tool_call_id ?? id;
-    return { id, role, text, question: answer === null ? { toolCallId, choices } : { toolCallId, choices, answer } };
+    return { question: answer === null ? { toolCallId, choices } : { toolCallId, choices, answer } };
 }
 
 function actionOf({ tool_call_id, tool_input, tool_result, failed, finished }: Row, tool: string): Action {
@@ -63,29 +75,41 @@ export function createPgMessageStore(pool: Pick<pg.Pool, 'query'>): MessageStore
     return {
         async list(conversationId) {
             const [messages, files] = await Promise.all([
-                pool.query<Row>(`SELECT ${COLUMNS} FROM chat.messages WHERE conversation_id = $1 ORDER BY position`, [conversationId]),
+                pool.query<Row>(`SELECT ${COLUMNS} FROM chat.messages m WHERE m.conversation_id = $1 ORDER BY m.position`, [conversationId]),
                 pool.query<FileRow>(`SELECT ${FILE_COLUMNS} FROM chat.files WHERE conversation_id = $1 ORDER BY position`, [conversationId])
             ]);
             return withFiles(messages.rows.map(fromRow), files.rows);
         },
-        async startTurn(conversationId, question, files) {
-            await pool.query(
-                `INSERT INTO chat.messages (conversation_id, id, role, text, opening) VALUES ($1, $2, 'user', $3, $4)
+        async startTurn(conversationId, message, files, asked) {
+            const { rowCount } = await pool.query(
+                `INSERT INTO chat.messages (conversation_id, id, role, text, opening, agent) VALUES ($1, $2, 'user', $3, $4, $5)
                  ON CONFLICT (conversation_id, id) DO NOTHING`,
-                [conversationId, question.id, question.text, question.opening ?? false]
+                [conversationId, message.id, message.text, message.opening ?? false, message.agent ?? null]
             );
-            for (const [position, file] of files.entries()) {
+            // Two agents named in one message may each take it for new, their files under ids of their own: only the
+            // run that added the message keeps them.
+            const added = rowCount !== 0 ? files : [];
+            for (const [position, file] of added.entries()) {
                 await pool.query(
                     `INSERT INTO chat.files (conversation_id, message_id, id, position, name, mime_type, size, content)
                      VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (conversation_id, id) DO NOTHING`,
-                    [conversationId, question.id, file.id, position, file.name, file.mimeType, file.size, file.data]
+                    [conversationId, message.id, file.id, position, file.name, file.mimeType, file.size, file.data]
                 );
             }
+            if (!asked) return;
             await pool.query(
-                `DELETE FROM chat.messages WHERE conversation_id = $1
-                 AND position > (SELECT position FROM chat.messages WHERE conversation_id = $1 AND id = $2)`,
-                [conversationId, question.id]
+                `INSERT INTO chat.message_agents (conversation_id, message_id, agent, asked_at) VALUES ($1, $2, $3, $4)
+                 ON CONFLICT (conversation_id, message_id, agent) DO NOTHING`,
+                [conversationId, message.id, asked.agent, asked.at]
             );
+            await pool.query(
+                `DELETE FROM chat.messages WHERE conversation_id = $1 AND agent = $3
+                 AND position > (SELECT position FROM chat.messages WHERE conversation_id = $1 AND id = $2)`,
+                [conversationId, message.id, asked.agent]
+            );
+        },
+        async removeGreeting(conversationId, agent) {
+            await pool.query('DELETE FROM chat.messages WHERE conversation_id = $1 AND agent = $2', [conversationId, agent]);
         },
         async fileContents(conversationId, fileIds): Promise<FileContent[]> {
             const { rows } = await pool.query<Required<FileRow>>(
@@ -96,38 +120,45 @@ export function createPgMessageStore(pool: Pick<pg.Pool, 'query'>): MessageStore
         },
         async saveReply(conversationId, reply) {
             await pool.query(
-                `INSERT INTO chat.messages (conversation_id, id, role, text) VALUES ($1, $2, 'assistant', $3)
+                `INSERT INTO chat.messages (conversation_id, id, role, text, agent) VALUES ($1, $2, 'assistant', $3, $4)
                  ON CONFLICT (conversation_id, id) DO UPDATE SET text = EXCLUDED.text
                  WHERE chat.messages.role = 'assistant' AND chat.messages.choices IS NULL AND chat.messages.tool IS NULL
                  AND chat.messages.reasoning IS NULL`,
-                [conversationId, reply.id, reply.text]
+                [conversationId, reply.id, reply.text, reply.agent ?? null]
             );
         },
         async saveQuestion(conversationId, question) {
-            await pool.query(`INSERT INTO chat.messages (conversation_id, id, role, text, choices, tool_call_id) VALUES ($1, $2, 'assistant', $3, $4, $5)`, [
-                conversationId,
-                question.id,
-                question.text,
-                JSON.stringify(question.question.choices),
-                question.question.toolCallId
-            ]);
-        },
-        async saveAction(conversationId, { id, action }) {
             await pool.query(
-                `INSERT INTO chat.messages (conversation_id, id, role, text, tool_call_id, tool, tool_input, tool_result, failed, finished)
-                 VALUES ($1, $2, 'assistant', '', $3, $4, $5, $6, $7, $8)
+                `INSERT INTO chat.messages (conversation_id, id, role, text, choices, tool_call_id, agent) VALUES ($1, $2, 'assistant', $3, $4, $5, $6)`,
+                [conversationId, question.id, question.text, JSON.stringify(question.question.choices), question.question.toolCallId, question.agent ?? null]
+            );
+        },
+        async saveAction(conversationId, { id, action, agent }) {
+            await pool.query(
+                `INSERT INTO chat.messages (conversation_id, id, role, text, tool_call_id, tool, tool_input, tool_result, failed, finished, agent)
+                 VALUES ($1, $2, 'assistant', '', $3, $4, $5, $6, $7, $8, $9)
                  ON CONFLICT (conversation_id, id) DO UPDATE
                  SET tool_input = EXCLUDED.tool_input, tool_result = EXCLUDED.tool_result, failed = EXCLUDED.failed, finished = EXCLUDED.finished
                  WHERE chat.messages.tool IS NOT NULL`,
-                [conversationId, id, action.toolCallId, action.tool, action.input, action.result ?? null, action.failed ?? false, action.finished ?? false]
+                [
+                    conversationId,
+                    id,
+                    action.toolCallId,
+                    action.tool,
+                    action.input,
+                    action.result ?? null,
+                    action.failed ?? false,
+                    action.finished ?? false,
+                    agent ?? null
+                ]
             );
         },
-        async saveReasoning(conversationId, { id, reasoning }) {
+        async saveReasoning(conversationId, { id, reasoning, agent }) {
             await pool.query(
-                `INSERT INTO chat.messages (conversation_id, id, role, text, reasoning, reasoning_ended) VALUES ($1, $2, 'assistant', '', $3, $4)
+                `INSERT INTO chat.messages (conversation_id, id, role, text, reasoning, reasoning_ended, agent) VALUES ($1, $2, 'assistant', '', $3, $4, $5)
                  ON CONFLICT (conversation_id, id) DO UPDATE SET reasoning = EXCLUDED.reasoning, reasoning_ended = EXCLUDED.reasoning_ended
                  WHERE chat.messages.reasoning IS NOT NULL`,
-                [conversationId, id, reasoning.text, reasoning.ended ?? false]
+                [conversationId, id, reasoning.text, reasoning.ended ?? false, agent ?? null]
             );
         },
         async saveAnswer(conversationId, questionId, choice) {

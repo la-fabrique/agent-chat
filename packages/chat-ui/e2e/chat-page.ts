@@ -61,7 +61,7 @@ export async function responseText(message: Locator): Promise<string> {
 }
 
 /** Drop-down list of the offered agents, in the welcome of a new conversation. */
-const agentSelect = (page: Page) => page.getByRole('combobox', { name: 'Agent' });
+const agentSelect = (page: Page) => page.getByRole('combobox', { name: 'Agent', exact: true });
 
 /** Option of an agent in the list of offered agents. */
 export const agentChoice = (page: Page, agent: string) => agentSelect(page).locator(`option[value="${agent}"]`);
@@ -96,17 +96,41 @@ export async function startConversation(page: Page): Promise<void> {
     await expect(page.getByTestId('welcome')).toBeVisible();
 }
 
-/** Agent reminder of the conversation shown. */
-export const conversationAgent = (page: Page) => page.getByTestId('conversation-agent');
+/** Each agent of the conversation shown, above the message box, in the order they joined. */
+export const conversationAgents = (page: Page) => page.getByTestId('conversation-agent');
 
-/** Agent of the conversation shown, by its identifier, or undefined. */
-export const presentedAgent = async (page: Page) =>
-    (await conversationAgent(page).count()) > 0 ? await conversationAgent(page).getAttribute('data-agent') : undefined;
+/** Agents of the conversation shown, by their identifiers. */
+export const presentedAgents = (page: Page) => conversationAgents(page).evaluateAll(agents => agents.map(agent => agent.getAttribute('data-agent')));
 
-/** Conversation with this agent if the one shown is not: a new one starts, with it. */
+/** Conversation with this agent alone if the one shown is not: a new one starts, with it. */
 export async function ensureAgent(page: Page, agent: string): Promise<void> {
-    if ((await presentedAgent(page)) !== agent) await chooseAgent(page, agent);
+    if ((await presentedAgents(page)).join() !== agent) await chooseAgent(page, agent);
 }
+
+/** Adds an agent to the conversation shown, from the agents offered beside the ones it holds; the list is read again if needed. */
+export async function addAgent(page: Page, agent: string): Promise<void> {
+    const offered = page.getByTestId('addable-agents').locator(`[data-agent="${agent}"]`);
+    const open = page.getByRole('button', { name: 'Add an agent' });
+    await open.click();
+    if ((await offered.count()) === 0) {
+        await reloadAgents(page);
+        await open.click();
+    }
+    await offered.click();
+    await expect(conversationAgents(page).and(page.locator(`[data-agent="${agent}"]`))).toBeVisible();
+}
+
+/** Names exactly these agents for the next message; a conversation with a single agent names it by itself. */
+export async function nameAgents(page: Page, agents: string[]): Promise<void> {
+    const choices = page.getByTestId('named-agents').getByRole('button');
+    for (const choice of await choices.all()) {
+        const named = (await choice.getAttribute('aria-pressed')) === 'true';
+        if (named !== agents.includes((await choice.getAttribute('data-agent')) ?? '')) await choice.click();
+    }
+}
+
+/** The agent that wrote each reply shown, in the order of the thread. */
+export const replyAuthors = (page: Page) => agentMessages(page).evaluateAll(replies => replies.map(reply => reply.getAttribute('data-agent')));
 
 /** Sidebar list, always shown. */
 export const sidebarList = (page: Page) => page.getByRole('region', { name: 'My conversations' });

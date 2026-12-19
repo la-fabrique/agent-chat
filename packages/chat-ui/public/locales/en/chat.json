@@ -34,7 +34,8 @@
         "label": "Agent",
         "loading": "Loading the agents…",
         "none": "No agent is available: you need one to write.",
-        "choose": "Choose an agent"
+        "choose": "Choose an agent",
+        "add": "Add an agent"
     },
     "composer": {
         "writeTo": "Write to {{name}}…",
@@ -42,7 +43,12 @@
         "message": "Message",
         "stop": "Stop",
         "send": "Send",
-        "hint": "Enter to send, Shift+Enter for a new line. An agent's replies may contain mistakes."
+        "hint": "Enter to send, Shift+Enter for a new line. An agent's replies may contain mistakes.",
+        "writeToNone": "Write without naming an agent…",
+        "to": "For",
+        "stopAgent": "Stop {{name}}",
+        "busy": "{{name}} is still writing its reply",
+        "noneNamed": "No agent named: no one will reply."
     },
     "dictation": {
         "start": "Dictate",

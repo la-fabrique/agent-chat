@@ -31,6 +31,8 @@ export class ChatWorld {
     readonly conversations: string[] = [];
     /** Last message the person sent, read back by the steps that depend on it. */
     lastSent: string | undefined;
+    /** Titles of the agents the last message named, in the order the scenario names them. */
+    lastNamed: string[] = [];
     /** Bytes of the last file the person downloaded. */
     downloaded: Buffer | undefined;
     /** The tab the person's last click on a link opened. */
