@@ -1,9 +1,9 @@
 ---
 name: Chat with an agent
-status: done
+status: in progress
 milestone: C1
 priority: 1
-adr: [1, 2, 3, 4, 12]
+adr: [2, 3, 4, 23, 24, 26]
 packages: [chat-api, chat-ui]
 ---
 
@@ -12,12 +12,14 @@ packages: [chat-api, chat-ui]
 ## Goal
 
 Marie, a business user, chats from one place with the agents the company offers, each run elsewhere by its
-owner. She picks an agent, sees its reply arrive as it is written, and finds her conversations again from one
-session to the next.
+owner. She asks one or several agents in the same conversation, each replying in its own name as it writes, and
+finds her conversations again from one session to the next.
 
 ## Out of scope
 
-- Several agents in one conversation, building or publishing agents: out of the vision.
+- Building or publishing agents, agents that ask each other or pick who answers: out of the vision.
+- Adding an agent to a conversation under way: epic "Add an agent to a conversation".
+- Several people in one conversation: milestone C11.
 - An agent asking Marie a question mid-reply, an agent asking her to sign in elsewhere, files produced by an
   agent: not in V1.
 - The agent's tool calls and reasoning: ignored in V1, only the reply text is shown.
@@ -28,7 +30,13 @@ session to the next.
 
 - The chat offers the agents declared and deployed in the agent registry
 - An agent is shown by its title and description
-- A conversation talks with the single agent chosen when it starts
+- A conversation starts with the agents Marie chooses
+- An agent no longer offered cannot be written to
+- An agent replies only when the message names it
+- The only agent of a conversation replies without being named
+- Each agent named writes its own reply, under its own name
+- Marie can write to an agent while another one replies
+- An agent still writing its reply cannot be named
 - An agent that declares an opening message speaks first
 - The opening message is never shown to Marie
 - A conversation is listed once Marie writes in it

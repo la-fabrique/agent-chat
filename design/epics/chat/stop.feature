@@ -1,5 +1,5 @@
 Feature: Stop a reply
-  Marie stops a reply she no longer needs, and can write again at once.
+  Marie stops a reply she no longer needs, and can write again at once; the other replies go on.
 
   Background:
     Given Marie is signed in to the chat
@@ -14,6 +14,14 @@ Feature: Stop a reply
       Then the agent stops writing
       And Marie does not see the reply as failed
       And Marie can write again in the conversation
+
+    @todo
+    Scenario: Stopping one reply leaves the other going
+      Given the "Payroll" agent is declared and deployed
+      And Marie has written to the "Leave" and "Payroll" agents and their replies are being written
+      When Marie stops the reply of the "Payroll" agent
+      Then the "Payroll" agent stops writing
+      And the "Leave" agent goes on writing its reply
 
   @ADR-3
   Rule: A stopped reply keeps what the agent had already written

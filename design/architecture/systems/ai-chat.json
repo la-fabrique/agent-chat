@@ -5,12 +5,12 @@
       {
         "id": "aiChat",
         "name": "AI Chat",
-        "description": "Web chat where a signed-in person chats with the company's AI agents",
+        "description": "Web chat where a signed-in person chats with several of the company's AI agents in one conversation",
         "containers": [
           {
             "id": "chatUi",
             "name": "Chat UI",
-            "description": "Interface where a signed-in person chats with an agent and finds their conversations",
+            "description": "Interface where a signed-in person chats with one or several agents and finds their conversations",
             "technology": "React, assistant-ui, nginx",
             "tags": [
               "Browser"
@@ -25,7 +25,7 @@
           {
             "id": "chatApi",
             "name": "Chat API",
-            "description": "Reads the agents from the agent registry, chats with them over AG-UI and keeps the conversations and their messages",
+            "description": "Runs each agent named over AG-UI, from the agent registry, and keeps conversations, agents and messages",
             "technology": "TypeScript, Fastify",
             "properties": [
               {
@@ -37,7 +37,7 @@
           {
             "id": "chatDb",
             "name": "Chat database",
-            "description": "Stores each person's conversations, their messages and the files attached to them",
+            "description": "Stores each person's conversations, their agents, their messages and the files attached to them",
             "technology": "PostgreSQL",
             "tags": [
               "Database"
@@ -72,6 +72,12 @@
         "technology": "HTTPS/JSON"
       },
       {
+        "from": "chatUi",
+        "to": "chatApi",
+        "description": "Adds an agent to a conversation via",
+        "technology": "HTTPS/JSON"
+      },
+      {
         "from": "chatApi",
         "to": "identityProvider",
         "description": "Checks people's tokens with",
@@ -86,13 +92,13 @@
       {
         "from": "chatApi",
         "to": "aiAgent",
-        "description": "Chats with the agent, with its and the person's tokens, via",
+        "description": "Runs each agent named, with its tokens, via",
         "technology": "AG-UI, HTTP/SSE"
       },
       {
         "from": "chatApi",
         "to": "agentRegistry",
-        "description": "Reads the agents meant for the person from",
+        "description": "Reads and checks the agents meant for the person from",
         "technology": "HTTP/JSON"
       },
       {
@@ -138,7 +144,7 @@
         {
           "from": "businessUser",
           "to": "chatUi",
-          "description": "Picks one of the N agents and writes"
+          "description": "Picks one or several of the N agents and writes"
         },
         {
           "from": "chatUi",
@@ -179,10 +185,83 @@
     },
     {
       "type": "dynamic",
+      "key": "askSeveralAgents",
+      "scope": "aiChat",
+      "title": "AI Chat - ask several agents",
+      "description": "One message names two agents: one AG-UI run each; each agent reads the other's reply quoted.",
+      "steps": [
+        {
+          "from": "businessUser",
+          "to": "chatUi",
+          "description": "Writes to the Leave and Payroll agents of the conversation"
+        },
+        {
+          "from": "chatUi",
+          "to": "chatApi",
+          "description": "Starts one run per agent named, with the same message"
+        },
+        {
+          "from": "chatApi",
+          "to": "chatDb",
+          "description": "Saves the message once and reads the conversation's agents and history"
+        },
+        {
+          "from": "chatApi",
+          "to": "agentRegistry",
+          "description": "Reads each agent's address and authentication mode"
+        },
+        {
+          "from": "chatApi",
+          "to": "aiAgent",
+          "description": "Runs each agent on its own thread, the other agent's reply quoted, and streams both replies"
+        },
+        {
+          "from": "chatApi",
+          "to": "chatDb",
+          "description": "Saves each reply under its agent"
+        }
+      ]
+    },
+    {
+      "type": "dynamic",
+      "key": "addAgent",
+      "scope": "aiChat",
+      "title": "AI Chat - add an agent to a conversation",
+      "description": "The chat API adds an agent only if the agent registry offers it to the person.",
+      "steps": [
+        {
+          "from": "businessUser",
+          "to": "chatUi",
+          "description": "Adds the Payroll agent to the conversation"
+        },
+        {
+          "from": "chatUi",
+          "to": "chatApi",
+          "description": "Asks to add the agent"
+        },
+        {
+          "from": "chatApi",
+          "to": "identityProvider",
+          "description": "Exchanges the person's token for the registry's audience"
+        },
+        {
+          "from": "chatApi",
+          "to": "agentRegistry",
+          "description": "Checks the agent is offered to the person"
+        },
+        {
+          "from": "chatApi",
+          "to": "chatDb",
+          "description": "Adds the agent to the conversation"
+        }
+      ]
+    },
+    {
+      "type": "dynamic",
       "key": "confirmAgentAction",
       "scope": "aiChat",
       "title": "AI Chat - confirm an agent's action",
-      "description": "The agent asks the person through the frontend tool ask_person offered on every run; the answer goes back as the tool call's result in a second run. A message written while a question waits closes it unanswered.",
+      "description": "The agent asks the person through the frontend tool ask_person offered on every run; the answer goes back as the tool call's result in a second run.",
       "steps": [
         {
           "from": "businessUser",

@@ -1,5 +1,5 @@
 Feature: Choose an agent
-  Marie sees the agents the company offers, with what each one does, and picks the one to talk with.
+  Marie sees the agents the company offers, with what each one does, and picks those to talk with.
 
   Background:
     Given Marie is signed in to the chat

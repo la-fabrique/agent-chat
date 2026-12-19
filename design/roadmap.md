@@ -41,8 +41,10 @@ The words used here are defined in the [glossary](glossary.md).
 
 ### C1. Marie chats with the company's agents
 
-Demo: Marie opens the chat with her account, chooses an agent, writes to it, sees the reply arrive as
-it streams, finds her conversations again from one session to the next, renames and archives them.
+Demo: Marie opens the chat with her account, chooses the "Leave" and "Payroll" agents and asks both how much a
+week of unpaid leave costs her; each reply arrives as it streams, under its agent's name. She asks Payroll alone
+about two weeks, and it answers knowing what Leave said. She adds the "Expenses" agent to the conversation, finds her
+conversations again from one session to the next, renames and archives them.
 
 Requires: nothing.
 
@@ -51,6 +53,7 @@ Hypotheses to resolve: none.
 Epics:
 
 - Chat with an agent
+- Add an agent to a conversation
 
 ### C2. Marie confirms what an agent is about to do
 
@@ -173,3 +176,31 @@ Hypotheses to resolve: none.
 Epics:
 
 - Tell an agent who writes
+
+### C11. Marie invites a colleague into her conversation
+
+Demo: Marie invites Jean, in finance, into her conversation with Leave and Payroll. Jean finds it in his list and
+reads it whole; he talks with Marie, asks Leave, but cannot ask Payroll. Marie asks Leave to book her leave; Jean sees
+that the confirmation waits on Marie, and only she can press it. Jean invites Paul.
+
+Requires: nothing.
+
+Hypotheses to resolve: none.
+
+Epics:
+
+- Invite a person
+- Talk with people in a conversation
+- Ask an agent in a shared conversation
+
+### C12. Marie and her colleagues leave a conversation
+
+Demo: Jean leaves the conversation and no longer finds it; his reply under way stops. Marie removes Payroll from it.
+
+Requires: nothing.
+
+Hypotheses to resolve: none.
+
+Epics:
+
+- Leave a conversation
