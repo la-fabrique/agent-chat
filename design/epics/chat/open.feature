@@ -32,6 +32,13 @@ Feature: Open a conversation
       Then Marie sees the reply of the "Leave" agent as the first message of the conversation
       And the "Payroll" agent receives nothing
 
+    @todo
+    Scenario: An agent Marie writes to before it greeted her does not speak first
+      Given the "Payroll" agent is declared and deployed with the opening message "Greet the user."
+      And Marie has a conversation with the "Leave" and "Payroll" agents where the "Payroll" agent has not greeted her
+      When Marie writes "When is the next payday?" to the "Payroll" agent in that conversation
+      Then the "Payroll" agent receives Marie's message without its opening message
+
   Rule: The opening message is never shown to Marie
 
     Scenario: Marie sees the greeting without the opening message

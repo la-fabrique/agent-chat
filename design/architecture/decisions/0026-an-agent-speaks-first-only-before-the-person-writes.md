@@ -32,11 +32,14 @@ The options of ADR 12, unchanged:
 
 Option 2. The agent declares its opening message in the annotation `la-fabrique.github.io/opening-message`; the
 registry refuses an empty one. When the Chat UI shows a new conversation, it starts a run without any message for each
-agent chosen that declares one; the Chat API then sends that agent a single user message: the declared text, followed
-by `The user's language is: <language>`, the language the person's browser prefers (`Accept-Language`) among those the
-chat speaks, as for every text the chat writes for them. The Chat API refuses such a run on a conversation where the
-person has already written, on an agent already sent its opening message, and from an agent that declares none. An
-agent added once the person has written never gets its opening message.
+agent chosen that declares one, after adding the agents chosen to the conversation
+([ADR 23](0023-several-agents-in-a-conversation-one-ag-ui-run-per-named-agent.md)); the Chat API then sends that agent a
+single user message: the declared text, followed by `The user's language is: <language>`, the language the person's
+browser prefers (`Accept-Language`) among those the chat speaks, as for every text the chat writes for them. The Chat
+API refuses such a run on a conversation where the person has already written, on an agent already sent its opening
+message, and from an agent that declares none. An agent added once the person has written never gets its opening
+message. An agent the person names before it greeted, its greeting late or failed, replies to their message and never
+gets its opening message either. An agent chosen that declares none gets no run before the person names it.
 
 The Chat database keeps the opening message flagged as such: its agent receives it on every run, the other agents
 never, though they receive its greeting; the person never sees it, and it does not title the conversation. A

@@ -3,7 +3,7 @@ name: Confirm an agent's action
 status: in progress
 milestone: C2
 priority: 1
-adr: [3, 7, 25]
+adr: [3, 7, 24, 25]
 packages: [chat-api, chat-ui]
 ---
 
@@ -29,6 +29,7 @@ question and her answer stay in the conversation.
 - Once Marie has answered, the reply that follows cannot be asked again
 - A question waits for Marie's answer, also after she leaves
 - Marie answers a question only once
+- Marie answers the question of each agent on its own
 - A question left unanswered is closed when Marie writes again to its agent
 - The question and Marie's answer stay in the conversation
 

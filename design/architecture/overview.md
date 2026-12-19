@@ -61,7 +61,8 @@ AI Chat: Marie, signed in with her own account, chats with the company's AI agen
 
 ## Hypotheses to confirm
 
-- **H1.** The demo agent answers from the turns quoted in the message, without taking them for its own words
+- **H1.** The demo agent answers from the turns quoted in the message, also when they follow the answer to its
+  question, without taking them for its own words
   ([ADR 24](decisions/0024-each-agent-reads-the-other-turns-quoted-in-the-message-it-answers.md)).
 
 ## Out of scope

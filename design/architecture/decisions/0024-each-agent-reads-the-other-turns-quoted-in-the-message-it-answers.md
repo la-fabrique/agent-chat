@@ -29,6 +29,10 @@ turns of its own.
 3. **The turns the agent did not take part in, quoted in the user message it answers, each with its author.** + Read
    by every agent, whether it keeps a session or not, whatever its model. − A text convention of the chat, not in
    AG-UI; the quoted turns make each run larger.
+4. **The turns in the `context` of `RunAgentInput`, the field AG-UI gives for context handed to the agent
+   (`description`, `value`).** + A standard field; the messages stay what the person wrote. − Docker Agent does not
+   read `context`: its AG-UI server reads only `threadId`, `runId`, `messages`, `tools` and `resume`
+   (`pkg/agui/input.go` of la-fabrique/docker-agent at commit `5490758`).
 
 ## Decision
 
@@ -36,8 +40,12 @@ Option 3, with `name` set as well.
 
 - The user message an agent answers starts with the turns of the conversation since the agent's previous message,
   that it did not take part in: the person's messages not meant for it and the other agents' replies, in the order
-  they were written, one per line as `<author>: <text>`, inside a block the chat API introduces in English. The
-  person's text follows.
+  they were written, inside a block the chat API introduces in English. Each turn is one line, a JSON object
+  `{"author": …, "text": …}`: a line break or an author's name written inside a quoted text stays inside its string
+  and cannot pass for another turn. The person's text follows the block.
+- A run that answers a question carries no message of the person
+  ([ADR 25](0025-only-a-message-to-the-asking-agent-closes-its-question.md)): when turns are to be quoted, the chat
+  API adds, after the answer, a user message that holds the block alone.
 - The agent's own replies stay assistant messages, and the messages meant for it user messages. Every assistant
   message carries the `name` of the agent that wrote it, every user message the name of the person.
 - The chat API builds the same messages on every run from what it keeps: an agent without history reads what an agent
@@ -52,4 +60,7 @@ Option 3, with `name` set as well.
 - An agent answers knowing what the others said, without taking it for its own words.
 - An agent reads a quoting convention of the chat: how the demo agent's model reads it must be tested,
   [H1](../overview.md#hypotheses-to-confirm).
+- An agent that goes on from the answer to its question knows what was said while the question waited. Docker Agent
+  reads the tool results and the user messages that follow them in one run (`pkg/agui/input.go`, same commit); that it
+  goes on from both is part of H1.
 - A run grows with the turns quoted, on top of the history resent.

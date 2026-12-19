@@ -18,6 +18,13 @@ Feature: Write to an agent
       When Marie writes "How much does a week of unpaid leave cost me?" to the "Leave" and "Payroll" agents
       Then the "Leave" and "Payroll" agents each reply in a new conversation, under their own name
 
+    @todo
+    Scenario: An agent Marie chose and has not written to yet stays in the conversation
+      Given the "Payroll" agent is declared and deployed
+      And Marie has started a conversation with the "Leave" and "Payroll" agents by writing to the "Leave" agent only
+      When Marie writes "How much does a week of unpaid leave cost me?" to the "Payroll" agent in that conversation
+      Then only the "Payroll" agent replies
+
   Rule: An agent no longer offered cannot be written to
 
     Scenario: An agent no longer offered cannot be written to

@@ -24,9 +24,10 @@ already said. She sees at any time which agents the conversation holds.
 
 - Marie can add an agent to a conversation under way
 - Only an agent offered to the person can be added
+- An agent must be added before Marie can write to it
 - An agent added to a conversation already started does not speak first
 - Marie sees which agents a conversation holds
 
 ## Open questions
 
-- Naming an agent the conversation does not hold yet: does it add it, or must Marie add it first?
+None for now.

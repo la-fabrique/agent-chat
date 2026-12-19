@@ -25,6 +25,17 @@ Feature: Add an agent to a conversation
       When Jean tries to add the "Payroll" agent to that conversation
       Then he is told the agent is not available to him
 
+  @ADR-23
+  Rule: An agent must be added before Marie can write to it
+
+    @todo
+    Scenario: Marie writes to an agent the conversation does not hold
+      Given the "Payroll" agent is declared and deployed
+      And Marie has a conversation with the "Leave" agent
+      When Marie writes "How much does a week of unpaid leave cost me?" to the "Payroll" agent in that conversation
+      Then she is told the "Payroll" agent is not in the conversation
+      And the "Payroll" agent receives nothing
+
   @ADR-26
   Rule: An agent added to a conversation already started does not speak first
 
