@@ -89,18 +89,24 @@ export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
         [begin, follow]
     );
 
-    /** Greets Marie when the agent speaks first; true unless the greeting was refused or failed. */
+    /**
+     * Greets Marie when the agent speaks first; true unless the greeting was refused or failed. A failed greeting may
+     * leave the chat without the conversation, when no one wrote in it: its agents join it again before the next run.
+     */
     const greet = useCallback(
         async (agent: AgentChoice): Promise<boolean> => {
             if (!agent.speaksFirst) return true;
+            const { threadId } = current.current;
+            let greeted = false;
             try {
                 await join();
-                await (await runFor(agent.agent, options => openConversation(agent.agent, current.current.threadId, options))).ended;
-                return current.current.failures[agent.agent] === undefined;
+                await (await runFor(agent.agent, options => openConversation(agent.agent, threadId, options))).ended;
+                greeted = current.current.failures[agent.agent] === undefined;
             } catch (e) {
                 setError(messageOf(e));
-                return false;
             }
+            if (!greeted && current.current.threadId === threadId) joined.current.clear();
+            return greeted;
         },
         [join, runFor]
     );

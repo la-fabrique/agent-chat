@@ -290,4 +290,15 @@ describe('several agents in a conversation', () => {
         await drain(await start('payroll', id));
         assert.deepEqual(await shown(id), ['leave: Hello Marie']);
     });
+    it('takes back a conversation only a failed greeting was in, and lets the person write once its agent joins again', async () => {
+        offered = [agentAt('leave', 'Leave', 'Greet the user.')];
+        const id = await conversationWith('leave');
+        agents.behave('leave', { reply: 'Hello Marie', fail: true });
+        await drain(await start('leave', id));
+        await assert.rejects(write(id, 'How many days left?', 'leave'), { code: 'unknown_conversation' });
+        agents.behave('leave', { reply: 'Twelve days' });
+        await chat.conversations.addAgent(marie, id, 'leave');
+        await write(id, 'How many days left?', 'leave');
+        assert.deepEqual(await shown(id), ['marie: How many days left?', 'leave: Twelve days']);
+    });
 });
