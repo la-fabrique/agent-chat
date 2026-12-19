@@ -24,6 +24,14 @@ Feature: Open a conversation
       When Marie opens that conversation again
       Then the "Leave" agent receives its opening message only once
 
+    @todo
+    Scenario: Each agent chosen that declares an opening message speaks first
+      Given the "Leave" agent is declared and deployed with the opening message "Greet the user."
+      And the "Payroll" agent is declared and deployed
+      When Marie opens a new conversation with the "Leave" and "Payroll" agents
+      Then Marie sees the reply of the "Leave" agent as the first message of the conversation
+      And the "Payroll" agent receives nothing
+
   Rule: The opening message is never shown to Marie
 
     Scenario: Marie sees the greeting without the opening message
@@ -36,6 +44,12 @@ Feature: Open a conversation
       Given Marie was greeted by the "Leave" agent
       When Marie writes "How many days of leave do I have left?" in that conversation
       Then the "Leave" agent receives its opening message, its greeting and Marie's message
+
+    @todo
+    Scenario: Another agent does not get the opening message of the agent that greeted
+      Given Marie was greeted by the "Leave" agent in a conversation with the "Leave" and "Payroll" agents
+      When Marie writes "How much does a week of unpaid leave cost me?" to the "Payroll" agent in that conversation
+      Then the "Payroll" agent receives the greeting of the "Leave" agent, without its opening message
 
     Scenario: Marie's first message titles the conversation
       Given Marie was greeted by the "Leave" agent

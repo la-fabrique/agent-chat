@@ -1,5 +1,5 @@
 Feature: Ask for a new reply
-  Marie is not satisfied with a reply and asks the agent to write another one to the same message.
+  Marie is not satisfied with a reply and asks its agent to write another one to the same message.
 
   Background:
     Given Marie is signed in to the chat
@@ -18,6 +18,14 @@ Feature: Ask for a new reply
       Given the "Leave" agent fails while it reads the leave balance
       When Marie writes "How many days of leave do I have left?" to the "Leave" agent
       Then Marie can ask for a new reply to her last message
+
+    @todo
+    Scenario: Marie gets a new reply from one of the agents named
+      Given the "Payroll" agent is declared and deployed
+      And Marie has written "How much does a week of unpaid leave cost me?" to the "Leave" and "Payroll" agents
+      When Marie asks the "Payroll" agent for a new reply to her last message
+      Then the "Payroll" agent writes a new reply to the same message
+      And the reply of the "Leave" agent stays as it was
 
   Rule: A new reply replaces the previous one
 

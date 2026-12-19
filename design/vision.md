@@ -19,19 +19,28 @@ Example: the HR team runs a "Leave" agent on its own servers and makes it availa
 chat, picks "Leave" in the list of agents and asks how many days she has left. The answer appears as
 it is written. The next day she reopens the conversation and goes on.
 
+A conversation can hold several agents and several people. An agent answers only when someone
+names it, in its own name, knowing what was said before; people can talk to each other without an
+agent stepping in.
+
+Example: Marie adds "Payroll" to her conversation with "Leave" and asks both how much a week of
+unpaid leave would cost her. Leave gives her the days she has left, Payroll the amount, side by
+side. She invites Paul, her manager, who reads the whole conversation; they agree on the dates
+between them, then Marie asks Leave alone to book them.
+
 ## For whom
 
 | Role          | What they expect                                                           |
 | :------------ | :------------------------------------------------------------------------- |
-| Business user | Chat with the company's agents from one place, with their own account, and |
-|               | find their conversations again.                                            |
-|               |                                                                            |
+| Business user | Chat with the company's agents from one place, with their own account, ask |
+|               | several of them in one conversation, bring colleagues in, and find their   |
+|               | conversations again.                                                       |
 
 ## Out of scope
 
 - Building, hosting or publishing agents: each agent is built and run by its owner.
 - Control over what agents do: their usage limits, the tracking of their actions.
-- Several agents in one conversation, teams of agents working together.
+- Teams of agents: an agent that asks another agent, hands it work or picks who answers.
 
 ## Trade-off principles
 

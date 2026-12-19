@@ -63,7 +63,7 @@ Feature: Answer an agent's question
       When Marie answers "Maybe"
       Then she is told the answer is not one of the choices
 
-  Rule: A question left unanswered is closed when Marie writes again
+  Rule: A question left unanswered is closed when Marie writes again to its agent
 
    
     Scenario: Marie writes instead of answering
@@ -71,6 +71,14 @@ Feature: Answer an agent's question
       When Marie writes "Actually, the week of the 19th" in that conversation
       Then the "Leave" agent is told Marie did not answer its question
       And Marie can no longer answer the question
+
+    @todo
+    Scenario: Writing to another agent leaves the question waiting
+      Given the "Payroll" agent is declared and deployed
+      And the "Leave" agent has asked Marie "Book leave from Dec 12 to Dec 16?" in a conversation with the "Leave" and "Payroll" agents
+      When Marie writes "How much would that week cost me?" to the "Payroll" agent in that conversation
+      Then Marie sees the question "Book leave from Dec 12 to Dec 16?" with the choices "Confirm" and "Cancel"
+      And the "Payroll" agent replies
 
   @ADR-3
   Rule: The question and Marie's answer stay in the conversation

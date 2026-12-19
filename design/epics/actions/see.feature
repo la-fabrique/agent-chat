@@ -20,6 +20,15 @@ Feature: See the agent's actions
       When Marie writes "How many days of leave do I have left?" to the "Leave" agent
       Then Marie sees the action "Read leave balance" done, before the reply of the "Leave" agent
 
+    @e2e @todo
+    Scenario: Marie sees the actions of each agent under its own reply
+      Given the "Payroll" agent is declared and deployed
+      And the "Leave" agent reads the leave balance before it replies
+      And the "Payroll" agent reads the payslip before it replies
+      When Marie writes "How much does a week of unpaid leave cost me?" to the "Leave" and "Payroll" agents
+      Then Marie sees the action "Read leave balance" done, before the reply of the "Leave" agent
+      And Marie sees the action "Read payslip" done, before the reply of the "Payroll" agent
+
     Scenario: An agent that runs no action replies as usual
       When Marie writes "How many days of leave do I have left?" to the "Leave" agent
       Then the "Leave" agent replies in a new conversation
@@ -64,6 +73,14 @@ Feature: See the agent's actions
       Given the "Leave" agent reads the leave balance, writes, then reads the team calendar
       When Marie writes "Can I take the week of the 12th?" to the "Leave" agent
       Then Marie sees the actions "Read leave balance" and "Read team calendar" on two lines
+
+    @todo
+    Scenario: Actions of two agents keep their own line
+      Given the "Payroll" agent is declared and deployed
+      And the "Leave" agent reads the leave balance before it replies
+      And the "Payroll" agent reads the payslip before it replies
+      When Marie writes "How much does a week of unpaid leave cost me?" to the "Leave" and "Payroll" agents
+      Then Marie sees the actions "Read leave balance" and "Read payslip" on two lines
 
   Rule: An action that asks Marie something stays in view
 
