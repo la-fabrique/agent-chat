@@ -12,9 +12,10 @@ export type ChatMessage = StoredMessage;
 /**
  * `threadId` is chosen by the web app before the first message; `id` is known once the chat saved a message in the
  * conversation, when an agent started its first reply. `agents`: the agents it holds, in the order they joined.
- * `failures`: what each agent said when its last reply failed. `replyFrom`: where the replies to what Marie last sent
- * start in `messages`, since an agent may have written after its question before she answered it; unknown in a
- * reopened conversation. `writings`: the run followed for each agent.
+ * `failures`: what each agent said when its last reply failed. `replyFrom`: where each agent's reply to what Marie last
+ * sent it starts in `messages`, since an agent may have written after its question before she answered it, and another
+ * agent may still be replying to what she sent before; unknown in a reopened conversation. `writings`: the run followed
+ * for each agent.
  */
 export type Conversation = {
     threadId: string;
@@ -23,7 +24,7 @@ export type Conversation = {
     agents: ConversationAgent[];
     messages: ChatMessage[];
     failures: Record<string, string>;
-    replyFrom?: number;
+    replyFrom: Record<string, number>;
     writings: Record<string, Writing>;
     /** In Marie's list: once she wrote in it. */
     listed?: boolean;
@@ -40,6 +41,7 @@ export const newConversation = (agents: ConversationAgent[] = []): Conversation 
     agents,
     messages: [],
     failures: {},
+    replyFrom: {},
     writings: {}
 });
 
@@ -50,6 +52,7 @@ export const fromHistory = (id: string, summary: { title: string; agents: Conver
     agents: summary.agents,
     messages,
     failures: {},
+    replyFrom: {},
     writings: {},
     listed: true
 });
@@ -90,8 +93,9 @@ export function isWaiting(conversation: Conversation, questionId: string): boole
 }
 
 export function addAnswer(conversation: Conversation, questionId: string, choice: string): Conversation {
+    const asked = conversation.messages.find(m => m.id === questionId && m.question)?.agent;
     const messages = conversation.messages.map(m => (m.id === questionId && m.question ? { ...m, question: { ...m.question, answer: choice } } : m));
-    return { ...conversation, failures: {}, messages, replyFrom: messages.length };
+    return askedAgain({ ...conversation, messages }, asked === undefined ? [] : [asked], conversation);
 }
 
 /**
@@ -101,7 +105,18 @@ export function addAnswer(conversation: Conversation, questionId: string, choice
 export function addQuestion(conversation: Conversation, question: { id: string; text: string; to: string[]; files?: StoredFile[] }): Conversation {
     const { files, ...sent } = question;
     const messages: ChatMessage[] = [...conversation.messages, { ...sent, role: 'user', ...(files?.length ? { files } : {}) }];
-    return { ...conversation, failures: {}, messages, replyFrom: messages.length };
+    return askedAgain({ ...conversation, messages }, question.to, conversation);
+}
+
+/**
+ * The agents asked start a new reply at the end of the messages, without their last failure; the others keep where
+ * their reply started, measured in the conversation `before`, since one may still be writing it.
+ */
+function askedAgain(conversation: Conversation, asked: string[], before: Conversation): Conversation {
+    const kept = Object.fromEntries(before.agents.map(({ agent }) => [agent, replyStart(before, agent)]));
+    const failures = Object.fromEntries(Object.entries(conversation.failures).filter(([agent]) => !asked.includes(agent)));
+    const starts = Object.fromEntries(asked.map(agent => [agent, conversation.messages.length]));
+    return { ...conversation, failures, replyFrom: { ...kept, ...starts } };
 }
 
 /** The person's message no agent received leaves the conversation. */
@@ -116,7 +131,7 @@ export function forgetLastReplies(conversation: Conversation, agent: string): Co
     const last = lastQuestionIndex(conversation);
     const { [agent]: _failure, ...failures } = conversation.failures;
     const messages = conversation.messages.filter((m, i) => i <= last || m.agent !== agent);
-    return { ...conversation, failures, messages, replyFrom: last + 1 };
+    return { ...conversation, failures, messages, replyFrom: { ...conversation.replyFrom, [agent]: last + 1 } };
 }
 
 /**
@@ -172,14 +187,14 @@ export function applyEvent(conversation: Conversation, event: RunEvent, agent?: 
     return followAction(conversation, event, agent);
 }
 
-/** Where the replies being written start: after Marie's last message, or after her answer. */
-export function replyStart(conversation: Conversation): number {
-    return conversation.replyFrom ?? lastQuestionIndex(conversation) + 1;
+/** Where the agent's reply being written starts: after what Marie last sent it, or after her answer. */
+export function replyStart(conversation: Conversation, agent: string): number {
+    return conversation.replyFrom[agent] ?? lastQuestionIndex(conversation) + 1;
 }
 
-/** Changes the messages the agent wrote in the replies being written. */
+/** Changes the messages the agent wrote in its reply being written. */
 function changeReplies(conversation: Conversation, agent: string, change: (message: ChatMessage) => ChatMessage): Conversation {
-    const from = replyStart(conversation);
+    const from = replyStart(conversation, agent);
     return { ...conversation, messages: conversation.messages.map((m, i) => (i >= from && m.agent === agent ? change(m) : m)) };
 }
 
@@ -194,7 +209,7 @@ const changeAt = (conversation: Conversation, index: number, change: (message: C
 function followAction(conversation: Conversation, event: RunEvent, agent: string): Conversation {
     if (!('toolCallId' in event) || typeof event.toolCallId !== 'string' || asksPerson(event)) return conversation;
     const { toolCallId } = event;
-    const from = replyStart(conversation);
+    const from = replyStart(conversation, agent);
     const index = conversation.messages.findIndex((m, i) => i >= from && m.agent === agent && m.action?.toolCallId === toolCallId);
     const changeAction = (change: (action: StoredAction) => StoredAction) =>
         changeAt(conversation, index, m => (m.action ? { ...m, action: change(m.action) } : m));
@@ -237,7 +252,7 @@ function followReasoning(conversation: Conversation, event: RunEvent, agent: str
     if (messageId === undefined) return conversation;
     const after = reasoningId(writing.run ?? '', messageId);
     const id = ownedId(agent, after);
-    const index = conversation.messages.findIndex((m, i) => i >= replyStart(conversation) && m.id === id);
+    const index = conversation.messages.findIndex((m, i) => i >= replyStart(conversation, agent) && m.id === id);
     const changeReasoning = (from: Conversation, change: (reasoning: StoredReasoning) => StoredReasoning) =>
         changeAt(from, index, m => (m.reasoning ? { ...m, reasoning: change(m.reasoning) } : m));
     if (event.type === 'REASONING_MESSAGE_END') return index < 0 ? conversation : changeReasoning(conversation, r => ({ ...r, ended: true }));

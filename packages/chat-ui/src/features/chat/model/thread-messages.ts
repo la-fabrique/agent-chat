@@ -80,14 +80,15 @@ export function threadItemsOf(conversation: Conversation, writing: string[]): Th
 
 /**
  * The messages, the replies to Marie's last message gathered by agent in the order she named them, whatever the order
- * their pieces arrived in. An agent that has not written yet, while its reply is awaited or failed, has its place.
+ * their pieces arrived in. An agent that has not written yet has its place while its reply is awaited, or once its
+ * reply to what Marie last sent failed: a failure to what she sent before stays out of her new message.
  */
 function inThreadOrder(conversation: Conversation, writing: string[]): Placed[] {
     const { messages, failures } = conversation;
-    const from = replyStart(conversation);
-    const placed = messages.map((message, index): Placed => ({ message, current: index >= from }));
+    const placed = messages.map((message, index): Placed => ({ message, current: index >= replyStart(conversation, message.agent ?? '') }));
     const last = messages.findLastIndex(m => m.role === 'user');
-    const awaited = [...new Set([...writing, ...Object.keys(failures)])].filter(agent => !placed.some(p => p.current && p.message.agent === agent));
+    const failedLast = Object.keys(failures).filter(agent => replyStart(conversation, agent) > last);
+    const awaited = [...new Set([...writing, ...failedLast])].filter(agent => !placed.some(p => p.current && p.message.agent === agent));
     const pending = awaited.map((agent): Placed => ({ message: { id: `${PENDING_REPLY}:${agent}`, role: 'assistant', text: '', agent }, current: true }));
     const named = messages[last]?.to ?? [];
     const rank = ({ message }: Placed) => {
