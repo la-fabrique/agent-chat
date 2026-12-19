@@ -2,18 +2,20 @@
 // written shows an indicator. Below a finished reply: copy its text, and ask again for the last one, even when it
 // failed before any text or ended on an action. Below a question of the agent: its choices, or Marie's answer. The
 // actions it runs, and what it thinks, take a block of their own, which shows only them. A block that follows another of the agent's goes
-// on from it, without the agent's avatar. In a conversation with several agents, each reply starts with the name of
-// the agent that wrote it, and can be stopped on its own while several are written.
+// on from it, without the agent's avatar, which bears its initials and its colour. In a conversation with several
+// agents, each reply starts with the name of the agent that wrote it, and can be stopped on its own while several are
+// written.
 import { MessagePrimitive, type TextMessagePartComponent } from '@assistant-ui/react';
 import { cn } from 'cn';
 import { ErrorAlert } from 'core-ui/Feedback';
 import { Button } from 'core-ui/primitives/button';
-import { BotIcon, CheckIcon, CopyIcon, LoaderCircleIcon, RefreshCwIcon, SquareIcon } from 'lucide-react';
+import { CheckIcon, CopyIcon, LoaderCircleIcon, RefreshCwIcon, SquareIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Markdown } from '../../../shared/ui/Markdown.tsx';
 import type { ThreadItem } from '../model/thread-messages.ts';
 import { ActionLines, type OpenLines } from './ActionLines.tsx';
+import { AgentAvatar, agentTextClass } from './AgentAvatar.tsx';
 import { QuestionChoices } from './QuestionChoices.tsx';
 import { ReasoningLine } from './ReasoningLine.tsx';
 
@@ -95,17 +97,12 @@ export function AgentMessage({
             data-agent={reply?.agent}
             data-running={reply?.running}
         >
-            <span
-                className={cn('flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-secondary-foreground', continued && 'invisible')}
-                aria-hidden
-            >
-                <BotIcon className="size-4" />
-            </span>
+            {reply ? <AgentAvatar identity={reply.identity} className={cn(continued && 'invisible')} /> : <span className="size-8 shrink-0" />}
             {/* items-start sizes each block to its content: without a cap, a long code line would widen the reply
                 past the column and scroll the whole thread horizontally. */}
             <div className="flex min-w-0 flex-1 flex-col items-start gap-2 *:max-w-full">
                 {agentName && !continued && (
-                    <span className="text-sm font-medium" data-testid="reply-agent">
+                    <span className={cn('text-sm font-semibold', reply && agentTextClass(reply.identity))} data-testid="reply-agent">
                         {agentName}
                     </span>
                 )}

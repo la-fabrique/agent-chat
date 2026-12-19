@@ -20,11 +20,16 @@ import { useDictation } from '../model/useDictation.ts';
 import { useFileOpener } from '../model/useFileOpener.ts';
 import type { OpenLines } from './ActionLines.tsx';
 import { AgentMessage } from './AgentMessage.tsx';
-import { Composer, type Recipients } from './Composer.tsx';
+import { Composer } from './Composer.tsx';
 import { MessageFiles } from './FileTiles.tsx';
+import type { Recipients } from './NamedAgents.tsx';
 
-/** Marie's message and the files she attached; `onOpen` absent while the chat has not kept them yet. */
-function UserMessage({ files, onOpen }: { files?: StoredFile[]; onOpen?: (file: StoredFile) => void }) {
+/**
+ * Marie's message and the files she attached; `to`: the agents it named, said when the conversation holds several;
+ * `onOpen` absent while the chat has not kept the files yet.
+ */
+function UserMessage({ files, to, onOpen }: { files?: StoredFile[]; to?: string[]; onOpen?: (file: StoredFile) => void }) {
+    const { t } = useTranslation();
     return (
         <MessagePrimitive.Root className="flex flex-col items-end gap-2" data-testid="user-message">
             {files && <MessageFiles files={files} onOpen={onOpen} />}
@@ -33,6 +38,11 @@ function UserMessage({ files, onOpen }: { files?: StoredFile[]; onOpen?: (file: 
                     <MessagePrimitive.Parts />
                 </div>
             </MessagePrimitive.If>
+            {to && to.length > 0 && (
+                <p className="text-xs text-muted-foreground" data-testid="message-to">
+                    {t('composer.to')} {to.map(name => `@${name}`).join(' ')}
+                </p>
+            )}
         </MessagePrimitive.Root>
     );
 }
@@ -121,7 +131,7 @@ export function ChatThread({ conversation, writing, recipients, welcome, notices
         attachments
     );
     const opener = useFileOpener(conversation.id);
-    const files = useMemo(() => new Map(items.flatMap(item => (item.role === 'user' && item.files ? [[item.id, item.files] as const] : []))), [items]);
+    const sent = useMemo(() => new Map(items.flatMap(item => (item.role === 'user' ? [[item.id, item] as const] : []))), [items]);
     // The files of a message Marie just sent open once the chat kept them, when the reply ends.
     const canOpen = !!conversation.id && !streaming;
     const replies = useMemo(() => new Map(items.flatMap(item => (item.role === 'assistant' ? [[item.id, item] as const] : []))), [items]);
@@ -155,7 +165,11 @@ export function ChatThread({ conversation, writing, recipients, welcome, notices
                             <ThreadPrimitive.Messages>
                                 {({ message }) =>
                                     message.role === 'user' ? (
-                                        <UserMessage files={files.get(message.id)} onOpen={canOpen ? file => void opener.open(file) : undefined} />
+                                        <UserMessage
+                                            files={sent.get(message.id)?.files}
+                                            to={several ? sent.get(message.id)?.to : undefined}
+                                            onOpen={canOpen ? file => void opener.open(file) : undefined}
+                                        />
                                     ) : (
                                         <ThreadReply
                                             reply={replies.get(message.id)}

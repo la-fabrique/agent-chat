@@ -3,6 +3,7 @@
 // piece that arrives does not recreate the block already shown, and actions in a row share the block of the first.
 import type { ThreadMessageLike } from '@assistant-ui/react';
 import type { StoredFile, StoredMessage } from '../../../shared/api/types.ts';
+import { type AgentIdentity, identityOf } from './agent-identity.ts';
 import { type Conversation, isWaiting, replyStart } from './conversation.ts';
 
 /** A question of the agent: `waiting` while Marie can still answer it. */
@@ -21,17 +22,18 @@ export type ThreadAction = { key: string; tool: string; input: string; result?: 
 export type ThreadReasoning = { text: string; thinking: boolean };
 
 /**
- * `agent`: the agent that wrote the reply, `agentName` the name the conversation shows for it; `failure`: what the
- * agent said when its reply failed; `last`: the end of the agent's reply to the last message, which Marie can ask
- * again.
+ * `to`: the names of the agents Marie's message named. `agent`: the agent that wrote the reply, `agentName` the name
+ * the conversation shows for it; `failure`: what the agent said when its reply failed; `last`: the end of the agent's
+ * reply to the last message, which Marie can ask again.
  */
 export type ThreadItem =
-    | { id: string; role: 'user'; text: string; files?: StoredFile[] }
+    | { id: string; role: 'user'; text: string; files?: StoredFile[]; to: string[] }
     | {
           id: string;
           role: 'assistant';
           agent: string;
           agentName?: string;
+          identity: AgentIdentity;
           text: string;
           running: boolean;
           last: boolean;
@@ -56,8 +58,10 @@ export function threadItemsOf(conversation: Conversation, writing: string[]): Th
     const shown = withActionsInRows(conversation, inThreadOrder(conversation, writing), writing);
     const lastQuestion = shown.findLastIndex(m => m.role === 'user');
     return shown.map((message, i): ThreadItem => {
-        if (message.role === 'user')
-            return { id: message.id, role: 'user', text: message.text, ...('files' in message && message.files ? { files: message.files } : {}) };
+        if (message.role === 'user') {
+            const to = ('to' in message ? (message.to ?? []) : []).flatMap(named => conversation.agents.find(a => a.agent === named)?.name ?? []);
+            return { id: message.id, role: 'user', text: message.text, to, ...('files' in message && message.files ? { files: message.files } : {}) };
+        }
         const agent = message.agent ?? '';
         const last = i > lastQuestion && !shown.slice(i + 1).some(m => m.agent === message.agent);
         const failure = last ? conversation.failures[agent] : undefined;
@@ -67,6 +71,7 @@ export function threadItemsOf(conversation: Conversation, writing: string[]): Th
             role: 'assistant',
             agent,
             agentName: conversation.agents.find(a => a.agent === agent)?.name,
+            identity: identityOf(conversation.agents, agent),
             text: message.text,
             running: last && writing.includes(agent),
             last,

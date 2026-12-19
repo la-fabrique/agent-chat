@@ -161,9 +161,6 @@ export function ChatPage(props: {
 
     const header = (
         <ConversationHeader
-            agents={conversation.agents}
-            addable={addable}
-            onAddAgent={agent => void addAgent(agent)}
             title={conversation.title ?? ''}
             archived={archived}
             canEdit={!!conversation.listed && !chat.loading}
@@ -201,7 +198,14 @@ export function ChatPage(props: {
                     conversation={conversation}
                     writing={chat.writing}
                     canSend={canSend}
-                    recipients={{ agents: conversation.agents, named: recipients.named, busy: chat.writing, onToggle: recipients.toggle }}
+                    recipients={{
+                        agents: conversation.agents,
+                        named: recipients.named,
+                        busy: chat.writing,
+                        onToggle: recipients.toggle,
+                        addable,
+                        onAdd: agent => void addAgent(agent)
+                    }}
                     welcome={welcome}
                     notices={notices}
                     onSend={send}

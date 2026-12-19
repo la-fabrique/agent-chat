@@ -96,7 +96,7 @@ export async function startConversation(page: Page): Promise<void> {
     await expect(page.getByTestId('welcome')).toBeVisible();
 }
 
-/** Reminder of each agent of the conversation shown, in the order they joined. */
+/** Each agent of the conversation shown, above the message box, in the order they joined. */
 export const conversationAgents = (page: Page) => page.getByTestId('conversation-agent');
 
 /** Agents of the conversation shown, by their identifiers. */
@@ -107,11 +107,16 @@ export async function ensureAgent(page: Page, agent: string): Promise<void> {
     if ((await presentedAgents(page)).join() !== agent) await chooseAgent(page, agent);
 }
 
-/** Adds an agent to the conversation shown, from the agents offered in its header; the list is read again if needed. */
+/** Adds an agent to the conversation shown, from the agents offered beside the ones it holds; the list is read again if needed. */
 export async function addAgent(page: Page, agent: string): Promise<void> {
-    const offered = page.getByRole('combobox', { name: 'Add an agent' });
-    if ((await offered.locator(`option[value="${agent}"]`).count()) === 0) await reloadAgents(page);
-    await offered.selectOption(agent);
+    const offered = page.getByTestId('addable-agents').locator(`[data-agent="${agent}"]`);
+    const open = page.getByRole('button', { name: 'Add an agent' });
+    await open.click();
+    if ((await offered.count()) === 0) {
+        await reloadAgents(page);
+        await open.click();
+    }
+    await offered.click();
     await expect(conversationAgents(page).and(page.locator(`[data-agent="${agent}"]`))).toBeVisible();
 }
 

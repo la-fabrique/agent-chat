@@ -1,5 +1,6 @@
-// Composer of a message: the agents it names when the conversation holds several, its text, dictated or typed, the
-// files attached with the button or dropped on the conversation, send or stop.
+// Composer of a message: the agents it names, its text, dictated or typed, the files attached with the button or
+// dropped on the conversation, send or stop. Among several agents, a message that names none is announced as one
+// nobody will reply to.
 // A file the chat refuses is named at once; files too many or too heavy together keep the message from leaving.
 import { ComposerPrimitive, useAuiState } from '@assistant-ui/react';
 import { ErrorAlert } from 'core-ui/Feedback';
@@ -7,12 +8,12 @@ import { Button } from 'core-ui/primitives/button';
 import { Tooltip, TooltipContent, TooltipTrigger } from 'core-ui/primitives/tooltip';
 import { ArrowUpIcon, PaperclipIcon, SquareIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import type { ConversationAgent } from '../../../shared/api/types.ts';
 import { fileSizeLabel } from '../../../shared/model/file-size.ts';
 import { MAX_FILES, MAX_TOTAL_BYTES, refusalOf } from '../model/files.ts';
 import type { Dictation } from '../model/useDictation.ts';
 import { DictationControls, DictationNotices } from './Dictation.tsx';
 import { ComposerFiles } from './FileTiles.tsx';
+import { NamedAgents, type Recipients } from './NamedAgents.tsx';
 
 function AttachButton() {
     const { t } = useTranslation();
@@ -43,36 +44,6 @@ function useFilesRefusal(): string | undefined {
     return undefined;
 }
 
-/**
- * Whom the message is for: `agents` the conversation holds, `named` the ones the message names, `busy` the ones still
- * writing a reply, which cannot be named.
- */
-export type Recipients = { agents: ConversationAgent[]; named: string[]; busy: string[]; onToggle: (agent: string) => void };
-
-/** The agents of the conversation, each named or not by the message being written. */
-function NamedAgents({ agents, named, busy, onToggle }: Recipients) {
-    const { t } = useTranslation();
-    return (
-        <fieldset className="flex flex-wrap items-center gap-1.5 px-2 text-sm" data-testid="named-agents">
-            <legend className="float-left pr-1.5 text-muted-foreground">{t('composer.to')}</legend>
-            {agents.map(({ agent, name }) => (
-                <Button
-                    key={agent}
-                    size="sm"
-                    variant={named.includes(agent) ? 'secondary' : 'ghost'}
-                    className="rounded-full"
-                    aria-pressed={named.includes(agent)}
-                    disabled={busy.includes(agent)}
-                    data-agent={agent}
-                    onClick={() => onToggle(agent)}
-                >
-                    {name}
-                </Button>
-            ))}
-        </fieldset>
-    );
-}
-
 /** What the message box says of whom the message is for. */
 function usePlaceholder({ agents, named }: Recipients): string {
     const { t } = useTranslation();
@@ -100,13 +71,14 @@ export function Composer({
     const filesRefusal = useFilesRefusal();
     const placeholder = usePlaceholder(recipients);
     const hasAgent = recipients.agents.length > 0;
+    const noneNamed = recipients.agents.length > 1 && recipients.named.length === 0;
     return (
         <div className="flex flex-col gap-1.5">
             <DictationNotices dictation={dictation} />
             {refused && <ErrorAlert data-testid="file-refusal">{t('files.refusedType', { name: refused })}</ErrorAlert>}
             {filesRefusal && <ErrorAlert data-testid="file-refusal">{filesRefusal}</ErrorAlert>}
             <ComposerPrimitive.Root className="flex flex-col gap-2 rounded-2xl border bg-card p-2 shadow-sm focus-within:ring-1 focus-within:ring-ring has-disabled:opacity-60">
-                {recipients.agents.length > 1 && <NamedAgents {...recipients} />}
+                {hasAgent && <NamedAgents {...recipients} />}
                 <ComposerFiles />
                 <div className="flex items-end gap-2">
                     {hasAgent && <AttachButton />}
@@ -141,7 +113,13 @@ export function Composer({
                     )}
                 </div>
             </ComposerPrimitive.Root>
-            <p className="text-center text-xs text-muted-foreground">{t('composer.hint')}</p>
+            {noneNamed ? (
+                <p className="text-center text-xs font-medium text-warning" role="status" data-testid="none-named">
+                    {t('composer.noneNamed')}
+                </p>
+            ) : (
+                <p className="text-center text-xs text-muted-foreground">{t('composer.hint')}</p>
+            )}
         </div>
     );
 }
