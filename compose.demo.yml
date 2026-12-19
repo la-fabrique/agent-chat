@@ -1,10 +1,11 @@
-# Demo override of compose.yml and compose.dev.yml: adds the demo agent, a real agent on the developer's LLM.
-# Started by npm run demo-agent:up, which also gives it its token and declares it in the agent registry.
+# Demo override of compose.yml and compose.dev.yml: adds the two demo agents, real agents on the developer's LLM, each
+# in its own service. Started by npm run demo-agent:up, which also gives each its token and declares it in the agent
+# registry.
 #
 # LLM: an Anthropic model by default (ANTHROPIC_API_KEY, in the environment or in .env). For an endpoint compatible
 # with OpenAI Chat Completions: DEMO_AGENT_LLM=openai, DEMO_AGENT_BASE_URL, DEMO_AGENT_API_KEY and DEMO_AGENT_MODEL.
 services:
-  demo-agent:
+  demo-agent: &demo-agent
     # Docker Agent with AG-UI attachments, built from la-fabrique/docker-agent (branch feat/ag-ui-attachments, pull
     # request docker/docker-agent#5162) at a pinned commit, until a Docker Agent release includes them: the files Marie
     # attaches need them. The commit also holds the frontend tools the chat's question to the person needs.
@@ -20,6 +21,7 @@ services:
       - /config/agent.yaml
       # Reached by chat-api over the Compose network, never published on the host.
       - --listen=0.0.0.0:8084
+      - --agent=root
       # Development token only: npm run demo-agent:up stores it in the vault for chat-api.
       - --auth-token=demo-agent-dev-token
       - --flavor=${DEMO_AGENT_LLM:-anthropic}
@@ -31,3 +33,14 @@ services:
       DEMO_AGENT_API_KEY: ${DEMO_AGENT_API_KEY:-}
     volumes:
       - ./packages/demo-agent/agent.yaml:/config/agent.yaml:ro
+
+  demo-agent-payroll:
+    <<: *demo-agent
+    command:
+      - serve
+      - ag-ui
+      - /config/agent.yaml
+      - --listen=0.0.0.0:8084
+      - --agent=payroll
+      - --auth-token=demo-agent-payroll-dev-token
+      - --flavor=${DEMO_AGENT_LLM:-anthropic}

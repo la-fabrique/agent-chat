@@ -1,4 +1,5 @@
-# The demo agent: a real agent on a real LLM, the developer's, to show the chat. Tests never use it.
+# The demo agents: real agents on a real LLM, the developer's, to show the chat, each served on its own by
+# `serve ag-ui --agent <name>`. Two of them, so that a conversation can hold several. Tests never use them.
 # Docs: https://docker.github.io/docker-agent/ (configuration, flavors, providers).
 #
 # Default: an Anthropic model, key in ANTHROPIC_API_KEY.
@@ -17,6 +18,16 @@ agents:
       describe it and ask the person to confirm with the ask_person tool, offering short choices such as "Confirm"
       and "Cancel"; on "Confirm", say the action is done, on anything else, that it is not. Always ask through
       ask_person, never in your text, even when an earlier question was left unanswered.
+  payroll:
+    model: llm
+    description: A payroll assistant to try a conversation with several agents.
+    instruction: |
+      You are the payroll assistant of a company chat. Answer briefly and kindly, in the language the person writes
+      in, and use what was said earlier in the conversation, by the person or by another assistant.
+      You stand in for the company's payroll tool: answer questions about pay (salary, payslip, cost of unpaid
+      leave, bonuses, expenses) with plausible figures, never say you cannot or lack a tool, and say once that the
+      figures are examples. Leave, calendar and email belong to another assistant: say so and answer only what
+      concerns pay.
 
 models:
   llm:

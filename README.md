@@ -126,11 +126,11 @@ Requirements: Docker with the Compose plugin, Node.js, and `keycloak.chat.local`
 git clone https://github.com/la-fabrique/agent-chat.git
 cd agent-chat
 export ANTHROPIC_API_KEY=…   # the demo agent's LLM
-npm run demo-agent:up        # the chat on http://localhost:5175, with a demo agent
+npm run demo-agent:up        # the chat on http://localhost:5175, with two demo agents
 ```
 
 Sign in as `marie` / `marie` (a demo account) and pick the "Demo" agent: a real assistant on your LLM, built with
-[Docker Agent](https://docker.github.io/docker-agent/). Another LLM compatible with the OpenAI API works too. Your own agent: [docs/agents/tutorial.md](docs/agents/tutorial.md). Developer guide: [docs/development.md](docs/development.md). Deploying in your company: [docs/deployment.md](docs/deployment.md).
+[Docker Agent](https://docker.github.io/docker-agent/). Add "Demo Payroll" to the conversation to ask both at once. Another LLM compatible with the OpenAI API works too. Your own agent: [docs/agents/tutorial.md](docs/agents/tutorial.md). Developer guide: [docs/development.md](docs/development.md). Deploying in your company: [docs/deployment.md](docs/deployment.md).
 
 ## Early adopters and contributors
 

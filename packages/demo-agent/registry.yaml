@@ -1,4 +1,4 @@
-# The demo agent as an administrator declares it in the agent registry: it runs outside the registry, in its own
+# The demo agents as an administrator declares them in the agent registry: each runs outside the registry, in its own
 # Compose service, and requires the fixed token that npm run demo-agent:up stores in the vault.
 apiVersion: ar.dev/v1alpha1
 kind: Runtime
@@ -37,3 +37,34 @@ spec:
     name: external
   runtimeConfig:
     host: demo-agent
+---
+apiVersion: ar.dev/v1alpha1
+kind: Agent
+metadata:
+  name: demo-payroll
+  tag: v1
+  annotations:
+    la-fabrique.github.io/auth: static
+spec:
+  title: Demo Payroll
+  description: A payroll assistant to try a conversation with several agents, on a real LLM.
+  source:
+    endpoints:
+      - protocol: AGUI
+        port: 8084
+        path: /ag-ui
+---
+apiVersion: ar.dev/v1alpha1
+kind: Deployment
+metadata:
+  name: demo-payroll
+spec:
+  targetRef:
+    kind: Agent
+    name: demo-payroll
+    tag: v1
+  runtimeRef:
+    kind: Runtime
+    name: external
+  runtimeConfig:
+    host: demo-agent-payroll
