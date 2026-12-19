@@ -81,12 +81,15 @@ export function createPgMessageStore(pool: Pick<pg.Pool, 'query'>): MessageStore
             return withFiles(messages.rows.map(fromRow), files.rows);
         },
         async startTurn(conversationId, message, files, asked) {
-            await pool.query(
+            const { rowCount } = await pool.query(
                 `INSERT INTO chat.messages (conversation_id, id, role, text, opening, agent) VALUES ($1, $2, 'user', $3, $4, $5)
                  ON CONFLICT (conversation_id, id) DO NOTHING`,
                 [conversationId, message.id, message.text, message.opening ?? false, message.agent ?? null]
             );
-            for (const [position, file] of files.entries()) {
+            // Two agents named in one message may each take it for new, their files under ids of their own: only the
+            // run that added the message keeps them.
+            const added = rowCount !== 0 ? files : [];
+            for (const [position, file] of added.entries()) {
                 await pool.query(
                     `INSERT INTO chat.files (conversation_id, message_id, id, position, name, mime_type, size, content)
                      VALUES ($1, $2, $3, $4, $5, $6, $7, $8) ON CONFLICT (conversation_id, id) DO NOTHING`,
