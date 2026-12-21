@@ -22,6 +22,14 @@ describe('links to other apps', () => {
     it('refuses a link meant for an empty list of groups, naming it', () => {
         assert.throws(() => parseAppLinks([{ ...hrPortal, groups: [] }]), /"appLinks.hrPortal".*shown to no one/);
     });
+    it('refuses an unknown field, in the link or in its label, naming the link and the field', () => {
+        const { groups, ...open } = hrPortal;
+        assert.throws(() => parseAppLinks([{ ...open, group: groups }]), /"appLinks.hrPortal": unknown field "group"/);
+        assert.throws(
+            () => parseAppLinks([{ ...intranet, label: { key: 'appLinks.intranet', fallbak: 'Intranet' } }]),
+            /"appLinks.intranet": unknown field "label.fallbak"/
+        );
+    });
     it('refuses an address that is not a web address', () => {
         for (const url of ['javascript:alert(1)', 'data:text/html,x', 'hr.example.com', ''])
             assert.throws(() => parseAppLinks([{ ...intranet, url }]), /url must be an http or https address/);

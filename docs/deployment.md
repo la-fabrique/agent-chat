@@ -62,7 +62,7 @@ contrib modules (owning the database is enough).
 
 **Links to other apps.** The bottom of the chat's menu shows links to the company's other apps, each to the people
 of their groups at the identity provider. Mount a JSON file and point `APP_LINKS_FILE` to it; it is read at start, so restart the chat
-API after a change. A faulty link stops the start, naming it.
+API after a change. A faulty link stops the start, naming it; a field not in the table below is a fault too.
 
 ```json
 [
