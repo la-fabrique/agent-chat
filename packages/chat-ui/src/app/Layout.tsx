@@ -51,7 +51,13 @@ export function Layout({ title, headerEnd, sidebar, children }: { title: string;
                 breadcrumb: t('shell.breadcrumb'),
                 toggleMenu: t('shell.toggleMenu'),
                 menuTitle: t('shell.menuTitle'),
-                menuDescription: t('shell.menuDescription')
+                menuDescription: t('shell.menuDescription'),
+                theme: {
+                    toggle: t('shell.theme.toggle'),
+                    light: t('shell.theme.light'),
+                    dark: t('shell.theme.dark'),
+                    system: t('shell.theme.system')
+                }
             }}
             // Window height minus the header (3rem) and, on a large screen, the shell's margins (1rem). Without flex-none,
             // the shell's flex-1 would let the content grow with the conversation, and the whole page scroll instead.

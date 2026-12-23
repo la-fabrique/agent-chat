@@ -1,4 +1,5 @@
 import 'core-ui/theme.css';
+import { ThemeProvider } from 'core-ui/ThemeProvider';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './app/App.tsx';
@@ -11,6 +12,8 @@ if (!root) throw new Error('missing #root element');
 await startI18n();
 createRoot(root).render(
     <StrictMode>
-        <App />
+        <ThemeProvider>
+            <App />
+        </ThemeProvider>
     </StrictMode>
 );

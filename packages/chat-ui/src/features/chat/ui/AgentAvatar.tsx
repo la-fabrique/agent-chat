@@ -4,8 +4,8 @@ import { cn } from 'cn';
 import { Avatar, AvatarFallback } from 'core-ui/primitives/avatar';
 import type { AgentColor, AgentIdentity } from '../model/agent-identity.ts';
 
-// The theme has no palette to tell things apart: these are its only tones distinct from each other and readable in both
-// light and dark. Whole class names: Tailwind only keeps the ones it reads as written.
+// Tones of the theme distinct from each other and readable in both light and dark. Whole class names: Tailwind only keeps
+// the ones it reads as written.
 const SURFACE: Record<AgentColor, string> = {
     primary: 'bg-accent text-accent-foreground',
     warning: 'bg-warning-soft text-warning',

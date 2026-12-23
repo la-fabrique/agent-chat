@@ -56,6 +56,9 @@ finds her conversations again from one session to the next.
 - Marie goes on with a conversation where she left it
 - Marie can rename her conversation
 - An archived conversation leaves the list without being deleted
+- The chat follows the light or dark setting of Marie's browser until she chooses a theme
+- The theme Marie chooses wins over her browser's setting
+- The theme Marie chooses is kept in her browser
 
 ## Open questions
 
