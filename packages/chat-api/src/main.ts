@@ -14,6 +14,7 @@ import {
     createConversations,
     createPgConversationStore,
     createPgMessageStore,
+    dropUnreadBody,
     migrate,
     registerConversationRoutes
 } from './conversations/index.ts';
@@ -96,13 +97,15 @@ const conversations = createConversations<Caller>({ catalog, store, messages, cl
 const runs = createAgentRuns<Caller>({ agUi: createAgUiClient({ runner: createHttpAgentRunner() }), catalog, store, messages, tokens: identity, clock, ids });
 
 // A message carries its files in base64, a third heavier than the 20 MB they may weigh in all.
-const app = Fastify({ logger: false, bodyLimit: 30 * 1024 * 1024 });
+const BODY_LIMIT = 30 * 1024 * 1024;
+const app = Fastify({ logger: false, bodyLimit: BODY_LIMIT });
 
 const tooLarge = (error: unknown) => typeof error === 'object' && error !== null && 'statusCode' in error && error.statusCode === 413;
 
-app.setErrorHandler((error, req, reply) => {
+app.setErrorHandler(async (error, req, reply) => {
     const known = error instanceof ChatError;
     if (!known && !tooLarge(error)) logError('http.error', { message: error instanceof Error ? error.message : String(error) });
+    if (tooLarge(error)) await dropUnreadBody(req.raw, { maxBytes: 2 * BODY_LIMIT, timeoutMs: 10_000 });
     const language = languageOf(req.headers['accept-language']);
     const problem = problemOf(known ? error.code : tooLarge(error) ? 'files_too_large' : 'internal_error', language);
     return reply
