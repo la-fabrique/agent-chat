@@ -7,7 +7,13 @@
         "breadcrumb": "Fil d'Ariane",
         "toggleMenu": "Afficher ou masquer le menu",
         "menuTitle": "Menu",
-        "menuDescription": "Navigation de l'interface."
+        "menuDescription": "Navigation de l'interface.",
+        "theme": {
+            "toggle": "Changer de thème",
+            "light": "Clair",
+            "dark": "Sombre",
+            "system": "Système"
+        }
     },
     "session": {
         "signingIn": "Connexion…",

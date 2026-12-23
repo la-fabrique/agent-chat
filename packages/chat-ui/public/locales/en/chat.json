@@ -7,7 +7,13 @@
         "breadcrumb": "Breadcrumb",
         "toggleMenu": "Show or hide the menu",
         "menuTitle": "Menu",
-        "menuDescription": "App navigation."
+        "menuDescription": "App navigation.",
+        "theme": {
+            "toggle": "Change the theme",
+            "light": "Light",
+            "dark": "Dark",
+            "system": "System"
+        }
     },
     "session": {
         "signingIn": "Signing in…",
