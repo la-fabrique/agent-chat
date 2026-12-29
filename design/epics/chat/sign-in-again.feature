@@ -16,8 +16,7 @@ Feature: Sign in again when the session has ended
 
     @e2e @ui-only
     Scenario: Marie writes in a chat that stayed on screen while she signed out from another app
-      Given Marie signed in to the chat a few minutes ago
-      And Marie is writing "How many days of leave do I have left?" to the "Leave" agent
+      Given Marie is writing "How many days of leave do I have left?" to the "Leave" agent
       When Marie signs out from another app
       And Marie sends her message
       Then she is asked to sign in

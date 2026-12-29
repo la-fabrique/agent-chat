@@ -6,11 +6,6 @@ import { Given, Then, When } from './fixtures.ts';
 const messageBox = (page: Page) => page.getByRole('textbox', { name: 'Message' });
 const sendButton = (page: Page) => page.getByRole('button', { name: 'Send', exact: true });
 
-Given('Marie signed in to the chat a few minutes ago', async ({ chat }) => {
-    // Just signed in, she would be shown an error rather than sent to sign in again; her token lives five minutes.
-    await (await chat.page('Marie')).clock.setFixedTime(Date.now() + 2 * 60_000);
-});
-
 Given('Marie is writing {string} to the {string} agent', async ({ chat }, text: string, title: string) => {
     const page = await chat.page('Marie');
     await ensureAgent(page, chat.agentId(title));
