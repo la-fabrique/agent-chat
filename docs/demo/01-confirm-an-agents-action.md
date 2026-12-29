@@ -5,8 +5,7 @@
 
 ## Prerequisites
 
-Requires an Anthropic key in `ANTHROPIC_API_KEY` (environment or `.env`); the first run builds the Docker Agent
-image: a few minutes.
+Requires an Anthropic key in `ANTHROPIC_API_KEY` (environment or `.env`).
 
 ## Steps
 

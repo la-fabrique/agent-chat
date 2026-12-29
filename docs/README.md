@@ -29,8 +29,8 @@ Agent Chat writes no code for your agent: [Docker Agent](https://docker.github.i
 - Serve it: [AG-UI server](https://docker.github.io/docker-agent/features/ag-ui/) (`serve ag-ui`, `--listen`, `--auth-token`),
   [CLI reference](https://docker.github.io/docker-agent/features/cli/), [secrets](https://docker.github.io/docker-agent/guides/secrets/), [troubleshooting](https://docker.github.io/docker-agent/guides/troubleshooting/)
 
-For Agent Chat, run the build of the [tutorial](agents/tutorial.md#2-get-docker-agent): the released Docker Agent
-refuses the tool Agent Chat offers to ask the person.
+For Agent Chat, run the release of the [tutorial](agents/tutorial.md#2-get-docker-agent) or a later one: earlier
+ones refuse the tool Agent Chat offers to ask the person, or the files the person attaches.
 
 ## You run Agent Chat
 

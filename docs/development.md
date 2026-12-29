@@ -27,7 +27,7 @@ AI Chat: a signed-in person chats with the company's AI agents, listed in [Agent
 | Command | Effect |
 |---|---|
 | `npm run chat:up` | the chat on http://localhost:5175, with Keycloak, OpenBao, the chat database and Agent Registry (http://localhost:12121) |
-| `npm run demo-agent:up` | `chat:up`, plus the two demo agents ("Demo" and "Demo Payroll", to try a conversation with several agents): real agents on your LLM, each given its token in OpenBao and declared in Agent Registry. Anthropic by default (`ANTHROPIC_API_KEY`, in the environment or in `.env`; model `DEMO_AGENT_MODEL`, default `claude-haiku-5-5`); any endpoint compatible with OpenAI Chat Completions with `DEMO_AGENT_LLM=openai`, `DEMO_AGENT_BASE_URL`, `DEMO_AGENT_API_KEY` and `DEMO_AGENT_MODEL`. The first run builds the Docker Agent image from la-fabrique/docker-agent at a pinned commit (AG-UI frontend tools, which the agent's questions need): a few minutes |
+| `npm run demo-agent:up` | `chat:up`, plus the two demo agents ("Demo" and "Demo Payroll", to try a conversation with several agents): real agents on your LLM, each given its token in OpenBao and declared in Agent Registry. Anthropic by default (`ANTHROPIC_API_KEY`, in the environment or in `.env`; model `DEMO_AGENT_MODEL`, default `claude-haiku-5-5`); any endpoint compatible with OpenAI Chat Completions with `DEMO_AGENT_LLM=openai`, `DEMO_AGENT_BASE_URL`, `DEMO_AGENT_API_KEY` and `DEMO_AGENT_MODEL`. |
 | `npm run stack:down` | stops the stack (the demo agents too, as orphans) |
 | `npm run stack:verify -- <milestone\|epic>` | closes a spec run: `check`, then epic by epic every API scenario (`@slow` included) and every browser proof; counted by `spec:status`, one report per epic |
 | `npm run stack:verify -- <epic> --name "<scenario>"` | targeted run during work (cucumber-js options), like `stack:verify:failed`: not counted by `spec:status` |
@@ -46,7 +46,7 @@ Four files, loaded on top of each other, so that nothing simulated or test-only 
 | `compose.yml` | The product's services only; the company's systems are reached at addresses from the environment | everything |
 | `compose.dev.yml` | Stand-ins for the company's systems (Agent Registry, Keycloak, OpenBao, chat database), the agent mock, the links to other apps (`packages/chat-api/app-links.dev.json`: the intranet for everyone, the HR portal for the `hr` group, which Marie is in and Jean and Paul are not; agents are declared with the `agent-publisher` service account, secret `agent-publisher-dev-secret`) and their names (`packages/chat-ui/company-locales.dev/`), their wiring, ports on localhost | `chat:up`, tests |
 | `compose.test.yml` | Scenario runner (`test-agent`) | `stack:verify` |
-| `compose.demo.yml` | The two demo agents (Docker Agent built from la-fabrique/docker-agent with AG-UI frontend tools); tests never use it | `demo-agent:up` |
+| `compose.demo.yml` | The two demo agents (Docker Agent, at a pinned release); tests never use it | `demo-agent:up` |
 
 ## Worktrees
 
