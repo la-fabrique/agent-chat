@@ -17,7 +17,8 @@ import {
     newConversation,
     withSaved
 } from './conversation.ts';
-import { withChosen, withJoined, withoutChosen, withRefused } from './joining-agents.ts';
+import { withChosen, withoutChosen } from './joining-agents.ts';
+import { useJoining } from './useJoining.ts';
 import { messageOf, useReplies } from './useReplies.ts';
 
 /** Message no agent received: Marie can send it again to the same agents. */
@@ -43,14 +44,13 @@ export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
     const current = useRef<Conversation>(conversation);
     // Agent the new conversation shown was started with: started again with it, it is not greeted twice.
     const startedWith = useRef<AgentChoice | undefined>(undefined);
-    // Agents the chat already holds for the conversation shown: an agent joins before its first run.
-    const joined = useRef(new Set<string>());
 
     const update = useCallback((change: (c: Conversation) => Conversation) => {
         current.current = change(current.current);
         setConversation(current.current);
     }, []);
 
+    const { joined, join } = useJoining(current, update);
     const replies = useReplies({ current, update, onCreated, onSaved, onError: setError });
     const { begin, follow, leaveAll } = replies;
     // Read when a new conversation starts, without starting it again each time a reply begins or ends.
@@ -63,26 +63,6 @@ export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
         const saved = id ? await api.messages(id).catch(() => undefined) : undefined;
         if (saved) update(c => withSaved(c, saved));
     }, [update]);
-
-    /** These agents join the conversation, on the chat's side too, with the ones a failed greeting left out of it. */
-    const join = useCallback(
-        async (joining: string[]) => {
-            update(c => withJoined(c, joining));
-            const shown = current.current;
-            const isShown = () => current.current.threadId === shown.threadId;
-            try {
-                for (const { agent } of shown.agents) {
-                    if (joined.current.has(agent)) continue;
-                    await api.addAgent(shown.threadId, agent);
-                    if (isShown()) joined.current.add(agent);
-                }
-            } catch (e) {
-                if (isShown()) update(c => withRefused(c, joined.current));
-                throw e;
-            }
-        },
-        [update]
-    );
 
     /** Follows a run of the agent; resolves once the chat took the request, with `ended` for the end of the reply. */
     const runFor = useCallback(
@@ -112,26 +92,31 @@ export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
             let greeted = false;
             try {
                 await join([agent.agent]);
+                // While the agent joined, Marie may have written, which leaves nothing to greet, or left the conversation.
+                if (current.current.threadId !== threadId || hasWritten(current.current)) return true;
                 await (await runFor(agent.agent, options => openConversation(agent.agent, threadId, options))).ended;
                 greeted = current.current.failures[agent.agent] === undefined;
             } catch (e) {
-                setError(messageOf(e));
+                if (current.current.threadId === threadId) setError(messageOf(e));
             }
             if (!greeted && current.current.threadId === threadId) joined.current.clear();
             return greeted;
         },
-        [join, runFor]
+        [join, joined, runFor]
     );
 
     /**
      * Refused by every agent named, the message leaves the conversation and Marie can send it again. Its files are
-     * read again from the chat once the replies end, so that Marie can open them.
+     * read again from the chat once the replies end, so that Marie can open them. Once she left the conversation, no
+     * other run starts and nothing of the message shows in the one she went to.
      */
     const send = useCallback(
         async (to: string[], text: string, files: OutgoingFile[] = []) => {
             // Without an agent the message would show as sent and reach no one.
             if (!to.length) return;
             const question = { id: crypto.randomUUID(), text, files };
+            const { threadId, chosen: chosenBefore } = current.current;
+            const isShown = () => current.current.threadId === threadId;
             const shown = files.map(({ name, mimeType, size }) => ({ id: crypto.randomUUID(), name, mimeType, size }));
             setError(undefined);
             setUnsent(undefined);
@@ -140,19 +125,25 @@ export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
             const refusals: unknown[] = [];
             try {
                 await join(to);
-                update(withoutChosen);
-                const threadId = current.current.threadId;
+                // An agent chosen while the others joined is for the next message.
+                if (isShown()) update(c => withoutChosen(c, chosenBefore));
                 const followed: Promise<boolean>[] = [];
-                for (const agent of to) followed.push((await runFor(agent, options => runAgent(agent, threadId, question, options))).ended);
+                for (const agent of to) {
+                    if (!isShown()) break;
+                    followed.push((await runFor(agent, options => runAgent(agent, threadId, question, options))).ended);
+                }
                 for (const result of await Promise.allSettled(followed)) if (result.status === 'rejected') refusals.push(result.reason);
             } catch (e) {
-                refusals.push(e);
+                // An agent that could not join keeps the message from all of them.
+                refusals.push(...to.map(() => e));
             }
-            if (refusals.length) setError(messageOf(refusals[0]));
-            if (refusals.length && refusals.length >= to.length) {
-                update(c => dropQuestion(c, question.id));
-                setUnsent({ to, text });
-            } else if (files.length || refusals.length) await showSaved();
+            if (isShown()) {
+                if (refusals.length) setError(messageOf(refusals[0]));
+                if (refusals.length && refusals.length >= to.length) {
+                    update(c => dropQuestion(c, question.id));
+                    setUnsent({ to, text });
+                } else if (files.length || refusals.length) await showSaved();
+            }
             setAwaiting(ids => ids.filter(id => id !== question.id));
         },
         [join, runFor, showSaved, update]
@@ -206,7 +197,7 @@ export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
             setUnsent(undefined);
             update(() => shown);
         },
-        [leaveAll, update]
+        [joined, leaveAll, update]
     );
 
     /** Reopens a conversation from what the chat keeps; the replies still being written are followed again. */

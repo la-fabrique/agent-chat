@@ -76,6 +76,11 @@ export function recipientsOf(text: string, { agents, byDefault, busy }: Omit<Men
     return asked.map(({ agent }) => agent).filter(agent => !busy.includes(agent));
 }
 
+/** The agents the text names that will not get the message, still writing their reply. */
+export function busyNamed(text: string, { agents, busy }: Pick<Mentionable, 'agents' | 'busy'>): ConversationAgent[] {
+    return agents.length > 1 ? namedAgents(text, agents).filter(({ agent }) => busy.includes(agent)) : [];
+}
+
 /**
  * The agents offered for what follows the @: the ones that can be named, the ones still writing, and the ones to add.
  * A message reaches a single agent without naming it: it is not offered, nor are the ones already `named`.

@@ -154,6 +154,10 @@ Then('she sees the {string} agent in the list but cannot choose it', async ({ ch
     expect(await offered(page, 'held')).not.toContain(chat.agentId(title));
 });
 
+Then('she is told the {string} agent is still writing its reply', async ({ chat }, title: string) => {
+    await expect((await chat.page('Marie')).getByTestId('busy-named')).toHaveText(`${title} is still writing its reply`);
+});
+
 Then('she can send her message', async ({ chat }) => {
     await expect(sendButton(await chat.page('Marie'))).toBeEnabled();
 });

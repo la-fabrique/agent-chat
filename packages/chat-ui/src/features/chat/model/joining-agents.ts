@@ -11,8 +11,10 @@ export function withChosen(conversation: Conversation, agent: ConversationAgent)
     return { ...conversation, chosen: [...conversation.chosen, agent] };
 }
 
-/** Chosen and not written to, an agent is offered again as one to add. */
-export const withoutChosen = (conversation: Conversation): Conversation => ({ ...conversation, chosen: [] });
+/** Chosen and not written to, these agents are offered again as ones to add. */
+export function withoutChosen(conversation: Conversation, left: ConversationAgent[]): Conversation {
+    return { ...conversation, chosen: conversation.chosen.filter(({ agent }) => !left.some(l => l.agent === agent)) };
+}
 
 /** The chosen agents among these join, in the order Marie chose them: each keeps the colour it had. */
 export function withJoined(conversation: Conversation, joining: string[]): Conversation {

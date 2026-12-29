@@ -279,3 +279,11 @@ Feature: Name agents in a message
       And the "Payroll" agent is writing its reply
       When Marie types "@" in the message box
       Then she sees the "Payroll" agent in the list but cannot choose it
+
+    @e2e @ui-only
+    Scenario: Marie names an agent that is free and one that is busy
+      Given Marie has a conversation with the "Leave" and "Payroll" agents
+      And the "Payroll" agent is writing its reply
+      When Marie types "@Leave @Payroll compare both options" in the message box
+      Then she is told the "Payroll" agent is still writing its reply
+      And she can send her message

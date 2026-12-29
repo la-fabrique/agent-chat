@@ -1,6 +1,6 @@
 // Composer of a message: its text, dictated or typed, where @ names the agents it is for, the files attached with the
 // button or dropped on the conversation, send or stop. Among several agents, a message that names none cannot leave:
-// nobody would reply to it.
+// nobody would reply to it. One that also names an agent still writing leaves without it: Marie is told before.
 // A file the chat refuses is named at once; files too many or too heavy together keep the message from leaving.
 import { ComposerPrimitive, useAuiState } from '@assistant-ui/react';
 import { ErrorAlert } from 'core-ui/Feedback';
@@ -11,7 +11,7 @@ import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { fileSizeLabel } from '../../../shared/model/file-size.ts';
 import { MAX_FILES, MAX_TOTAL_BYTES, refusalOf } from '../model/files.ts';
-import { recipientsOf } from '../model/named-agents.ts';
+import { busyNamed, recipientsOf } from '../model/named-agents.ts';
 import type { Dictation } from '../model/useDictation.ts';
 import { DictationControls, DictationNotices } from './Dictation.tsx';
 import { ComposerFiles } from './FileTiles.tsx';
@@ -77,6 +77,12 @@ export function Composer({
     const hasAgent = recipients.agents.length > 0;
     const goesTo = (text: string) => recipientsOf(text, recipients);
     const noneNamed = useAuiState(s => goesTo(s.composer.text).length === 0);
+    // One value while the same agents are named: a list built in the selector would redraw without end.
+    const busyNames = useAuiState(s =>
+        busyNamed(s.composer.text, recipients)
+            .map(({ name }) => name)
+            .join('\n')
+    );
     const started = useAuiState(s => !s.composer.isEmpty);
     const blocked = !!filesRefusal || noneNamed;
     return (
@@ -125,6 +131,13 @@ export function Composer({
                     </div>
                 </ComposerPrimitive.Root>
             </ComposerPrimitive.TriggerPopoverRoot>
+            {busyNames && (
+                <div className="text-center text-xs font-medium text-warning" role="status" data-testid="busy-named">
+                    {busyNames.split('\n').map(name => (
+                        <p key={name}>{t('composer.busy', { name })}</p>
+                    ))}
+                </div>
+            )}
             {hasAgent && noneNamed && started ? (
                 <p className="text-center text-xs font-medium text-warning" role="status" data-testid="none-named">
                     {t('composer.noneNamed')}
