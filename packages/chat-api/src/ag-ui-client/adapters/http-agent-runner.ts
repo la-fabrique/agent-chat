@@ -37,11 +37,21 @@ function guardedFetch(origin: string, signal: AbortSignal) {
         // The browser that leaves must cut the call to the agent, whatever signal the client sets on its own.
         const signals = init.signal ? [init.signal, signal] : [signal];
         try {
-            return await fetch(url, { ...init, redirect: 'error', signal: AbortSignal.any(signals) });
+            return cutBy(signal, await fetch(url, { ...init, redirect: 'error', signal: AbortSignal.any(signals) }));
         } catch (e) {
             throw signal.aborted ? e : new ChatError('agent_unreachable');
         }
     };
+}
+
+/**
+ * The response, its body closed by the signal itself: once a response has started, Node may garbage-collect what links
+ * the signal given to fetch to the connection, and a stopped agent would write its reply to the end.
+ */
+function cutBy(signal: AbortSignal, response: Response): Response {
+    if (!response.body) return response;
+    const { status, statusText, headers } = response;
+    return new Response(response.body.pipeThrough(new TransformStream(), { signal }), { status, statusText, headers });
 }
 
 /** The client hands out an Observable; the chat pulls events at the pace its own HTTP response is written. */
