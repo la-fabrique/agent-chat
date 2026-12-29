@@ -5,10 +5,13 @@ export interface TokenVerifier {
     verify(token: string): Promise<Omit<Caller, 'token'>>;
 }
 
+/** The identity provider no longer accepts the person's token, though it has not expired: their session has ended. */
+export class PersonTokenRefused extends Error {}
+
 export interface ServiceAccount {
     /** Token of the chat API's own account; with a scope, the token also targets that scope's audience. */
     token(scope?: string): Promise<string>;
-    /** The person's token exchanged for one also issued for the scope's audience, on their behalf. */
+    /** The person's token exchanged for one also issued for the scope's audience, on their behalf. PersonTokenRefused when that token is the cause. */
     exchange(personToken: string, scope: string): Promise<string>;
 }
 

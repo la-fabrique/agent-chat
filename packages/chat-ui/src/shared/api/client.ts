@@ -1,7 +1,7 @@
 // Client of the chat API, called on relative paths (Vite proxy in development, nginx in the image), with the person's
 // token; only the API reaches the agents.
 import i18n from 'i18next';
-import { currentUser, login } from '../model/auth.ts';
+import { authFetch, currentUser, isSessionEnded } from '../model/auth.ts';
 import type { AgentChoice, AppLink, ConversationPage, ConversationSummary, Me, PageRequest, Preferences, StoredMessage } from './types.ts';
 
 export class ApiError extends Error {
@@ -26,25 +26,43 @@ export async function errorOf(res: Response): Promise<ApiError> {
     }
 }
 
-/** Call of the API with the person's token; without a session, goes to sign in. A network failure becomes an ApiError. */
-export async function call(path: string, init: RequestInit = {}): Promise<Response> {
-    const user = await currentUser();
-    if (!user) {
-        await login();
-        throw new ApiError(401, 'not_signed_in', i18n.t('session.expired'));
-    }
+const sessionExpired = () => new ApiError(401, 'not_signed_in', i18n.t('session.expired'));
+
+/** `untilTokenExpires`: the call still goes out once the session has ended, as long as the API accepts the token. */
+type CallOptions = { untilTokenExpires?: boolean };
+
+/**
+ * Call of the API with the person's token; without a session, goes to sign in. Once the person is told their session
+ * has ended, they leave the page when they choose to: a redirect would lose the message they are writing. A network
+ * failure becomes an ApiError.
+ */
+export async function call(path: string, init: RequestInit = {}, { untilTokenExpires = false }: CallOptions = {}): Promise<Response> {
+    if (isSessionEnded() && !untilTokenExpires) throw sessionExpired();
     const headers = new Headers(init.headers);
-    headers.set('authorization', `Bearer ${user.access_token}`);
     // The chat's language, not the browser's list: they differ when the browser prefers a language the chat lacks.
     if (i18n.resolvedLanguage) headers.set('accept-language', i18n.resolvedLanguage);
     try {
-        const res = await fetch(path, { ...init, headers });
-        if (res.status === 401) await login();
-        return res;
+        const staysOnPage = untilTokenExpires || (init.method ?? 'GET') === 'GET';
+        return await (staysOnPage ? fetchOnPage : authFetch)(path, { ...init, headers });
     } catch (e) {
         if (e instanceof DOMException && e.name === 'AbortError') throw e;
+        // Without a session the page is leaving to sign in; a provider out of reach says nothing about the session.
+        const signedIn = await currentUser().then(Boolean, () => true);
+        if (!signedIn) throw sessionExpired();
         throw new ApiError(0, 'api_unavailable', i18n.t('session.apiUnreachable'));
     }
+}
+
+/**
+ * A read may leave by itself (a cut reply followed again) while the person is writing: when its token renewal reveals
+ * the end of the session, the notice tells them, without the redirect of authFetch.
+ */
+async function fetchOnPage(path: string, init: RequestInit & { headers: Headers }): Promise<Response> {
+    const user = await currentUser();
+    if (!isSessionEnded()) return authFetch(path, init);
+    if (!user) throw sessionExpired();
+    init.headers.set('authorization', `Bearer ${user.access_token}`);
+    return fetch(path, init);
 }
 
 export const jsonBody = (body: unknown): RequestInit => ({
@@ -91,7 +109,7 @@ export const api = {
     },
     /** Resolves once the agent's reply is stopped and what the agent wrote is saved. */
     stop: async (conversationId: string, agent: string) => {
-        const res = await call(`/api/conversations/${id(conversationId)}/agents/${id(agent)}/stop`, { method: 'POST' });
+        const res = await call(`/api/conversations/${id(conversationId)}/agents/${id(agent)}/stop`, { method: 'POST' }, { untilTokenExpires: true });
         if (!res.ok) throw await errorOf(res);
     }
 };

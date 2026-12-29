@@ -2,7 +2,8 @@
 // each provider lays out its paths its own way.
 import { logError } from '../../observability/index.ts';
 
-export type OidcEndpoints = { jwksUri: URL; tokenEndpoint: string };
+/** `introspectionEndpoint`: optional in the discovery document. */
+export type OidcEndpoints = { jwksUri: URL; tokenEndpoint: string; introspectionEndpoint?: string };
 
 /** Every request of a person waits on the identity provider: one that never answers must fail fast, not hang them. */
 export const IDP_TIMEOUT_MS = 5000;
@@ -14,11 +15,16 @@ export function createOidcDiscovery(issuer: string): () => Promise<OidcEndpoints
     async function read(): Promise<OidcEndpoints> {
         const response = await fetch(`${issuer.replace(/\/$/, '')}/.well-known/openid-configuration`, { signal: AbortSignal.timeout(IDP_TIMEOUT_MS) });
         if (!response.ok) throw new Error(`discovery document refused (${response.status})`);
-        const document = (await response.json()) as { issuer?: string; jwks_uri?: string; token_endpoint?: string };
+        const document = (await response.json()) as {
+            issuer?: string;
+            jwks_uri?: string;
+            token_endpoint?: string;
+            introspection_endpoint?: string;
+        };
         // A document naming another issuer would make every token check fail later, with a less telling error.
         if (document.issuer !== issuer) throw new Error(`discovery document names issuer ${document.issuer}, not ${issuer}`);
         if (!document.jwks_uri || !document.token_endpoint) throw new Error('discovery document lacks jwks_uri or token_endpoint');
-        return { jwksUri: new URL(document.jwks_uri), tokenEndpoint: document.token_endpoint };
+        return { jwksUri: new URL(document.jwks_uri), tokenEndpoint: document.token_endpoint, introspectionEndpoint: document.introspection_endpoint };
     }
 
     return () => {

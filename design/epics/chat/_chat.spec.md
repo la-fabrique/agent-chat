@@ -3,7 +3,7 @@ name: Chat with an agent
 status: done
 milestone: C1
 priority: 1
-adr: [2, 3, 4, 23, 24, 26]
+adr: [2, 3, 4, 23, 24, 26, 27]
 packages: [chat-api, chat-ui]
 ---
 
@@ -59,6 +59,9 @@ finds her conversations again from one session to the next.
 - The chat follows the light or dark setting of Marie's browser until she chooses a theme
 - The theme Marie chooses wins over her browser's setting
 - The theme Marie chooses is kept in her browser
+- Marie is told her session has ended when she comes back to the chat, and keeps the message she was writing
+- Once told her session has ended, Marie can stop a reply but not ask an agent for anything
+- A message sent after the session has ended sends Marie back to sign in
 
 ## Open questions
 

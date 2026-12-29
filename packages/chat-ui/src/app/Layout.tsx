@@ -1,4 +1,6 @@
 import { AppShell, type ShellNavItem } from 'core-ui/AppShell';
+import { Notice } from 'core-ui/Feedback';
+import { Button } from 'core-ui/primitives/button';
 import { LinkIcon, MessagesSquareIcon } from 'lucide-react';
 import { DynamicIcon, type IconName } from 'lucide-react/dynamic';
 import type { ReactNode } from 'react';
@@ -6,8 +8,8 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import type { AppLink } from '../shared/api/types.ts';
 import { useAppLinks } from '../shared/model/app-links.ts';
-import { logout } from '../shared/model/auth.ts';
-import { useMe } from '../shared/model/session.tsx';
+import { login, logout } from '../shared/model/auth.ts';
+import { useMe, useSessionEnded } from '../shared/model/session.tsx';
 
 const genericIcon = () => <LinkIcon />;
 
@@ -17,6 +19,28 @@ function otherApp(link: AppLink, translate: (key: string, fallback: string) => s
     const icon = link.icon ? <DynamicIcon name={link.icon as IconName} fallback={genericIcon} /> : <LinkIcon />;
     const newTab = link.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {};
     return { label: translate(link.label.key, link.label.fallback ?? link.label.key), icon, link: <a href={link.url} {...newTab} /> };
+}
+
+/** The person signs in again when they choose to: leaving the page loses the message they are writing. */
+function SessionEndedNotice() {
+    const { t } = useTranslation();
+    if (!useSessionEnded()) return null;
+    return (
+        <div className="shrink-0 p-4">
+            <Notice
+                tone="warning"
+                role="status"
+                data-testid="session-ended"
+                title={t('session.ended')}
+                description={t('session.endedHint')}
+                action={
+                    <Button size="sm" type="button" onClick={() => void login()}>
+                        {t('session.signInAgain')}
+                    </Button>
+                }
+            />
+        </div>
+    );
 }
 
 /**
@@ -63,6 +87,7 @@ export function Layout({ title, headerEnd, sidebar, children }: { title: string;
             // the shell's flex-1 would let the content grow with the conversation, and the whole page scroll instead.
             contentClassName="h-[calc(100svh-3rem)] flex-none gap-0 overflow-hidden p-0 md:h-[calc(100svh-4rem)] lg:p-0"
         >
+            <SessionEndedNotice />
             {children}
         </AppShell>
     );
