@@ -5,7 +5,10 @@ import { readConfig } from '../api/config.ts';
 const config = await readConfig();
 const auth = createOidcAuth({ authority: config.oidcAuthority, clientId: config.oidcClientId, homePath: '/' });
 
-export const { start, currentUser, onSessionEnded, isSessionEnded } = auth;
+export const { start, currentUser } = auth;
 export const authFetch = auth.fetch;
 export const login = () => auth.signIn();
 export const logout = () => auth.signOut();
+
+// The provider ended the session, from another app for instance: nothing works before the person signs in again.
+auth.onSessionEnded(() => void login());

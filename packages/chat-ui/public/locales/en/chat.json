@@ -19,8 +19,6 @@
         "signingIn": "Signing in…",
         "signInAgain": "Sign in again",
         "expired": "session expired",
-        "ended": "Your session has ended",
-        "endedHint": "Copy the message you were writing, then sign in again.",
         "unavailable": "Chat unavailable: {{reason}}",
         "apiUnreachable": "Chat API unreachable"
     },

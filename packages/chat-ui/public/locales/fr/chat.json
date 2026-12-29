@@ -19,8 +19,6 @@
         "signingIn": "Connexion…",
         "signInAgain": "Se reconnecter",
         "expired": "session expirée",
-        "ended": "Votre session est terminée",
-        "endedHint": "Copiez le message que vous écriviez, puis reconnectez-vous.",
         "unavailable": "Chat indisponible : {{reason}}",
         "apiUnreachable": "API du chat injoignable"
     },

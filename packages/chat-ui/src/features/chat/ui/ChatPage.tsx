@@ -10,7 +10,6 @@ import { type ComponentType, type ReactNode, useCallback, useEffect, useMemo, us
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
 import type { AgentChoice, ConversationSummary, OutgoingFile } from '../../../shared/api/types.ts';
-import { useSessionEnded } from '../../../shared/model/session.tsx';
 import { useConversationActions } from '../../../shared/model/useConversationActions.ts';
 import { type Conversation, hasWritten, lastQuestion } from '../model/conversation.ts';
 import { useAgent } from '../model/useAgent.ts';
@@ -70,7 +69,6 @@ export function ChatPage(props: {
     const navigate = useNavigate();
     const agents = useAgent();
     const actions = useConversationActions();
-    const sessionEnded = useSessionEnded();
     const [archived, setArchived] = useState(false);
     // Conversation listed at its first reply: it takes its address, without being read again.
     const onCreated = useCallback(
@@ -158,10 +156,7 @@ export function ChatPage(props: {
 
     const stoppable = chat.writing.length > 0 && !!conversation.id;
     // The only agent of a conversation must have finished its reply; among several, Marie writes to the others.
-    // Once the session has ended, the message stays in its box, where she can copy it.
-    const canSend = !sessionEnded && conversation.agents.length > 0 && !chat.loading && (several || !chat.streaming);
-    // Refused, a new reply or an answer would leave the conversation changed on screen only.
-    const canAskAgain = !sessionEnded && !chat.loading;
+    const canSend = conversation.agents.length > 0 && !chat.loading && (several || !chat.streaming);
     const error = chat.error ?? actions.error;
 
     const header = (
@@ -215,8 +210,8 @@ export function ChatPage(props: {
                     notices={notices}
                     onSend={send}
                     onStop={stoppable ? agent => void chat.stop(agent) : undefined}
-                    onRegenerate={canAskAgain ? agent => void chat.regenerate(agent) : undefined}
-                    onAnswer={canAskAgain ? (agent, questionId, choice) => void answer(agent, questionId, choice) : undefined}
+                    onRegenerate={chat.loading ? undefined : agent => void chat.regenerate(agent)}
+                    onAnswer={chat.loading ? undefined : (agent, questionId, choice) => void answer(agent, questionId, choice)}
                 />
             </section>
         </Shell>
