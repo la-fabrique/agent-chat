@@ -29,6 +29,7 @@ Feature: Name agents in a message
     @e2e @ui-only
     Scenario: The list narrows as Marie types
       Given Marie has a conversation with the "Leave" and "Payroll" agents
+      And the message box is empty
       When Marie types "@pay" in the message box
       Then she is offered the "Payroll" agent only
 
