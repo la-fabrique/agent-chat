@@ -39,6 +39,16 @@ async function startReply(chat: ChatWorld, title: string): Promise<void> {
     await expect(lastAgentMessage(page).getByTestId('reply')).toContainText('Let me check');
 }
 
+const name = async (chat: ChatWorld, title: string) => nameAgent(await chat.page('Marie'), chat.agentId(title));
+
+const type = async (chat: ChatWorld, text: string) => typeInMessage(await chat.page('Marie'), text);
+
+async function typeAndSend(chat: ChatWorld, text: string): Promise<void> {
+    const page = await chat.page('Marie');
+    await typeInMessage(page, text);
+    await sendWritten(chat, await titlesNamed(chat, page));
+}
+
 Given('the message box is empty', ({ chat }) => emptyMessageBox(chat));
 
 Given('Marie has typed {string} in the message box', async ({ chat }, text: string) => {
@@ -46,9 +56,7 @@ Given('Marie has typed {string} in the message box', async ({ chat }, text: stri
     await typeInMessage(await chat.page('Marie'), text);
 });
 
-Given('Marie has named the {string} agent by typing @', async ({ chat }, title: string) => {
-    await nameAgent(await chat.page('Marie'), chat.agentId(title));
-});
+Given('Marie has named the {string} agent by typing @', ({ chat }, title: string) => name(chat, title));
 
 Given('Marie has named the {string} and {string} agents by typing @', async ({ chat }, first: string, second: string) => {
     for (const agent of idsOf(chat, [first, second])) await nameAgent(await chat.page('Marie'), agent);
@@ -65,29 +73,15 @@ Given('Marie has named the {string} agent alone in her last message, and it is s
 
 Given('the {string} agent is writing its reply', ({ chat }, title: string) => startReply(chat, title));
 
-When('Marie types {string} in the message box', async ({ chat }, text: string) => {
-    await typeInMessage(await chat.page('Marie'), text);
-});
+When('Marie types {string} in the message box', ({ chat }, text: string) => type(chat, text));
 
-When('Marie types {string} without choosing in the list, and sends it', async ({ chat }, text: string) => {
-    const page = await chat.page('Marie');
-    await typeInMessage(page, text);
-    await sendWritten(chat, await titlesNamed(chat, page));
-});
+When('Marie types {string} without choosing in the list, and sends it', ({ chat }, text: string) => typeAndSend(chat, text));
 
-When('Marie goes on typing {string}', async ({ chat }, text: string) => {
-    await typeInMessage(await chat.page('Marie'), text);
-});
+When('Marie goes on typing {string}', ({ chat }, text: string) => type(chat, text));
 
-When('Marie goes on typing {string} and sends it', async ({ chat }, text: string) => {
-    const page = await chat.page('Marie');
-    await typeInMessage(page, text);
-    await sendWritten(chat, await titlesNamed(chat, page));
-});
+When('Marie goes on typing {string} and sends it', ({ chat }, text: string) => typeAndSend(chat, text));
 
-When('Marie names the {string} agent by typing @', async ({ chat }, title: string) => {
-    await nameAgent(await chat.page('Marie'), chat.agentId(title));
-});
+When('Marie names the {string} agent by typing @', ({ chat }, title: string) => name(chat, title));
 
 When('Marie chooses the {string} agent with the arrows and Enter', async ({ chat }, title: string) => {
     const page = await chat.page('Marie');
@@ -193,8 +187,9 @@ async function standsOut(chat: ChatWorld, within: Locator, name: string, title: 
     const mention = within.getByTestId('mention').and(within.locator(`[data-agent="${chat.agentId(title)}"]`));
     await expect(mention).toHaveText(name);
     const color = (element: Locator) => element.evaluate(el => getComputedStyle(el).color);
-    expect(await color(mention)).toBe(await color(agentInitials(within.page(), chat.agentId(title))));
-    expect(await color(mention)).not.toBe(await color(within));
+    const shown = await color(mention);
+    expect(shown).toBe(await color(agentInitials(within.page(), chat.agentId(title))));
+    expect(shown).not.toBe(await color(within));
 }
 
 Then('{string} stands out in the message box in the colour of the {string} agent', async ({ chat }, name: string, title: string) => {

@@ -147,8 +147,8 @@ export const messageBox = (page: Page) => page.getByRole('textbox', { name: 'Mes
 export const messageDrawn = (page: Page) => page.getByTestId('message-drawn');
 export const sendButton = (page: Page) => page.getByRole('button', { name: 'Send', exact: true });
 
-/** What typing @ offers; `kind`: agents of the conversation (`held`), still writing (`busy`), or to add (`addable`). */
-export const mentions = (page: Page, kind?: 'held' | 'busy' | 'addable') =>
+/** What typing @ offers; `kind`: agents of the conversation (`held`) or to add (`addable`). */
+export const mentions = (page: Page, kind?: 'held' | 'addable') =>
     page.getByTestId('mention-list').locator(kind ? `[data-mention="${kind}"]` : '[data-mention]');
 
 export const mentionOf = (page: Page, agent: string) => page.getByTestId('mention-list').locator(`[data-agent="${agent}"]`);

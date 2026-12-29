@@ -14,6 +14,7 @@ import { useTranslation } from 'react-i18next';
 import type { ConversationAgent, StoredFile } from '../../../shared/api/types.ts';
 import { type Conversation, canAskAgain } from '../model/conversation.ts';
 import { fileAdapter } from '../model/files.ts';
+import { mentionOf } from '../model/named-agents.ts';
 import { type ThreadItem, threadItemsOf } from '../model/thread-messages.ts';
 import { useCarriedNames } from '../model/useCarriedNames.ts';
 import { type ChatRuntimeOptions, useChatRuntime } from '../model/useChatRuntime.ts';
@@ -30,9 +31,11 @@ import type { Recipients } from './MentionList.tsx';
  * Marie's message and the files she attached; `to`: the agents it named, said when the conversation holds several;
  * `onOpen` absent while the chat has not kept the files yet.
  */
-function UserMessage({ agents, files, to, onOpen }: { agents: ConversationAgent[]; files?: StoredFile[]; to?: string[]; onOpen?: (file: StoredFile) => void }) {
+type UserMessageProps = { agents: ConversationAgent[]; files?: StoredFile[]; to?: ConversationAgent[]; onOpen?: (file: StoredFile) => void };
+
+function UserMessage({ agents, files, to, onOpen }: UserMessageProps) {
     const { t } = useTranslation();
-    const recipients = agents.filter(({ name }) => to?.includes(name)).map(({ agent }) => agent);
+    const recipients = to?.map(({ agent }) => agent) ?? [];
     return (
         <MessagePrimitive.Root className="flex flex-col items-end gap-2" data-testid="user-message">
             {files && <MessageFiles files={files} onOpen={onOpen} />}
@@ -45,7 +48,7 @@ function UserMessage({ agents, files, to, onOpen }: { agents: ConversationAgent[
             </MessagePrimitive.If>
             {to && to.length > 0 && (
                 <p className="text-xs text-muted-foreground" data-testid="message-to">
-                    {t('composer.to')} {to.map(name => `@${name}`).join(' ')}
+                    {t('composer.to')} {to.map(({ name }) => mentionOf(name)).join(' ')}
                 </p>
             )}
         </MessagePrimitive.Root>

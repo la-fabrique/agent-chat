@@ -1,7 +1,8 @@
 // Contract between the chat's web app and its API: agents offered, adding one to a conversation, a message and the
-// stream of each agent's reply (AG-UI over SSE, one run per agent named), the refusal of a message that names no agent, following again
-// an agent's reply in progress, stopping it, the list of conversations (active or archived, searched, by pages), a
-// conversation, its messages and their files, renaming and archiving. The web app names an agent by its catalog identifier.
+// stream of each agent's reply (AG-UI over SSE, one run per agent named), the refusal of a message that names no agent,
+// following again an agent's reply in progress, stopping it, the list of conversations (active or archived, searched,
+// by pages), a conversation, its messages and their files, renaming and archiving. The web app names an agent by its
+// catalog identifier.
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { parseRunInput } from '../../ag-ui-client/index.ts';
 import { ChatError, isChatErrorCode, titleOf } from '../../shared/errors.ts';

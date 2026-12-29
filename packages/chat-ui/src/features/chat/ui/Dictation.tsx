@@ -6,7 +6,7 @@ import { Notice } from 'core-ui/Feedback';
 import { Button } from 'core-ui/primitives/button';
 import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuTrigger } from 'core-ui/primitives/dropdown-menu';
 import { ChevronUpIcon, MicIcon, SquareIcon } from 'lucide-react';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Dictation } from '../model/useDictation.ts';
 import { usePreferences } from '../model/usePreferences.ts';
@@ -24,13 +24,16 @@ function SendWhenStopsChoice({ dictation, canLeave }: SendWhenStopsProps) {
     const aui = useAui();
     const { preferences, choose } = usePreferences();
     const sendWhenStops = preferences?.sendWhenDictationStops ?? false;
+    // Read when Marie stops, without listening again each time the agents she can write to change.
+    const leaves = useRef(canLeave);
+    leaves.current = canLeave;
     useEffect(() => {
         if (!sendWhenStops) return undefined;
         return dictation.onHeard(() => {
             const composer = aui.composer();
-            if (canLeave(composer.getState().text)) composer.send();
+            if (leaves.current(composer.getState().text)) composer.send();
         });
-    }, [sendWhenStops, dictation.onHeard, aui, canLeave]);
+    }, [sendWhenStops, dictation.onHeard, aui]);
     return (
         <DropdownMenu>
             <DropdownMenuTrigger

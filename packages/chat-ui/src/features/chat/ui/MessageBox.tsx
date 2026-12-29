@@ -3,7 +3,8 @@
 import { ComposerPrimitive, useAui, useAuiState } from '@assistant-ui/react';
 import { cn } from 'cn';
 import type { ComponentProps, KeyboardEvent, ReactElement, RefObject } from 'react';
-import { identityOf } from '../model/agent-identity.ts';
+import type { ConversationAgent } from '../../../shared/api/types.ts';
+import type { AgentIdentity } from '../model/agent-identity.ts';
 import { mentionAround, withoutMentions } from '../model/named-agents.ts';
 import { MentionCard } from './MentionCard.tsx';
 import { MentionedText } from './MentionedText.tsx';
@@ -36,11 +37,11 @@ export function MessageBox({ agents, busy, offered, box, ...input }: MessageBoxP
     const aui = useAui();
     const text = useAuiState(s => s.composer.text);
     const free = agents.filter(({ agent }) => !busy.includes(agent)).map(({ agent }) => agent);
-    const withCard = (agent: string, name: ReactElement) => (
+    const withCard = ({ agent, name: fullName }: ConversationAgent, identity: AgentIdentity, name: ReactElement) => (
         <MentionCard
-            name={agents.find(a => a.agent === agent)?.name ?? ''}
+            name={fullName}
             description={offered.find(a => a.agent === agent)?.description}
-            identity={identityOf(agents, agent)}
+            identity={identity}
             onRemove={() => {
                 aui.composer().setText(withoutMentions(text, agent, agents));
                 box.current?.focus();

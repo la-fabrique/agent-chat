@@ -17,7 +17,7 @@ import {
     newConversation,
     withSaved
 } from './conversation.ts';
-import { withChosen, withJoined, withRefused } from './joining-agents.ts';
+import { withChosen, withJoined, withoutChosen, withRefused } from './joining-agents.ts';
 import { messageOf, useReplies } from './useReplies.ts';
 
 /** Message no agent received: Marie can send it again to the same agents. */
@@ -140,8 +140,7 @@ export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
             const refusals: unknown[] = [];
             try {
                 await join(to);
-                // Chosen and not written to, an agent is offered again as one to add.
-                update(c => ({ ...c, chosen: [] }));
+                update(withoutChosen);
                 const threadId = current.current.threadId;
                 const followed: Promise<boolean>[] = [];
                 for (const agent of to) followed.push((await runFor(agent, options => runAgent(agent, threadId, question, options))).ended);
@@ -266,7 +265,7 @@ export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
     const chooseAgent = useCallback(
         async (agent: AgentChoice) => {
             setError(undefined);
-            update(c => withChosen(c, agent));
+            update(c => withChosen(c, chosen(agent)));
             if (!hasWritten(current.current)) await greet(agent);
         },
         [greet, update]

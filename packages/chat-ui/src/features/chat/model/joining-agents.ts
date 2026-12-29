@@ -4,12 +4,15 @@ import type { ConversationAgent } from '../../../shared/api/types.ts';
 import { type Conversation, hasWritten } from './conversation.ts';
 
 /** The agents Marie can name: the ones the conversation holds, then the ones she chose. */
-export const nameableAgents = ({ agents, chosen }: Conversation): ConversationAgent[] => [...agents, ...chosen];
+export const nameableAgents = ({ agents, chosen }: Pick<Conversation, 'agents' | 'chosen'>): ConversationAgent[] => [...agents, ...chosen];
 
-export function withChosen(conversation: Conversation, { agent, name }: ConversationAgent): Conversation {
-    if (nameableAgents(conversation).some(a => a.agent === agent)) return conversation;
-    return { ...conversation, chosen: [...conversation.chosen, { agent, name }] };
+export function withChosen(conversation: Conversation, agent: ConversationAgent): Conversation {
+    if (nameableAgents(conversation).some(a => a.agent === agent.agent)) return conversation;
+    return { ...conversation, chosen: [...conversation.chosen, agent] };
 }
+
+/** Chosen and not written to, an agent is offered again as one to add. */
+export const withoutChosen = (conversation: Conversation): Conversation => ({ ...conversation, chosen: [] });
 
 /** The chosen agents among these join, in the order Marie chose them: each keeps the colour it had. */
 export function withJoined(conversation: Conversation, joining: string[]): Conversation {

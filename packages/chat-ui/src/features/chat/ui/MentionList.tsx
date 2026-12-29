@@ -1,5 +1,6 @@
 // List opened by typing @ in the message box: the agents of the conversation when it holds several, then the other ones
-// Marie can write to, which join it with her message. An agent still writing its reply shows without being a choice: neither the keyboard nor a click reaches it.
+// Marie can write to, which join it with her message. An agent still writing its reply shows without being a choice:
+// neither the keyboard nor a click reaches it.
 import { ComposerPrimitive, useAuiState } from '@assistant-ui/react';
 import { cn } from 'cn';
 import { LoaderCircleIcon } from 'lucide-react';
@@ -7,13 +8,13 @@ import { type ComponentProps, type RefObject, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AgentChoice, ConversationAgent } from '../../../shared/api/types.ts';
 import { type AgentIdentity, identityOf } from '../model/agent-identity.ts';
-import { type Mentionable, mentionOf, mentionsFor, mentionTyped, namedElsewhere } from '../model/named-agents.ts';
+import { type Mentionable, mentionOf, mentionsFor, mentionTyped, namedElsewhere, SIGN, signBefore } from '../model/named-agents.ts';
 import { AgentAvatar } from './AgentAvatar.tsx';
 
 /**
- * Whom a message can be for: `agents` the conversation holds or Marie chose, `busy` the ones still writing a reply, which cannot be
- * named; `addable` the agents Marie can still add, none while the conversation cannot take one; `offered` all the agents
- * offered to her, with what each does.
+ * Whom a message can be for: `agents` the conversation holds or Marie chose, `busy` the ones still writing a reply,
+ * which cannot be named; `addable` the agents Marie can still add, none while the conversation cannot take one;
+ * `offered` all the agents offered to her, with what each does.
  */
 export type Recipients = Mentionable & { offered: AgentChoice[]; onAdd: (agent: AgentChoice) => void };
 
@@ -29,7 +30,7 @@ const asTyped: Formatter = { serialize: item => mentionOf(item.label), parse: te
 function keepCursorAfter(name: string, box: HTMLTextAreaElement | null): void {
     if (!box) return;
     // The box still holds what Marie typed: the name replaces it at the next render, followed by a space.
-    const typedAt = box.value.slice(0, box.selectionStart).lastIndexOf('@');
+    const typedAt = signBefore(box.selectionStart, box.value);
     const cursor = typedAt + mentionOf(name).length + 1;
     requestAnimationFrame(() => box.setSelectionRange(cursor, cursor));
 }
@@ -50,12 +51,13 @@ export function MentionList({ agents, busy, addable, onAdd, box }: Recipients & 
     const several = agents.length > 1;
     const text = useAuiState(s => s.composer.text);
     // One value while the same agents are named, for the list to be kept as Marie types.
-    const named = namedElsewhere(text, box.current?.selectionStart ?? text.length, agents).join('\n');
+    const namedKey = namedElsewhere(text, box.current?.selectionStart ?? text.length, agents).join('\n');
+    const named = useMemo(() => namedKey.split('\n'), [namedKey]);
     // Kept while a reply streams: a new adapter would bring the highlight back to the first agent.
     const { adapter, matcher } = useMemo(() => {
         const mentionable = { agents, busy, addable };
         const search = (query: string) => {
-            const found = mentionsFor(query, mentionable, named.split('\n'));
+            const found = mentionsFor(query, mentionable, named);
             return [
                 ...found.free.map(({ agent, name }) => ({ id: agent, type: 'held', label: name })),
                 ...found.addable.map(({ agent, name, description }) => ({ id: agent, type: 'addable', label: name, description }))
@@ -68,7 +70,7 @@ export function MentionList({ agents, busy, addable, onAdd, box }: Recipients & 
     }, [agents, busy, addable, named]);
     return (
         <ComposerPrimitive.TriggerPopover
-            char="@"
+            char={SIGN}
             adapter={adapter}
             matcher={matcher}
             aria-label={t('agent.name')}
@@ -109,7 +111,7 @@ export function MentionList({ agents, busy, addable, onAdd, box }: Recipients & 
                             {items.filter(item => item.type === 'held').map(item => row(item, identityOf(agents, item.id)))}
                             {several &&
                                 agents
-                                    .filter(({ agent }) => busy.includes(agent) && !named.split('\n').includes(agent))
+                                    .filter(({ agent }) => busy.includes(agent) && !named.includes(agent))
                                     .map(agent => <BusyAgent key={agent.agent} {...agent} />)}
                             {several && others.length > 0 && (
                                 <div className="px-1.5 pt-2 pb-1 text-xs text-muted-foreground" role="presentation">

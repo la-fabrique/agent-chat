@@ -9,7 +9,7 @@ import { Button } from 'core-ui/primitives/button';
 import { type ComponentType, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
-import type { ConversationSummary, OutgoingFile } from '../../../shared/api/types.ts';
+import type { AgentChoice, ConversationSummary, OutgoingFile } from '../../../shared/api/types.ts';
 import { useConversationActions } from '../../../shared/model/useConversationActions.ts';
 import { hasWritten } from '../model/conversation.ts';
 import { agentByDefault, nameableAgents } from '../model/joining-agents.ts';
@@ -19,6 +19,8 @@ import { type Unsent, useConversation } from '../model/useConversation.ts';
 import { AgentPicker } from './AgentPicker.tsx';
 import { ChatThread } from './ChatThread.tsx';
 import { ConversationHeader } from './ConversationHeader.tsx';
+
+const NO_CHOICE: AgentChoice[] = [];
 
 function ChatError({ message, unsent, onResend }: { message: string; unsent?: Unsent; onResend: (unsent: Unsent) => void }) {
     const { t } = useTranslation();
@@ -67,10 +69,12 @@ export function ChatPage(props: {
     shownId.current = conversation.id;
     // Until Marie writes, she may choose another agent: the greeting of the previous one is left.
     const isNew = !conversationId && !hasWritten(conversation);
-    const nameable = useMemo(() => nameableAgents(conversation), [conversation]);
+    // Kept while a reply streams: the list of agents to name is not built again at each piece of it.
+    const { agents: held, chosen } = conversation;
+    const nameable = useMemo(() => nameableAgents({ agents: held, chosen }), [held, chosen]);
     const several = nameable.length > 1;
     const addable = useMemo(
-        () => (nameable.length && !chat.loading ? (agents.choices ?? []).filter(c => !nameable.some(a => a.agent === c.agent)) : []),
+        () => (nameable.length && !chat.loading ? (agents.choices ?? NO_CHOICE).filter(c => !nameable.some(a => a.agent === c.agent)) : []),
         [agents.choices, nameable, chat.loading]
     );
     const recipients = { agents: nameable, byDefault: agentByDefault(conversation), busy: chat.writing, addable };
@@ -179,7 +183,7 @@ export function ChatPage(props: {
                     writing={chat.writing}
                     awaiting={chat.awaiting}
                     canSend={canSend}
-                    recipients={{ ...recipients, offered: agents.choices ?? [], onAdd: agent => void chat.chooseAgent(agent) }}
+                    recipients={{ ...recipients, offered: agents.choices ?? NO_CHOICE, onAdd: agent => void chat.chooseAgent(agent) }}
                     welcome={welcome}
                     notices={notices}
                     onSend={send}

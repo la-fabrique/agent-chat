@@ -1,10 +1,7 @@
 // Chat browser steps: Marie's session ended from another app of the company, and signing in again.
-import { expect, type Page } from '@playwright/test';
-import { ensureAgent, signInForm, signOutElsewhere } from '../chat-page.ts';
+import { expect } from '@playwright/test';
+import { ensureAgent, messageBox, sendButton, signInForm, signOutElsewhere } from '../chat-page.ts';
 import { Given, Then, When } from './fixtures.ts';
-
-const messageBox = (page: Page) => page.getByRole('textbox', { name: 'Message' });
-const sendButton = (page: Page) => page.getByRole('button', { name: 'Send', exact: true });
 
 Given('Marie is writing {string} to the {string} agent', async ({ chat }, text: string, title: string) => {
     const page = await chat.page('Marie');

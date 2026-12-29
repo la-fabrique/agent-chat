@@ -1,5 +1,6 @@
-// Composer of a message: its text, dictated or typed, where @ names the agents it is for, the files attached with the button or dropped on the conversation, send or stop. Among several agents, a message that names
-// none cannot leave: nobody would reply to it.
+// Composer of a message: its text, dictated or typed, where @ names the agents it is for, the files attached with the
+// button or dropped on the conversation, send or stop. Among several agents, a message that names none cannot leave:
+// nobody would reply to it.
 // A file the chat refuses is named at once; files too many or too heavy together keep the message from leaving.
 import { ComposerPrimitive, useAuiState } from '@assistant-ui/react';
 import { ErrorAlert } from 'core-ui/Feedback';
