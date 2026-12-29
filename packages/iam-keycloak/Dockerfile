@@ -1,6 +1,6 @@
 # Production mode, optimized image: build-time options are applied once here (kc.sh build) instead of being
 # recomputed on every start as in development mode (start-dev). Started with kc.sh start --optimized (compose.yml).
-FROM quay.io/keycloak/keycloak:26.8.1
+FROM quay.io/keycloak/keycloak:26.8.4
 
 # PostgreSQL (address and credentials given at start) and local cache: a single node.
 ENV KC_DB=postgres \

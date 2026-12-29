@@ -7,7 +7,7 @@ import { createAgentRuns } from '../src/conversations/application/agent-runs.ts'
 import { createConversations } from '../src/conversations/application/conversations.ts';
 import type { TokenSource } from '../src/conversations/application/ports.ts';
 import { createIdentity } from '../src/identity/application/identity.ts';
-import type { AgentTokenVault, ServiceAccount, TokenVerifier } from '../src/identity/application/ports.ts';
+import { type AgentTokenVault, PersonTokenRefused, type ServiceAccount, type TokenVerifier } from '../src/identity/application/ports.ts';
 import { inMemoryConversations, inMemoryMessages } from './in-memory-stores.ts';
 
 // Simulated authorization server: only "marie-token" is valid, issued for the chat API.
@@ -21,6 +21,7 @@ const verifier: TokenVerifier = {
 const serviceAccount: ServiceAccount = {
     token: async scope => `chat-api-token${scope ? `-for-${scope}` : ''}`,
     exchange: async (personToken, scope) => {
+        if (personToken === 'ended-session-token') throw new PersonTokenRefused('exchange refused');
         if (personToken !== 'marie-token') throw new Error('exchange refused');
         return `${personToken}-for-${scope}`;
     }
@@ -45,6 +46,10 @@ describe('identity', () => {
     });
     it('reports the catalog unavailable when the token cannot be exchanged', async () => {
         await assert.rejects(identity().registryToken('other-token'), { code: 'catalog_unavailable' });
+    });
+    it('asks to sign in again when the session of the person has ended', async () => {
+        await assert.rejects(identity().registryToken('ended-session-token'), { code: 'not_signed_in' });
+        await assert.rejects(identity().personTokenFor({ personAudience: 'leave-api' }, 'ended-session-token'), { code: 'not_signed_in' });
     });
     it('asks to sign in without a token, or with a token the authorization server did not issue for the chat', async () => {
         await assert.rejects(identity().authenticate(undefined), { code: 'not_signed_in' });

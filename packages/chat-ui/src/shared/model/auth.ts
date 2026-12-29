@@ -6,5 +6,6 @@ const config = await readConfig();
 const auth = createOidcAuth({ authority: config.oidcAuthority, clientId: config.oidcClientId, homePath: '/' });
 
 export const { start, currentUser } = auth;
+export const authFetch = auth.fetch;
 export const login = () => auth.signIn();
 export const logout = () => auth.signOut();

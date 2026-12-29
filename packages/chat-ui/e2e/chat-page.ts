@@ -47,7 +47,16 @@ export async function signOut(page: Page): Promise<void> {
 }
 
 /** Keycloak sign-in form, where the chat sends any person not signed in. */
-const signInForm = (page: Page) => page.locator('#kc-login');
+export const signInForm = (page: Page) => page.locator('#kc-login');
+
+/** Signs the person out as another app of the company does: at Keycloak, in another tab of the same browser. */
+export async function signOutElsewhere(page: Page): Promise<void> {
+    const otherApp = await page.context().newPage();
+    await otherApp.goto('http://keycloak.chat.local:8180/realms/agents/protocol/openid-connect/logout');
+    await otherApp.locator('#kc-logout').click();
+    await expect(otherApp.getByRole('heading', { name: 'You are logged out' })).toBeVisible();
+    await otherApp.close();
+}
 
 export const agentCard = (page: Page) => page.getByTestId('agent-card');
 export const agentMessages = (page: Page) => page.getByTestId('agent-message');

@@ -1,7 +1,7 @@
 // Client of the chat API, called on relative paths (Vite proxy in development, nginx in the image), with the person's
 // token; only the API reaches the agents.
 import i18n from 'i18next';
-import { currentUser, login } from '../model/auth.ts';
+import { authFetch, currentUser } from '../model/auth.ts';
 import type { AgentChoice, AppLink, ConversationPage, ConversationSummary, Me, PageRequest, Preferences, StoredMessage } from './types.ts';
 
 export class ApiError extends Error {
@@ -28,21 +28,16 @@ export async function errorOf(res: Response): Promise<ApiError> {
 
 /** Call of the API with the person's token; without a session, goes to sign in. A network failure becomes an ApiError. */
 export async function call(path: string, init: RequestInit = {}): Promise<Response> {
-    const user = await currentUser();
-    if (!user) {
-        await login();
-        throw new ApiError(401, 'not_signed_in', i18n.t('session.expired'));
-    }
     const headers = new Headers(init.headers);
-    headers.set('authorization', `Bearer ${user.access_token}`);
     // The chat's language, not the browser's list: they differ when the browser prefers a language the chat lacks.
     if (i18n.resolvedLanguage) headers.set('accept-language', i18n.resolvedLanguage);
     try {
-        const res = await fetch(path, { ...init, headers });
-        if (res.status === 401) await login();
-        return res;
+        return await authFetch(path, { ...init, headers });
     } catch (e) {
         if (e instanceof DOMException && e.name === 'AbortError') throw e;
+        // Without a session the page is leaving to sign in; a provider out of reach says nothing about the session.
+        const signedIn = await currentUser().then(Boolean, () => true);
+        if (!signedIn) throw new ApiError(401, 'not_signed_in', i18n.t('session.expired'));
         throw new ApiError(0, 'api_unavailable', i18n.t('session.apiUnreachable'));
     }
 }

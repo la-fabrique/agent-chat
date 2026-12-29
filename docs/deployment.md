@@ -131,6 +131,12 @@ Any OpenID Connect provider works if it offers:
 - **the client credentials grant**, with a `scope` that selects the audience of the token;
 - **standard token exchange** ([RFC 8693](https://www.rfc-editor.org/rfc/rfc8693)): an access token exchanged for
   another one, with a `scope` that selects its audience, keeping the person's claims;
+- optionally, **token introspection** ([RFC 7662](https://www.rfc-editor.org/rfc/rfc7662)), open to `chat-api`: without
+  it, a person whose session ended elsewhere may see the agents as unavailable until their token expires, instead of
+  being asked to sign in again. A provider that offers it must allow `chat-api` to introspect the web app's tokens:
+  otherwise it answers `active: false` for a valid token, and a token exchange it refuses for a wrong setting tells
+  people that sign-in is required though they are signed in, with `token exchange refused (400, invalid_request)` in the
+  logs of the chat API;
 - **one audience per token**: a token asked for a scope carries that scope's audience in `aud`, and only it.
 
 It needs:

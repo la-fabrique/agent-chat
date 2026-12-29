@@ -1,9 +1,9 @@
 ---
-status: accepted
+status: superseded
 date: 2026-12-11
 elements: [chatApi, keycloak, aiAgent, agentRegistry]
 supersedes: null
-superseded-by: null
+superseded-by: "0027"
 ---
 # 0020. The person's token, exchanged for the audience an agent declares
 

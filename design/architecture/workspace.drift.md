@@ -1,12 +1,10 @@
-# C4 drift — chatApi, chatUi
+# C4 drift — whole model
 
-Date: 2026-12-19. Scope: Chat API, Chat UI.
+Date: 2026-12-29. Scope: whole model.
+
+## Unmodelled
+- Landing site
+- Chat API → OpenTelemetry collector (OTLP/HTTP, off by default in Compose)
 
 ## Decisions
-- 0004 Per-agent authentication: unknown element `keycloak`
-- 0005 OpenBao for agent tokens: unknown element `keycloak`
-- 0008 Audience-restricted tokens through client scopes: unknown element `keycloak`
-- 0016 Links to other apps served by the chat API per Keycloak group: unknown element `keycloak`
-- 0017 Agents filtered per Keycloak group by the agent registry: unknown element `keycloak`
-- 0020 Person token exchanged for the audience an agent declares: unknown element `keycloak`
-- 0025 Only a message to the asking agent closes its question: supersedes 0009, which does not point back
+- 0025 Agent asks the person through a frontend tool; only a message to that agent closes its question: supersedes 0009, which does not point back

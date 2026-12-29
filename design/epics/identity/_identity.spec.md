@@ -3,7 +3,7 @@ name: Tell an agent who writes
 status: done
 milestone: C10
 priority: 1
-adr: [4, 8, 20]
+adr: [4, 8, 27]
 packages: [chat-api]
 ---
 

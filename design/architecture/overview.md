@@ -53,8 +53,9 @@ AI Chat: Marie, signed in with her own account, chats with the company's AI agen
 - Only a holder of the role `resource-editor` declares, changes or removes agents in the registry
   ([ADR 22](decisions/0022-the-resource-editor-role-writes-to-the-agent-registry.md)).
 - An agent that needs to know who writes declares an audience; the chat API sends it the person's token, exchanged
-  for that audience, in an HTTP header beside its own authentication
-  ([ADR 20](decisions/0020-person-token-exchanged-for-the-audience-an-agent-declares.md)).
+  for that audience, in an HTTP header beside its own authentication; when the provider says that token is no longer
+  active, the person signs in again
+  ([ADR 27](decisions/0027-a-token-no-longer-active-asks-the-person-to-sign-in-again.md)).
 
 ## Hypotheses to confirm
 
