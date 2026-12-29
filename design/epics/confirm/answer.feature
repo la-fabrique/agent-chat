@@ -141,14 +141,6 @@ Feature: Answer an agent's question
       Then the "Leave" agent is told Marie did not answer its question
       And Marie sees the question "Deduct the week from your January pay?" with the choices "Confirm" and "Cancel"
 
-    @todo
-    Scenario: A message that names no agent leaves the questions waiting
-      Given the "Payroll" agent is declared and deployed
-      And the "Leave" agent has asked Marie "Book leave from Dec 12 to Dec 16?" in a conversation with the "Leave" and "Payroll" agents
-      When Marie writes "Let me think" in that conversation
-      Then Marie sees the question "Book leave from Dec 12 to Dec 16?" with the choices "Confirm" and "Cancel"
-      And no agent replies
-
   @ADR-3
   Rule: The question and Marie's answer stay in the conversation
 

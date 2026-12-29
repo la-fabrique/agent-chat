@@ -21,15 +21,12 @@ This starts the chat with what a company provides: an identity provider (Keycloa
 
 ## 2. Get Docker Agent
 
-Agent Chat offers every agent a tool to ask the person a question, and the released Docker Agent refuses such tools
-(its [AG-UI server](https://docker.github.io/docker-agent/features/ag-ui/) requires `tools` to be empty).
-Build Docker Agent from the fork that accepts them, at the commit Agent Chat is tested with (a few minutes):
+Agent Chat offers every agent a tool to ask the person a question, and sends it the files the person attaches.
+The [AG-UI server](https://docker.github.io/docker-agent/features/ag-ui/) of Docker Agent accepts both from 1.172.0.
+Pull the release Agent Chat is tested with:
 
 ```bash
-docker build -t docker-agent:ag-ui-attachments \
-  --build-arg GIT_TAG=ag-ui-attachments \
-  --build-arg GIT_COMMIT=079b14ad12fa36052a30642f7570b27ebc0c3c37 \
-  https://github.com/la-fabrique/docker-agent.git#079b14ad12fa36052a30642f7570b27ebc0c3c37
+docker pull docker/docker-agent:1.174.0
 ```
 
 ## 3. Write the agent
@@ -62,7 +59,7 @@ tools with `toolsets`: [tools](https://docker.github.io/docker-agent/configurati
 export ANTHROPIC_API_KEY=…
 docker run -d --name leave --network "$(basename "$PWD")_default" \
   -v "$PWD/leave/agent.yaml:/agent.yaml:ro" -e ANTHROPIC_API_KEY \
-  docker-agent:ag-ui-attachments serve ag-ui /agent.yaml \
+  docker/docker-agent:1.174.0 serve ag-ui /agent.yaml \
   --listen 0.0.0.0:8080 --auth-token my-leave-token
 ```
 

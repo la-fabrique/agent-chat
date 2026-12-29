@@ -8,9 +8,13 @@ import {
     chooseAgent,
     conversationAgents,
     conversationIdOf,
-    nameAgents,
+    isReplying,
+    messageBox,
+    nameAgent,
+    otherAgents,
     replyAuthors,
-    sendText,
+    sendMessage,
+    typeInMessage,
     userMessages,
     waitForResponseEnd
 } from '../chat-page.ts';
@@ -22,22 +26,39 @@ async function startWith(chat: ChatWorld, titles: string[]): Promise<Page> {
     const page = await chat.page('Marie');
     const [first, ...others] = titles.map(title => chat.agentId(title));
     await chooseAgent(page, first ?? '');
+    chat.lastNamed = [];
     for (const agent of others) await addAgent(page, agent);
     return page;
 }
 
-/** Writes to the agents named, in the conversation shown. */
-async function writeToNamed(chat: ChatWorld, page: Page, text: string, titles: string[]): Promise<void> {
-    await nameAgents(
-        page,
-        titles.map(title => chat.agentId(title))
-    );
-    await sendText(page, text);
-    chat.lastSent = text;
+/**
+ * Empties the message box. Once the agents have replied, the chat puts back the names of the last message: they are
+ * waited for, or they would come after.
+ */
+export async function emptyMessageBox(chat: ChatWorld): Promise<void> {
+    const page = await chat.page('Marie');
+    if (!(await isReplying(page))) await expect(messageBox(page)).toHaveValue(chat.lastNamed.map(title => `@${title} `).join(''));
+    await messageBox(page).fill('');
+}
+
+/** Sends the message written in the conversation shown, and keeps what it says and whom it names. */
+export async function sendWritten(chat: ChatWorld, titles: string[]): Promise<void> {
+    const page = await chat.page('Marie');
+    chat.lastSent = (await messageBox(page).inputValue()).trim();
     chat.lastNamed = titles;
+    await sendMessage(page);
     await expect(page).toHaveURL(/\/conversations\//);
     const id = conversationIdOf(page);
     if (!chat.conversations.includes(id)) chat.conversations.push(id);
+}
+
+/** Writes to the agents, named in the message, in the conversation shown. */
+export async function writeToNamed(chat: ChatWorld, page: Page, text: string, titles: string[]): Promise<void> {
+    await waitForResponseEnd(page);
+    await emptyMessageBox(chat);
+    for (const title of titles) await nameAgent(page, chat.agentId(title));
+    await typeInMessage(page, text);
+    await sendWritten(chat, titles);
 }
 
 /** The agents that replied to Marie's last message, in the order of the thread, once every reply ended. */
@@ -117,4 +138,32 @@ Then('the {string} agent receives the earlier messages of the conversation with 
 
 Then('she sees that the conversation holds the {string} and {string} agents', async ({ chat }, first: string, second: string) => {
     await expect(conversationAgents(await chat.page('Marie'))).toHaveText([first, second]);
+});
+
+Then(
+    'the header shows the {string}, {string} and {string} agents, then {string}',
+    async ({ chat }, first: string, second: string, third: string, others: string) => {
+        const page = await chat.page('Marie');
+        await expect(conversationAgents(page)).toHaveText([first, second, third]);
+        await expect(otherAgents(page)).toHaveText(others);
+    }
+);
+
+Given(
+    'Marie has started a conversation with the {string} and {string} agents by writing to the {string} agent only',
+    async ({ chat }, first: string, second: string, written: string) => {
+        await writeToNamed(chat, await startWith(chat, [first, second]), QUESTION, [written]);
+        await waitForResponseEnd(await chat.page('Marie'));
+    }
+);
+
+When('Marie writes to the {string}, {string} and {string} agents in that conversation', async ({ chat }, first: string, second: string, third: string) => {
+    const page = await chat.page('Marie');
+    const titles = [first, second, third];
+    for (const title of titles) await addAgent(page, chat.agentId(title));
+    await writeToNamed(chat, page, QUESTION, titles);
+});
+
+Then('the conversation holds only the {string} agent', async ({ chat }, title: string) => {
+    await expect(conversationAgents(await chat.page('Marie'))).toHaveText([title]);
 });

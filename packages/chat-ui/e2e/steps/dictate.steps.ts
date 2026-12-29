@@ -1,11 +1,11 @@
 // Chat browser steps: Marie dictates her message through the browser's speech recognition (a double, see
 // speech-double.ts), reads it in the message box, and sends it, or lets the chat send it as soon as she stops.
 import { expect, type Page } from '@playwright/test';
-import { ensureAgent, sendText, signIn, signOut } from '../chat-page.ts';
+import { saidTo } from '../../../dev-test-agent/steps/clients/agent-mock.ts';
+import { ensureAgent, messageBox, sendText, signIn, signOut } from '../chat-page.ts';
 import { type SpeechSetup, say, setUpSpeech, speechRecord } from '../speech-double.ts';
 import { type ChatWorld, Given, Then, When } from './fixtures.ts';
 
-const messageBox = (page: Page) => page.getByRole('textbox', { name: 'Message' });
 const microphone = (page: Page) => page.getByTestId('dictation-start');
 const listeningNotice = (page: Page) => page.getByTestId('dictation-listening');
 const problem = (page: Page) => page.getByTestId('dictation-problem');
@@ -99,10 +99,6 @@ Given("Marie's browser is in a language it cannot recognise on her computer", as
     await setUp(chat, { language: 'eu-ES' });
 });
 
-Given('Marie has typed {string} in the message box', async ({ chat }, text: string) => {
-    await messageBox(await chat.page('Marie')).fill(text);
-});
-
 Given('Marie has dictated {string}', async ({ chat }, text: string) => {
     await dictate(chat, text);
 });
@@ -181,7 +177,8 @@ Then('nothing is sent to the {string} agent', async ({ chat }, title: string) =>
 });
 
 Then('the {string} agent receives {string}', async ({ chat }, title: string, text: string) => {
-    await expect.poll(async () => (await chat.runsOf(title)).at(-1)?.messages.at(-1)?.content).toBe(text);
+    // What the others said may be quoted to the agent before the message itself.
+    await expect.poll(async () => saidTo((await chat.runsOf(title)).at(-1)?.messages ?? []).at(-1)).toBe(text);
 });
 
 Then('the chat still sends as soon as she stops dictating', async ({ chat }) => {

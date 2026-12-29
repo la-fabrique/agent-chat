@@ -34,9 +34,9 @@ Authorization: Bearer <token>                only when your agent declares an au
 
 > [!IMPORTANT]
 > Your agent must accept a run whose `tools` is not empty, even if it never calls `ask_person`. An AG-UI server that
-> refuses frontend tools fails every run: the released Docker Agent (1.170.1) answers
+> refuses frontend tools fails every run: Docker Agent up to 1.170.1 answers
 > `400 tools: frontend tools are not supported` ([its AG-UI docs](https://docker.github.io/docker-agent/features/ag-ui/)). See
-> [build the agent](../tutorial.md#2-get-docker-agent).
+> [get Docker Agent](../tutorial.md#2-get-docker-agent).
 
 ### Messages
 

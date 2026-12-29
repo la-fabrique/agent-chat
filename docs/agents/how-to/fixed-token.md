@@ -7,10 +7,10 @@ Your agent accepts only requests with `Authorization: Bearer <token>`; Agent Cha
 
 Before you start: the vault is set up for Agent Chat ([deployment](../../deployment.md#openbao)).
 
-1. **Your agent checks the token.** With Docker Agent (the build of the [tutorial](../tutorial.md#2-get-docker-agent)):
+1. **Your agent checks the token.** With Docker Agent (the release of the [tutorial](../tutorial.md#2-get-docker-agent)):
 
    ```bash
-   docker run … docker-agent:ag-ui-attachments serve ag-ui /agent.yaml \
+   docker run … docker/docker-agent:1.174.0 serve ag-ui /agent.yaml \
      --listen 0.0.0.0:8080 --auth-token "$LEAVE_TOKEN"
    ```
 

@@ -87,7 +87,7 @@ export class ScenarioWorld extends AgentsWorld {
         return this.send(person, title, { id: randomUUID(), text, files }, randomUUID());
     }
 
-    /** Writes in a conversation of the scenario without naming an agent: its only agent replies, or none of several. */
+    /** Writes in a conversation of the scenario without naming an agent: its only agent replies, or the chat refuses it. */
     async writeIn(person: string, conversationId: string, text: string): Promise<Reply> {
         const titles = this.agentsOf(conversationId);
         if (titles.length === 1) return this.write(person, this.agentOfConversation(conversationId), text, conversationId);

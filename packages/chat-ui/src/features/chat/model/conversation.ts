@@ -11,7 +11,8 @@ export type ChatMessage = StoredMessage;
 
 /**
  * `threadId` is chosen by the web app before the first message; `id` is known once the chat saved a message in the
- * conversation, when an agent started its first reply. `agents`: the agents it holds, in the order they joined.
+ * conversation, when an agent started its first reply. `agents`: the agents it holds, in the order they joined;
+ * `chosen`: the ones Marie chose and has not written to yet.
  * `failures`: what each agent said when its last reply failed. `replyFrom`: where each agent's reply to what Marie last
  * sent it starts in `messages`, since an agent may have written after its question before she answered it, and another
  * agent may still be replying to what she sent before; unknown in a reopened conversation. `writings`: the run followed
@@ -22,6 +23,7 @@ export type Conversation = {
     id?: string;
     title?: string;
     agents: ConversationAgent[];
+    chosen: ConversationAgent[];
     messages: ChatMessage[];
     failures: Record<string, string>;
     replyFrom: Record<string, number>;
@@ -36,9 +38,10 @@ export type Conversation = {
  */
 type Writing = { run?: string; open: Record<string, string>; after?: string; thought?: Record<string, true>; reasoning?: string };
 
-export const newConversation = (agents: ConversationAgent[] = []): Conversation => ({
+export const newConversation = (chosen: ConversationAgent[] = []): Conversation => ({
     threadId: crypto.randomUUID(),
-    agents,
+    agents: [],
+    chosen,
     messages: [],
     failures: {},
     replyFrom: {},
@@ -50,18 +53,13 @@ export const fromHistory = (id: string, summary: { title: string; agents: Conver
     id,
     title: summary.title,
     agents: summary.agents,
+    chosen: [],
     messages,
     failures: {},
     replyFrom: {},
     writings: {},
     listed: true
 });
-
-/** An agent joins the conversation once. */
-export function withAgent(conversation: Conversation, agent: ConversationAgent): Conversation {
-    if (conversation.agents.some(a => a.agent === agent.agent)) return conversation;
-    return { ...conversation, agents: [...conversation.agents, agent] };
-}
 
 /**
  * Marie has written in the conversation, or answered a question an agent asked in its greeting: an agent that speaks
@@ -82,7 +80,7 @@ export const asksPerson = (event: RunEvent): boolean => event.type === 'TOOL_CAL
 
 /**
  * A question waits for Marie until she answers it or writes a new message to the agent that asked it instead: a
- * message to another agent, or to none, leaves it waiting.
+ * message to another agent leaves it waiting.
  */
 export function isWaiting(conversation: Conversation, questionId: string): boolean {
     const index = conversation.messages.findIndex(m => m.id === questionId);
@@ -166,11 +164,10 @@ const withWriting = (conversation: Conversation, agent: string, writing: Writing
     writings: { ...conversation.writings, [agent]: writing }
 });
 
-/** Applies an event of the agent's run; an event of a run that reaches no agent only names the conversation. */
-export function applyEvent(conversation: Conversation, event: RunEvent, agent?: string): Conversation {
+/** Applies an event of the agent's run. */
+export function applyEvent(conversation: Conversation, event: RunEvent, agent: string): Conversation {
     const saved = conversationEventOf(event);
     if (saved) return { ...conversation, id: saved.conversationId, title: saved.title, listed: saved.listed };
-    if (agent === undefined) return conversation;
     if (event.type === 'RUN_STARTED') return withWriting(conversation, agent, { run: 'runId' in event ? event.runId : undefined, open: {} });
     if (event.type === 'TEXT_MESSAGE_START' && 'messageId' in event)
         return writeReply(stopThinking(conversation, agent), agent, { id: event.messageId, delta: '' });

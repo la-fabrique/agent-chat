@@ -6,6 +6,7 @@ import type { CatalogAgent } from '../src/agent-catalog/index.ts';
 import { createAgentRuns } from '../src/conversations/application/agent-runs.ts';
 import { createConversations } from '../src/conversations/application/conversations.ts';
 import { quoteBlock } from '../src/conversations/domain/agent-view.ts';
+import { newMessage } from '../src/conversations/domain/message.ts';
 import { ChatError } from '../src/shared/errors.ts';
 import { inMemoryConversations, inMemoryMessages } from './in-memory-stores.ts';
 
@@ -71,10 +72,12 @@ function scriptedAgents() {
 describe('several agents in a conversation', () => {
     let agents: ReturnType<typeof scriptedAgents>;
     let offered: CatalogAgent[];
+    let messages: ReturnType<typeof inMemoryMessages>;
     let chat: { runs: ReturnType<typeof createAgentRuns>; conversations: ReturnType<typeof createConversations> };
     beforeEach(() => {
         agents = scriptedAgents();
         offered = [agentAt('leave', 'Leave'), agentAt('payroll', 'Payroll')];
+        messages = inMemoryMessages();
         let tick = 0;
         const find = async (_token: string, agent: string) => {
             const found = offered.find(a => a.agent === agent);
@@ -84,7 +87,7 @@ describe('several agents in a conversation', () => {
         const deps = {
             catalog: { list: async () => offered, find },
             store: inMemoryConversations(),
-            messages: inMemoryMessages(),
+            messages,
             tokens: { agentToken: async () => undefined, personTokenFor: async () => undefined },
             clock: { now: () => new Date(Date.UTC(2026, 11, 19) + ++tick * 1000) },
             ids: { next: randomUUID }
@@ -112,6 +115,8 @@ describe('several agents in a conversation', () => {
         await Promise.all(streams.map(drain));
         return sent;
     };
+    /** A message to no agent, as the chat kept them before it refused them. */
+    const keepUnnamed = (threadId: string, text: string) => messages.startTurn(threadId, newMessage({ id: randomUUID(), text, files: [] }, []), []);
     const conversationWith = async (...held: string[]) => {
         const id = randomUUID();
         for (const agent of held) await chat.conversations.addAgent(marie, id, agent);
@@ -158,19 +163,12 @@ describe('several agents in a conversation', () => {
         const ids = (await chat.conversations.history(marie, id)).slice(1).map(m => m.id);
         assert.deepEqual(ids, ['leave:1', 'payroll:1']);
     });
-    it('keeps a message that names no agent without reaching any, and lists the conversation', async () => {
+    it('refuses a message that names no agent, keeps nothing of it, and leaves the conversation of another person unknown', async () => {
         const id = await conversationWith('leave', 'payroll');
-        const events = await drain(await chat.runs.note(marie, input(id, [message('Thanks')])));
-        assert.deepEqual(
-            events.map(e => e.type),
-            ['RUN_STARTED', 'CUSTOM', 'RUN_FINISHED']
-        );
-        assert.deepEqual(await shown(id), ['marie: Thanks']);
+        await assert.rejects(chat.runs.refuseUnnamed(marie, id), { code: 'no_agent_named', status: 400 });
+        await assert.rejects(chat.runs.refuseUnnamed(jean, id), { code: 'unknown_conversation' });
+        assert.deepEqual(await shown(id), []);
         assert.equal(agents.runsOf('leave').length + agents.runsOf('payroll').length, 0);
-        assert.deepEqual(
-            (await chat.conversations.list(marie, { archived: false })).conversations.map(c => c.title),
-            ['Thanks']
-        );
     });
     it('lets the person write to an agent while another one replies, and refuses the busy one', async () => {
         const id = await conversationWith('leave', 'payroll');
@@ -203,11 +201,11 @@ describe('several agents in a conversation', () => {
         await write(id, 'A week unpaid?', 'leave', 'payroll');
         assert.deepEqual(await shown(id), ['marie: A week unpaid?', 'leave: leave replies', 'payroll: Let']);
     });
-    it('quotes to an agent the turns it did not take part in, each with its author, and names every author', async () => {
+    it('quotes to an agent the turns it did not take part in, an old message to no agent included, each with its author, and names every author', async () => {
         const id = await conversationWith('leave', 'payroll');
         agents.behave('leave', { reply: 'You have 12 days left' });
         await write(id, 'How many days?', 'leave');
-        await drain(await chat.runs.note(marie, input(id, [message('Thanks')])));
+        await keepUnnamed(id, 'Thanks');
         await write(id, 'And over two weeks?', 'payroll');
         const quoted = quoteBlock([
             { author: 'Marie', text: 'How many days?' },
@@ -233,13 +231,12 @@ describe('several agents in a conversation', () => {
             ]
         );
     });
-    it("leaves an agent's question waiting while the person writes to another agent or to none, and closes it with a message to that agent", async () => {
+    it("leaves an agent's question waiting while the person writes to another agent, and closes it with a message to that agent", async () => {
         const id = await conversationWith('leave', 'payroll');
         agents.behave('leave', { reply: 'Let me check', ask: { question: 'Book Monday?', choices: ['Yes', 'No'] } });
         await write(id, 'Book me Monday off', 'leave');
         agents.behave('leave', { reply: 'Booked' });
         await write(id, 'How much does the week cost?', 'payroll');
-        await drain(await chat.runs.note(marie, input(id, [message('Thanks')])));
         await drain(await answer('leave', id, 'Yes'));
         assert.equal((await chat.conversations.history(marie, id)).find(m => m.question)?.question?.answer, 'Yes');
         agents.behave('leave', { reply: 'Let me check', ask: { question: 'Book Tuesday?', choices: ['Yes', 'No'] } });

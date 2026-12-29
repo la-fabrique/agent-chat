@@ -12,9 +12,6 @@ import { applyEvent, asksPerson, type Conversation, conversationEventOf, endsRun
 const MAX_RESUMES = 3;
 const RESUME_DELAY_MS = 500;
 
-/** Key of the stream of a message that names no agent. */
-const NO_AGENT = '';
-
 export const messageOf = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const isAbort = (e: unknown) => e instanceof DOMException && e.name === 'AbortError';
 const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
@@ -24,7 +21,7 @@ const wait = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
  * event for a reply looked for when reopening; `stopped` once Marie stopped it, so that its closing is not taken for
  * a cut.
  */
-export type Following = { agent?: string; controller: AbortController; shown: boolean; stopped: boolean };
+export type Following = { agent: string; controller: AbortController; shown: boolean; stopped: boolean };
 
 export type RepliesOptions = {
     /** Last known state, read by the asynchronous actions without waiting for the next render. */
@@ -46,16 +43,15 @@ export function useReplies({ current, update, onCreated, onSaved, onError }: Rep
     const refresh = useCallback(() => {
         const shown = [...active.current.values()].filter(f => f.shown);
         setStreaming(shown.length > 0);
-        setWriting(shown.flatMap(f => (f.agent === undefined ? [] : [f.agent])));
+        setWriting(shown.map(f => f.agent));
     }, []);
 
     /** Takes the place of the stream followed for this agent, if any. */
     const begin = useCallback(
-        (agent: string | undefined, shown = true): Following => {
-            const key = agent ?? NO_AGENT;
-            active.current.get(key)?.controller.abort();
+        (agent: string, shown = true): Following => {
+            active.current.get(agent)?.controller.abort();
             const following = { agent, controller: new AbortController(), shown, stopped: false };
-            active.current.set(key, following);
+            active.current.set(agent, following);
             refresh();
             return following;
         },
@@ -68,7 +64,7 @@ export function useReplies({ current, update, onCreated, onSaved, onError }: Rep
         refresh();
     }, [refresh]);
 
-    const owns = useCallback((following: Following) => active.current.get(following.agent ?? NO_AGENT) === following, []);
+    const owns = useCallback((following: Following) => active.current.get(following.agent) === following, []);
 
     /** Follows a reply to its end, following it again while the stream is cut; true once at least one event came. */
     const follow = useCallback(
@@ -92,11 +88,11 @@ export function useReplies({ current, update, onCreated, onSaved, onError }: Rep
                 if (saved?.listed && !wasListed) onCreated(saved.conversationId);
             };
             const options = { onEvent, signal: following.controller.signal };
-            const unfinished = (end: StreamEnd) => owns(following) && !ended && !following.stopped && end !== 'none' && agent !== undefined;
+            const unfinished = (end: StreamEnd) => owns(following) && !ended && !following.stopped && end !== 'none';
             try {
                 let end = await open(options);
                 let resumed = false;
-                for (let attempt = 1; unfinished(end) && agent !== undefined; attempt++) {
+                for (let attempt = 1; unfinished(end); attempt++) {
                     if (attempt > MAX_RESUMES) throw new Error(i18n.t('chat.streamLost'));
                     await wait(RESUME_DELAY_MS);
                     if (owns(following)) end = await followReply(agent, current.current.threadId, options);
@@ -116,7 +112,7 @@ export function useReplies({ current, update, onCreated, onSaved, onError }: Rep
                 }
             } finally {
                 if (owns(following)) {
-                    active.current.delete(agent ?? NO_AGENT);
+                    active.current.delete(agent);
                     refresh();
                     if (received) onSaved();
                 }
@@ -129,11 +125,11 @@ export function useReplies({ current, update, onCreated, onSaved, onError }: Rep
     /** Resolves once the agent's reply is stopped, or every reply when none is named; what was written stays shown. */
     const stop = useCallback(
         async (agent?: string) => {
-            const followed = [...active.current.values()].filter(f => f.agent !== undefined && (agent === undefined || f.agent === agent));
+            const followed = [...active.current.values()].filter(f => agent === undefined || f.agent === agent);
             await Promise.all(
                 followed.map(async following => {
                     following.stopped = true;
-                    if (following.agent !== undefined) await api.stop(current.current.threadId, following.agent);
+                    await api.stop(current.current.threadId, following.agent);
                 })
             ).catch((e: unknown) => onError(messageOf(e)));
         },

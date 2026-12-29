@@ -102,7 +102,7 @@
       "from": "chatUi",
       "to": "chatApi",
       "external": false,
-      "code": "packages/chat-ui/src/shared/api/events.ts:34",
+      "code": "packages/chat-ui/src/shared/api/events.ts:66",
       "model": "systems/ai-chat.json#/model/relationships/2",
       "summary": "chatUi sends messages and follows replies over HTTPS/JSON and SSE"
     },
@@ -111,7 +111,7 @@
       "from": "chatUi",
       "to": "chatApi",
       "external": false,
-      "code": "packages/chat-ui/src/shared/api/client.ts:93",
+      "code": "packages/chat-ui/src/shared/api/client.ts:70",
       "model": "systems/ai-chat.json#/model/relationships/3",
       "summary": "chatUi reads the person's links to other apps"
     },
@@ -120,7 +120,7 @@
       "from": "chatUi",
       "to": "chatApi",
       "external": false,
-      "code": "packages/chat-ui/src/shared/api/client.ts:101",
+      "code": "packages/chat-ui/src/shared/api/client.ts:78",
       "model": "systems/ai-chat.json#/model/relationships/4",
       "summary": "chatUi adds an agent to a conversation"
     },
@@ -452,7 +452,7 @@
         "aiAgent"
       ],
       "model": null,
-      "summary": "accepted, consistent with the model"
+      "summary": "superseded, consistent with the model"
     },
     {
       "status": "consistent",
@@ -497,6 +497,34 @@
         "identityProvider",
         "aiAgent",
         "agentRegistry"
+      ],
+      "model": null,
+      "summary": "accepted, consistent with the model"
+    },
+    {
+      "status": "consistent",
+      "adr": "design/architecture/decisions/0028-agents-named-by-their-full-name-in-the-message.md",
+      "elements": [
+        "aiChat",
+        "chatUi",
+        "chatApi",
+        "chatDb",
+        "agentRegistry",
+        "aiAgent"
+      ],
+      "model": null,
+      "summary": "superseded, consistent with the model"
+    },
+    {
+      "status": "consistent",
+      "adr": "design/architecture/decisions/0029-an-agent-joins-with-the-first-message-sent-to-it.md",
+      "elements": [
+        "aiChat",
+        "chatUi",
+        "chatApi",
+        "chatDb",
+        "agentRegistry",
+        "aiAgent"
       ],
       "model": null,
       "summary": "accepted, consistent with the model"

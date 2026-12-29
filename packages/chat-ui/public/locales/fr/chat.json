@@ -41,20 +41,27 @@
         "loading": "Chargement des agents…",
         "none": "Aucun agent n'est disponible : il en faut un pour écrire.",
         "choose": "Choisir un agent",
-        "add": "Ajouter un agent"
+        "offered": "Autres agents",
+        "held": "Agents de la conversation",
+        "others_one": "{{count}} autre agent : {{names}}",
+        "others_many": "{{count}} autres agents : {{names}}",
+        "others_other": "{{count}} autres agents : {{names}}",
+        "name": "Nommer un agent"
     },
     "composer": {
         "writeTo": "Écrire à {{name}}…",
+        "writeToOrAdd": "Écrire à {{name}}, ou taper @ pour ajouter un agent…",
         "chooseAgent": "Choisissez un agent pour écrire",
         "message": "Message",
         "stop": "Arrêter",
         "send": "Envoyer",
         "hint": "Entrée pour envoyer, Maj+Entrée pour aller à la ligne. Les réponses d'un agent peuvent contenir des erreurs.",
-        "writeToNone": "Écrire sans nommer d'agent…",
+        "nameAgent": "Tapez @ pour nommer les agents à qui écrire…",
         "to": "Pour",
+        "removeAgent": "Enlever {{name}} du message",
         "stopAgent": "Arrêter {{name}}",
         "busy": "{{name}} rédige encore sa réponse",
-        "noneNamed": "Aucun agent nommé : personne ne répondra."
+        "noneNamed": "Tapez @ pour nommer un agent : un message qui n'en nomme aucun ne peut pas partir."
     },
     "dictation": {
         "start": "Dicter",

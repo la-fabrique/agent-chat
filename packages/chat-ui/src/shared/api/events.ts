@@ -1,8 +1,7 @@
 // Stream of an agent's reply, read by the AG-UI client: the run started by a message or by the answer to the agent's
 // question, or the agent's reply in progress followed again after a cut, from its start, without sending the message
-// to the agent again. A message reaches each agent it names in a run of its own; a message that names none goes in a
-// run of the conversation, which reaches no agent. Requests go through the API client, for the person's token and the
-// API's reasons of refusal.
+// to the agent again. A message reaches each agent it names in a run of its own. Requests go through the API client, for
+// the person's token and the API's reasons of refusal.
 import { type ContentPart, HttpAgent, type RunAgentInput } from '@ag-ui/client';
 import { ApiError, call, errorOf } from './client.ts';
 import type { OutgoingFile, RunEvent } from './types.ts';
@@ -26,12 +25,6 @@ class ReplyFollower extends HttpAgent {
 /** The message as a run of the agent: the conversation is the thread, the person's message its only message. */
 export function runAgent(agent: string, conversationId: string, message: SentMessage, options: StreamOptions): Promise<StreamEnd> {
     return agentRun(agent, runInput(conversationId, [userMessage(message)]), options);
-}
-
-/** The message as a run of the conversation, which keeps it without reaching any agent. */
-export function writeToNoAgent(conversationId: string, message: SentMessage, options: StreamOptions): Promise<StreamEnd> {
-    const url = `/api/conversations/${encodeURIComponent(conversationId)}/ag-ui`;
-    return follow(new HttpAgent({ url, fetch: apiFetch(options) }), runInput(conversationId, [userMessage(message)]), options.onEvent);
 }
 
 type SentMessage = { id: string; text: string; files?: OutgoingFile[] };

@@ -20,7 +20,7 @@ import { answerTurn, type ChatMessage, givenId, openingTurn, type SentMessage, t
 import type { IdGenerator } from './ports.ts';
 
 /** The person's message as the web app sends it, its files accepted. */
-export function sentMessage(input: RunInput, ids: IdGenerator): SentMessage {
+function sentMessage(input: RunInput, ids: IdGenerator): SentMessage {
     const sent = lastUserMessage(input);
     if (!sent?.files) throw new ChatError('invalid_run');
     return { ...sent, files: acceptedFiles(sent.files, ids.next) };

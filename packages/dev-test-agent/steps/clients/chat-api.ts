@@ -75,7 +75,7 @@ export class ChatApi {
         return this.run(agent, conversationId, { id: randomUUID(), role: 'tool', toolCallId: questionId, content: choice });
     }
 
-    /** Sends a message that names no agent, in a run that reaches none; returns its stream. */
+    /** Sends a message that names no agent to the conversation itself, which the chat refuses. */
     async writeToNoAgent(conversationId: string, message: UserMessage): Promise<AsyncGenerator<ReplyEvent>> {
         const sent = { id: message.id, role: 'user', content: contentOf(message) };
         return eventsOf(await this.send('POST', `/api/conversations/${conversationId}/ag-ui`, runInput(conversationId, [sent])));

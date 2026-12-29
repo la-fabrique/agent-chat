@@ -7,19 +7,19 @@
 // Every run checks that the agent is still in the catalog: suspended or removed, it is not reached.
 // A run without any message lets an agent that speaks first greet the person before they write: the chat sends it the
 // opening message the agent declares, which the person never sees.
-// A message that names no agent is kept in a run that reaches none.
+// A message that names no agent is refused, and not kept.
 import { type AgentCredentials, type AgUiClient, isOpening, type RunEvent, type RunInput, toThread, withChatTools } from '../../ag-ui-client/index.ts';
 import type { AgentCatalog, CatalogAgent } from '../../agent-catalog/index.ts';
 import { ChatError } from '../../shared/errors.ts';
 import type { Language } from '../../shared/language.ts';
 import { viewFor } from '../domain/agent-view.ts';
-import { agentOf, type Conversation, isConversationId, isOwnedBy, titleOf } from '../domain/conversation.ts';
+import { agentOf, type Conversation, isConversationId, isOwnedBy } from '../domain/conversation.ts';
 import type { FileContent } from '../domain/file.ts';
-import { type ChatMessage, inNamedOrder, newMessage, type Turn, titleSource } from '../domain/message.ts';
+import { inNamedOrder, type Turn } from '../domain/message.ts';
 import { createLiveRuns, type RunSlot } from './live-runs.ts';
 import type { Clock, ConversationStore, IdGenerator, MessageStore, TokenSource } from './ports.ts';
-import { conversationEvent, createReplyRelay, type SentRun } from './reply-relay.ts';
-import { openingFor, sentMessage, toAgentMessages, turnFor } from './turns.ts';
+import { createReplyRelay, type SentRun } from './reply-relay.ts';
+import { openingFor, toAgentMessages, turnFor } from './turns.ts';
 
 type CallerLike = { person: { username: string; name: string }; token: string };
 
@@ -112,23 +112,12 @@ export function createAgentRuns<S extends CallerLike>(deps: {
     }
 
     /**
-     * Keeps a message of the person that names no agent, in a run that ends at once: no agent replies. Such a message
-     * is always a new one; the agents read it quoted in the next message that names them.
+     * Refuses a message sent to the conversation instead of one of its agents: among several, nobody would answer it.
+     * The person is told so only about a conversation of their own.
      */
-    async function note(caller: S, input: RunInput): Promise<AsyncGenerator<RunEvent>> {
-        const { threadId, runId } = input;
-        await owned(caller.person.username, threadId);
-        const sent = sentMessage(input, ids);
-        const stored: ChatMessage[] = await messages.list(threadId);
-        if (stored.some(m => m.id === sent.id)) throw new ChatError('invalid_run');
-        const message = newMessage(sent, []);
-        const conversation = await store.resume(threadId, { title: titleOf(titleSource(message)), listed: true, at: clock.now() });
-        await messages.startTurn(threadId, message, sent.files);
-        return (async function* () {
-            yield { type: 'RUN_STARTED', threadId, runId };
-            yield conversationEvent(conversation);
-            yield { type: 'RUN_FINISHED', threadId, runId };
-        })();
+    async function refuseUnnamed(caller: S, conversationId: string): Promise<never> {
+        await owned(caller.person.username, conversationId);
+        throw new ChatError('no_agent_named');
     }
 
     /** The agent's run in progress, from its start; undefined when the agent is not writing in the conversation. */
@@ -147,5 +136,5 @@ export function createAgentRuns<S extends CallerLike>(deps: {
         await owned(owner, slot.conversationId);
     }
 
-    return { run, note, follow, stop };
+    return { run, refuseUnnamed, follow, stop };
 }

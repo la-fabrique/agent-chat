@@ -41,20 +41,26 @@
         "loading": "Loading the agents…",
         "none": "No agent is available: you need one to write.",
         "choose": "Choose an agent",
-        "add": "Add an agent"
+        "offered": "Other agents",
+        "held": "Agents of the conversation",
+        "others_one": "{{count}} other agent: {{names}}",
+        "others_other": "{{count}} other agents: {{names}}",
+        "name": "Name an agent"
     },
     "composer": {
         "writeTo": "Write to {{name}}…",
+        "writeToOrAdd": "Write to {{name}}, or type @ to add an agent…",
         "chooseAgent": "Choose an agent to write",
         "message": "Message",
         "stop": "Stop",
         "send": "Send",
         "hint": "Enter to send, Shift+Enter for a new line. An agent's replies may contain mistakes.",
-        "writeToNone": "Write without naming an agent…",
+        "nameAgent": "Type @ to name the agents you write to…",
         "to": "For",
+        "removeAgent": "Remove {{name}} from the message",
         "stopAgent": "Stop {{name}}",
         "busy": "{{name}} is still writing its reply",
-        "noneNamed": "No agent named: no one will reply."
+        "noneNamed": "Type @ to name an agent: a message that names none cannot be sent."
     },
     "dictation": {
         "start": "Dictate",

@@ -31,7 +31,7 @@ export class ChatWorld {
     readonly conversations: string[] = [];
     /** Last message the person sent, read back by the steps that depend on it. */
     lastSent: string | undefined;
-    /** Titles of the agents the last message named, in the order the scenario names them. */
+    /** Titles of the agents the last message named after an @, in the order the scenario names them. */
     lastNamed: string[] = [];
     /** Bytes of the last file the person downloaded. */
     downloaded: Buffer | undefined;
@@ -63,7 +63,7 @@ export class ChatWorld {
     }
 
     /** With an opening message, the agent speaks first; with groups, it is meant for their members only. */
-    async deployAgent(title: string, options: { openingMessage?: string; groups?: string[] } = {}): Promise<void> {
+    async deployAgent(title: string, options: { description?: string; openingMessage?: string; groups?: string[] } = {}): Promise<void> {
         const name = `${title.toLowerCase().replaceAll(/[^a-z0-9]+/g, '-')}-${randomUUID().slice(0, 8)}`;
         this.agents.set(title, name);
         await registry.deploy({ name, title, host: AGENT_HOST, ...options });

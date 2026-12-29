@@ -5,7 +5,7 @@ Feature: Write to an agent
     Given Marie is signed in to the chat
     And the "Leave" agent is declared and deployed
 
-  Rule: A conversation starts with the agents Marie chooses
+  Rule: A conversation starts with the agents Marie writes to
 
     @e2e
     Scenario: Marie starts a conversation with an agent
@@ -18,11 +18,12 @@ Feature: Write to an agent
       When Marie writes "How much does a week of unpaid leave cost me?" to the "Leave" and "Payroll" agents
       Then the "Leave" and "Payroll" agents each reply in a new conversation, under their own name
 
-    Scenario: An agent Marie chose and has not written to yet stays in the conversation
+    @e2e @ui-only
+    Scenario: An agent Marie chose and has not written to is not in the conversation
       Given the "Payroll" agent is declared and deployed
       And Marie has started a conversation with the "Leave" and "Payroll" agents by writing to the "Leave" agent only
-      When Marie writes "How much does a week of unpaid leave cost me?" to the "Payroll" agent in that conversation
-      Then only the "Payroll" agent replies
+      When Marie reopens that conversation
+      Then the conversation holds only the "Leave" agent
 
   Rule: An agent no longer offered cannot be written to
 

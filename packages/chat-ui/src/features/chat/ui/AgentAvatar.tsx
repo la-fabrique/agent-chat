@@ -20,6 +20,11 @@ const TEXT: Record<AgentColor, string> = {
 
 export const agentTextClass = (identity: AgentIdentity) => TEXT[identity.color];
 
+// The neutral surface would vanish on the bubble of a message, which has the same tone.
+const MENTION: Record<AgentColor, string> = { ...SURFACE, neutral: 'bg-foreground/15 text-foreground' };
+
+export const agentMentionClass = (identity: AgentIdentity) => MENTION[identity.color];
+
 export function AgentAvatar({ identity, size, className }: { identity: AgentIdentity; size?: 'default' | 'sm'; className?: string }) {
     return (
         <Avatar size={size} className={className} aria-hidden>

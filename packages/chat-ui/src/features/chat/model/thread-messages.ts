@@ -2,7 +2,7 @@
 // reply not written yet still has its place, so that its progress or its failure shows below the last message. Stable identifiers: a
 // piece that arrives does not recreate the block already shown, and actions in a row share the block of the first.
 import type { ThreadMessageLike } from '@assistant-ui/react';
-import type { StoredFile, StoredMessage } from '../../../shared/api/types.ts';
+import type { ConversationAgent, StoredFile, StoredMessage } from '../../../shared/api/types.ts';
 import { type AgentIdentity, identityOf } from './agent-identity.ts';
 import { type Conversation, isWaiting, replyStart } from './conversation.ts';
 
@@ -27,7 +27,7 @@ export type ThreadReasoning = { text: string; thinking: boolean };
  * reply to the last message, which Marie can ask again.
  */
 export type ThreadItem =
-    | { id: string; role: 'user'; text: string; files?: StoredFile[]; to: string[] }
+    | { id: string; role: 'user'; text: string; files?: StoredFile[]; to: ConversationAgent[] }
     | {
           id: string;
           role: 'assistant';
@@ -59,7 +59,7 @@ export function threadItemsOf(conversation: Conversation, writing: string[]): Th
     const lastQuestion = shown.findLastIndex(m => m.role === 'user');
     return shown.map((message, i): ThreadItem => {
         if (message.role === 'user') {
-            const to = ('to' in message ? (message.to ?? []) : []).flatMap(named => conversation.agents.find(a => a.agent === named)?.name ?? []);
+            const to = ('to' in message ? (message.to ?? []) : []).flatMap(named => conversation.agents.find(a => a.agent === named) ?? []);
             return { id: message.id, role: 'user', text: message.text, to, ...('files' in message && message.files ? { files: message.files } : {}) };
         }
         const agent = message.agent ?? '';

@@ -53,7 +53,7 @@ export type SentRun = { conversationId: string; agent: string; turn: Turn; asked
 const SAVE_INTERVAL_MS = 1000;
 
 /** The conversation as the web app shows it once a message is kept in it. */
-export const conversationEvent = (conversation: Conversation): RunEvent =>
+const conversationEvent = (conversation: Conversation): RunEvent =>
     customEvent('conversation', { conversationId: conversation.id, title: shownTitle(conversation), listed: conversation.listed });
 
 export function createReplyRelay(deps: { store: ConversationStore; messages: MessageStore; clock: Clock; ids: IdGenerator; live: LiveRuns<RunEvent> }) {
