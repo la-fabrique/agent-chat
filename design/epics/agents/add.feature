@@ -15,6 +15,30 @@ Feature: Add an agent to a conversation
       And Marie writes "How much does a week of unpaid leave cost me?" to the "Payroll" agent in that conversation
       Then the "Payroll" agent receives the earlier messages of the conversation with the new one
 
+  Rule: The list opened by typing @ also offers the agents Marie can add
+
+    @e2e @ui-only @todo
+    Scenario: Marie adds an agent by choosing it after @
+      Given the "Payroll" agent is declared and deployed
+      And the "Expenses" agent is declared and deployed
+      And Marie has a conversation with the "Leave" and "Payroll" agents
+      And the message box is empty
+      When Marie types "@exp" in the message box
+      And Marie chooses to add the "Expenses" agent
+      And Marie goes on typing "How do I claim a train ticket?" and sends it
+      Then the conversation holds the "Leave", "Payroll" and "Expenses" agents
+      And only the "Expenses" agent replies
+
+    @e2e @ui-only @todo
+    Scenario: Typing the name of an agent by hand does not add it
+      Given the "Payroll" agent is declared and deployed
+      And the "Expenses" agent is declared and deployed
+      And Marie has a conversation with the "Leave" and "Payroll" agents
+      And the message box is empty
+      When Marie types "@Expenses How do I claim a train ticket?" in the message box
+      Then she cannot send her message
+      And the conversation holds only the "Leave" and "Payroll" agents
+
   @ADR-17
   Rule: Only an agent offered to the person can be added
 
@@ -24,7 +48,7 @@ Feature: Add an agent to a conversation
       When Jean tries to add the "Payroll" agent to that conversation
       Then he is told the agent is not available to him
 
-  @ADR-23
+  @ADR-28
   Rule: An agent must be added before Marie can write to it
 
     Scenario: Marie writes to an agent the conversation does not hold

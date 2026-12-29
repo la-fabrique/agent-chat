@@ -9,7 +9,7 @@ AI Chat: Marie, signed in with her own account, chats with the company's AI agen
 ## Principles
 
 - A conversation holds several agents; each message starts one AG-UI run per agent it names, and each reply streams
-  on its own ([ADR 23](decisions/0023-several-agents-in-a-conversation-one-ag-ui-run-per-named-agent.md)).
+  on its own ([ADR 28](decisions/0028-agents-named-by-their-full-name-in-the-message.md)).
 - Each agent reads the turns it did not take part in quoted in the message it answers, each with its author
   ([ADR 24](decisions/0024-each-agent-reads-the-other-turns-quoted-in-the-message-it-answers.md)).
 - The chat offers the agents declared in the agent registry, Agent Registry run from its published image, and

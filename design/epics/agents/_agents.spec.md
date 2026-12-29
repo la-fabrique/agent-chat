@@ -3,7 +3,7 @@ name: Add an agent to a conversation
 status: done
 milestone: C1
 priority: 2
-adr: [17, 23, 24, 26]
+adr: [17, 24, 26, 28]
 packages: [chat-api, chat-ui]
 ---
 
@@ -23,6 +23,7 @@ already said. She sees at any time which agents the conversation holds.
 ## Business rules
 
 - Marie can add an agent to a conversation under way
+- The list opened by typing @ also offers the agents Marie can add
 - Only an agent offered to the person can be added
 - An agent must be added before Marie can write to it
 - An agent added to a conversation already started does not speak first
