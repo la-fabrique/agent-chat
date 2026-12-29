@@ -1,7 +1,7 @@
 ---
 status: accepted
 date: 2026-12-10
-elements: [chatApi, agentRegistry, keycloak]
+elements: [chatApi, agentRegistry, identityProvider]
 supersedes: null
 superseded-by: null
 ---

@@ -118,6 +118,12 @@
         "to": "openBao",
         "description": "Reads the fixed token of an agent from",
         "technology": "HTTPS/JSON"
+      },
+      {
+        "from": "chatApi",
+        "to": "identityProvider",
+        "description": "Checks that a refused person's token is still active with",
+        "technology": "OAuth 2.0 token introspection, HTTPS"
       }
     ]
   },
