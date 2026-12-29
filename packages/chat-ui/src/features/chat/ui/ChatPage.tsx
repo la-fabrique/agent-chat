@@ -2,16 +2,18 @@
 // title, its agents, the agents she can add and its menu (rename, archive); errors show without losing the
 // conversation. A new conversation welcomes Marie with the choice of its first agent, greets her when the agent speaks
 // first, and enters her list from the first reply to her first message. With several agents, her message goes to the
-// ones she names: the ones her last message named, until she changes them. The shell's sidebar ("New
-// conversation" button and list of conversations) is composed by the app, which also shows it on the conversations page.
+// ones its text names. The shell's sidebar ("New conversation" button and list of conversations) is composed by the
+// app, which also shows it on the conversations page.
 import { ErrorAlert } from 'core-ui/Feedback';
 import { Button } from 'core-ui/primitives/button';
 import { type ComponentType, type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useParams } from 'react-router';
-import type { AgentChoice, ConversationSummary, OutgoingFile } from '../../../shared/api/types.ts';
+import type { ConversationSummary, OutgoingFile } from '../../../shared/api/types.ts';
 import { useConversationActions } from '../../../shared/model/useConversationActions.ts';
-import { type Conversation, hasWritten, lastQuestion } from '../model/conversation.ts';
+import { hasWritten } from '../model/conversation.ts';
+import { agentByDefault, nameableAgents } from '../model/joining-agents.ts';
+import { recipientsOf } from '../model/named-agents.ts';
 import { useAgent } from '../model/useAgent.ts';
 import { type Unsent, useConversation } from '../model/useConversation.ts';
 import { AgentPicker } from './AgentPicker.tsx';
@@ -32,25 +34,6 @@ function ChatError({ message, unsent, onResend }: { message: string; unsent?: Un
             </div>
         </ErrorAlert>
     );
-}
-
-/**
- * The agents the next message names. A single agent is always named; among several, the ones Marie picked, else the
- * ones her last message named, else all of them. An agent still writing cannot be named.
- */
-function useNamedAgents(conversation: Conversation, writing: string[]) {
-    const [picked, setPicked] = useState<{ threadId: string; agents: string[] }>();
-    const held = conversation.agents.map(a => a.agent);
-    const several = held.length > 1;
-    const chosen = picked?.threadId === conversation.threadId ? picked.agents : (lastQuestion(conversation)?.to ?? held);
-    const named = several ? held.filter(agent => chosen.includes(agent) && !writing.includes(agent)) : held;
-    const toggle = (agent: string) => {
-        const agents = named.includes(agent) ? named.filter(a => a !== agent) : [...named, agent];
-        setPicked({ threadId: conversation.threadId, agents });
-    };
-    /** An agent Marie just added is named: she added it to ask it. */
-    const name = (agent: string) => setPicked({ threadId: conversation.threadId, agents: [...named, agent] });
-    return { named, toggle, name };
 }
 
 /** Shell of the app: sidebar, header (title and actions) and content column. */
@@ -84,12 +67,13 @@ export function ChatPage(props: {
     shownId.current = conversation.id;
     // Until Marie writes, she may choose another agent: the greeting of the previous one is left.
     const isNew = !conversationId && !hasWritten(conversation);
-    const recipients = useNamedAgents(conversation, chat.writing);
-    const several = conversation.agents.length > 1;
+    const nameable = useMemo(() => nameableAgents(conversation), [conversation]);
+    const several = nameable.length > 1;
     const addable = useMemo(
-        () => (conversation.agents.length && !chat.loading ? (agents.choices ?? []).filter(c => !conversation.agents.some(a => a.agent === c.agent)) : []),
-        [agents.choices, conversation.agents, chat.loading]
+        () => (nameable.length && !chat.loading ? (agents.choices ?? []).filter(c => !nameable.some(a => a.agent === c.agent)) : []),
+        [agents.choices, nameable, chat.loading]
     );
+    const recipients = { agents: nameable, byDefault: agentByDefault(conversation), busy: chat.writing, addable };
 
     // The address names the conversation shown: another one is reopened from what the chat keeps.
     useEffect(() => {
@@ -140,12 +124,7 @@ export function ChatPage(props: {
     // Writing in an archived conversation puts it back in the list (the API does it when the reply starts).
     const send = (text: string, files: OutgoingFile[]) => {
         setArchived(false);
-        return chat.send(recipients.named, text, files);
-    };
-
-    const addAgent = async (agent: AgentChoice) => {
-        recipients.name(agent.agent);
-        await chat.addAgent(agent);
+        return chat.send(recipientsOf(text, recipients), text, files);
     };
 
     // Answering in an archived conversation puts it back in the list, as writing does.
@@ -156,12 +135,13 @@ export function ChatPage(props: {
 
     const stoppable = chat.writing.length > 0 && !!conversation.id;
     // The only agent of a conversation must have finished its reply; among several, Marie writes to the others.
-    const canSend = conversation.agents.length > 0 && !chat.loading && (several || !chat.streaming);
+    const canSend = nameable.length > 0 && !chat.loading && (several || !chat.streaming);
     const error = chat.error ?? actions.error;
 
     const header = (
         <ConversationHeader
             title={conversation.title ?? ''}
+            agents={conversation.agents}
             archived={archived}
             canEdit={!!conversation.listed && !chat.loading}
             onRename={title => void rename(title)}
@@ -197,15 +177,9 @@ export function ChatPage(props: {
                 <ChatThread
                     conversation={conversation}
                     writing={chat.writing}
+                    awaiting={chat.awaiting}
                     canSend={canSend}
-                    recipients={{
-                        agents: conversation.agents,
-                        named: recipients.named,
-                        busy: chat.writing,
-                        onToggle: recipients.toggle,
-                        addable,
-                        onAdd: agent => void addAgent(agent)
-                    }}
+                    recipients={{ ...recipients, offered: agents.choices ?? [], onAdd: agent => void chat.chooseAgent(agent) }}
                     welcome={welcome}
                     notices={notices}
                     onSend={send}

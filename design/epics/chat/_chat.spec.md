@@ -3,7 +3,7 @@ name: Chat with an agent
 status: done
 milestone: C1
 priority: 1
-adr: [2, 3, 4, 24, 26, 27, 28]
+adr: [2, 3, 4, 24, 26, 27, 29]
 packages: [chat-api, chat-ui]
 ---
 
@@ -30,12 +30,16 @@ finds her conversations again from one session to the next.
 
 - The chat offers the agents declared and deployed in the agent registry
 - An agent is shown by its title and description
-- A conversation starts with the agents Marie chooses
+- A conversation starts with the agents Marie writes to
 - An agent no longer offered cannot be written to
 - An agent replies only when the message names it
 - Marie names an agent only by typing @ in the message box
-- The list opened by typing @ offers every agent of the conversation, even when it holds only one
+- The list opened by typing @ offers the agents of the conversation when Marie talks with several
+- The list opened by typing @ leaves out the agents the message already names
 - The name of the agent chosen stays in the message
+- The name of an agent the message goes to stands out in the colour of that agent
+- Erasing a letter of an agent's name erases the whole name
+- A click on the name of an agent in the message box shows who it is, and lets Marie remove it
 - The next message starts with the agents the last one named
 - The full name of an agent typed after @ names it, chosen in the list or not
 - Among several agents, a message that names none is not sent

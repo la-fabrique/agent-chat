@@ -105,10 +105,20 @@ export async function startConversation(page: Page): Promise<void> {
     await expect(page.getByTestId('welcome')).toBeVisible();
 }
 
-/** Each agent of the conversation shown, above the message box, in the order they joined. */
+/** The agents of the conversation named in the header, three at most, in the order they joined. */
 export const conversationAgents = (page: Page) => page.getByTestId('conversation-agent');
 
-/** Agents of the conversation shown, by their identifiers. */
+/** The initials of an agent of the conversation, in its colour. */
+export const agentInitials = (page: Page, agent: string) =>
+    page
+        .getByRole('listitem')
+        .filter({ has: page.locator(`[data-testid="conversation-agent"][data-agent="${agent}"]`) })
+        .locator('[data-slot="avatar-fallback"]');
+
+/** The number of agents the header does not name. */
+export const otherAgents = (page: Page) => page.getByTestId('other-agents');
+
+/** Agents the header names, by their identifiers. */
 export const presentedAgents = (page: Page) => conversationAgents(page).evaluateAll(agents => agents.map(agent => agent.getAttribute('data-agent')));
 
 /** Conversation with this agent alone if the one shown is not: a new one starts, with it. */
@@ -116,26 +126,44 @@ export async function ensureAgent(page: Page, agent: string): Promise<void> {
     if ((await presentedAgents(page)).join() !== agent) await chooseAgent(page, agent);
 }
 
-/** Adds an agent to the conversation shown, from the agents offered beside the ones it holds; the list is read again if needed. */
+/** Adds an agent to the conversation shown, by typing @, and leaves the message as it was; the list is read again if needed. */
 export async function addAgent(page: Page, agent: string): Promise<void> {
-    const offered = page.getByTestId('addable-agents').locator(`[data-agent="${agent}"]`);
-    const open = page.getByRole('button', { name: 'Add an agent' });
-    await open.click();
-    if ((await offered.count()) === 0) {
+    const written = await messageBox(page).inputValue();
+    await typeInMessage(page, '@');
+    if ((await mentionOf(page, agent).count()) === 0) {
         await reloadAgents(page);
-        await open.click();
+        await typeInMessage(page, '@');
     }
-    await offered.click();
-    await expect(conversationAgents(page).and(page.locator(`[data-agent="${agent}"]`))).toBeVisible();
+    await mentionOf(page, agent).click();
+    await expect(messageBox(page)).not.toHaveValue(/@$/);
+    await messageBox(page).fill(written);
+    await messageBox(page).press('@');
+    await expect(mentionOf(page, agent)).toHaveAttribute('data-mention', 'held');
+    await messageBox(page).fill(written);
 }
 
-/** Names exactly these agents for the next message; a conversation with a single agent names it by itself. */
-export async function nameAgents(page: Page, agents: string[]): Promise<void> {
-    const choices = page.getByTestId('named-agents').getByRole('button');
-    for (const choice of await choices.all()) {
-        const named = (await choice.getAttribute('aria-pressed')) === 'true';
-        if (named !== agents.includes((await choice.getAttribute('data-agent')) ?? '')) await choice.click();
-    }
+export const messageBox = (page: Page) => page.getByRole('textbox', { name: 'Message' });
+/** The text of the message box as Marie sees it, colours included. */
+export const messageDrawn = (page: Page) => page.getByTestId('message-drawn');
+export const sendButton = (page: Page) => page.getByRole('button', { name: 'Send', exact: true });
+
+/** What typing @ offers; `kind`: agents of the conversation (`held`), still writing (`busy`), or to add (`addable`). */
+export const mentions = (page: Page, kind?: 'held' | 'busy' | 'addable') =>
+    page.getByTestId('mention-list').locator(kind ? `[data-mention="${kind}"]` : '[data-mention]');
+
+export const mentionOf = (page: Page, agent: string) => page.getByTestId('mention-list').locator(`[data-agent="${agent}"]`);
+
+/** Goes on typing at the end of the message, key by key: the list opens as it does for Marie. */
+export async function typeInMessage(page: Page, text: string): Promise<void> {
+    await messageBox(page).press('Control+End');
+    await messageBox(page).pressSequentially(text);
+}
+
+/** Names the agent by choosing it in the list opened by typing @. */
+export async function nameAgent(page: Page, agent: string): Promise<void> {
+    await typeInMessage(page, '@');
+    await mentionOf(page, agent).click();
+    await expect(page.getByTestId('mention-list')).toHaveCount(0);
 }
 
 /** The agent that wrote each reply shown, in the order of the thread. */
@@ -189,15 +217,22 @@ export async function waitForResponseEnd(page: Page, timeout = 60_000): Promise<
     await expect(exchanges(page)).toHaveAttribute('data-streaming', 'false', { timeout });
 }
 
-/** Writes and sends a message; waits until the chat has taken it (the reply stream opened, or an error shown). */
-export async function sendText(page: Page, text: string): Promise<void> {
-    await waitForResponseEnd(page);
-    await page.getByRole('textbox', { name: 'Message' }).fill(text);
+/** Sends the message written; waits until the chat has taken it (the reply stream opened, or an error shown). */
+export async function sendMessage(page: Page): Promise<void> {
     await resetTrace(page);
     const sent = page.waitForResponse(r => r.url().endsWith('/ag-ui') && r.request().method() === 'POST');
-    await page.getByRole('button', { name: 'Send' }).click();
+    await messageBox(page).press('Enter');
     await sent;
 }
+
+/** Writes and sends a message to the only agent of the conversation, once it has replied. */
+export async function sendText(page: Page, text: string): Promise<void> {
+    await waitForResponseEnd(page);
+    await messageBox(page).fill(text);
+    await sendMessage(page);
+}
+
+export const isReplying = async (page: Page) => (await exchanges(page).getAttribute('data-streaming')) === 'true';
 
 export function conversationIdOf(page: Page): string {
     const id = /\/conversations\/([^/?#]+)/.exec(page.url())?.[1];

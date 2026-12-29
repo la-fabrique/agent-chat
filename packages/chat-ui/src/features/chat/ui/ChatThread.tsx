@@ -11,10 +11,11 @@ import { Button } from 'core-ui/primitives/button';
 import { ArrowDownIcon } from 'lucide-react';
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { StoredFile } from '../../../shared/api/types.ts';
+import type { ConversationAgent, StoredFile } from '../../../shared/api/types.ts';
 import { type Conversation, canAskAgain } from '../model/conversation.ts';
 import { fileAdapter } from '../model/files.ts';
 import { type ThreadItem, threadItemsOf } from '../model/thread-messages.ts';
+import { useCarriedNames } from '../model/useCarriedNames.ts';
 import { type ChatRuntimeOptions, useChatRuntime } from '../model/useChatRuntime.ts';
 import { useDictation } from '../model/useDictation.ts';
 import { useFileOpener } from '../model/useFileOpener.ts';
@@ -22,20 +23,24 @@ import type { OpenLines } from './ActionLines.tsx';
 import { AgentMessage } from './AgentMessage.tsx';
 import { Composer } from './Composer.tsx';
 import { MessageFiles } from './FileTiles.tsx';
-import type { Recipients } from './NamedAgents.tsx';
+import { MentionedText } from './MentionedText.tsx';
+import type { Recipients } from './MentionList.tsx';
 
 /**
  * Marie's message and the files she attached; `to`: the agents it named, said when the conversation holds several;
  * `onOpen` absent while the chat has not kept the files yet.
  */
-function UserMessage({ files, to, onOpen }: { files?: StoredFile[]; to?: string[]; onOpen?: (file: StoredFile) => void }) {
+function UserMessage({ agents, files, to, onOpen }: { agents: ConversationAgent[]; files?: StoredFile[]; to?: string[]; onOpen?: (file: StoredFile) => void }) {
     const { t } = useTranslation();
+    const recipients = agents.filter(({ name }) => to?.includes(name)).map(({ agent }) => agent);
     return (
         <MessagePrimitive.Root className="flex flex-col items-end gap-2" data-testid="user-message">
             {files && <MessageFiles files={files} onOpen={onOpen} />}
             <MessagePrimitive.If hasContent>
                 <div className="max-w-[80%] whitespace-pre-wrap break-words rounded-2xl bg-muted px-4 py-2 text-foreground" data-testid="user-text">
-                    <MessagePrimitive.Parts />
+                    <MessagePrimitive.Parts>
+                        {({ part }) => (part.type === 'text' ? <MentionedText text={part.text} agents={agents} recipients={recipients} /> : null)}
+                    </MessagePrimitive.Parts>
                 </div>
             </MessagePrimitive.If>
             {to && to.length > 0 && (
@@ -101,10 +106,18 @@ function useOpenLines(empty: boolean): OpenLines {
     return { open, onOpenChange };
 }
 
+/** Inside the runtime, whose message box it fills. */
+function CarriedNames({ conversation, awaiting, writing }: Pick<ChatThreadProps, 'conversation' | 'awaiting' | 'writing'>) {
+    useCarriedNames(conversation, awaiting, writing);
+    return null;
+}
+
 export type ChatThreadProps = Omit<ChatRuntimeOptions, 'items' | 'streaming'> & {
     conversation: Conversation;
     /** Agents whose reply is being written. */
     writing: string[];
+    /** Marie's messages whose replies have not all ended. */
+    awaiting: string[];
     recipients: Recipients;
     /** Welcome of a new conversation, above the composer, or above the agent's greeting; nothing once Marie wrote. */
     welcome: ReactNode;
@@ -118,7 +131,7 @@ export type ChatThreadProps = Omit<ChatRuntimeOptions, 'items' | 'streaming'> & 
     onAnswer?: (agent: string, questionId: string, choice: string) => void;
 };
 
-export function ChatThread({ conversation, writing, recipients, welcome, notices, onStop, onRegenerate, onAnswer, ...options }: ChatThreadProps) {
+export function ChatThread({ conversation, writing, awaiting, recipients, welcome, notices, onStop, onRegenerate, onAnswer, ...options }: ChatThreadProps) {
     const { t } = useTranslation();
     const items = useMemo(() => threadItemsOf(conversation, writing), [conversation, writing]);
     const streaming = writing.length > 0;
@@ -148,11 +161,12 @@ export function ChatThread({ conversation, writing, recipients, welcome, notices
         [items]
     );
     const free = (agent: string) => !writing.includes(agent);
-    const several = recipients.agents.length > 1;
+    const several = conversation.agents.length > 1;
     const empty = items.length === 0;
     const lines = useOpenLines(empty);
     return (
         <AssistantRuntimeProvider runtime={runtime}>
+            <CarriedNames conversation={conversation} awaiting={awaiting} writing={writing} />
             <ThreadPrimitive.Root className="flex min-h-0 flex-1 flex-col">
                 <ComposerPrimitive.AttachmentDropzone
                     disabled={!hasAgent}
@@ -166,6 +180,7 @@ export function ChatThread({ conversation, writing, recipients, welcome, notices
                                 {({ message }) =>
                                     message.role === 'user' ? (
                                         <UserMessage
+                                            agents={conversation.agents}
                                             files={sent.get(message.id)?.files}
                                             to={several ? sent.get(message.id)?.to : undefined}
                                             onOpen={canOpen ? file => void opener.open(file) : undefined}

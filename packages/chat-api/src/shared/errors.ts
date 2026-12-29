@@ -11,6 +11,7 @@ export type ChatErrorCode =
     | 'unknown_conversation'
     | 'unknown_file'
     | 'empty_message'
+    | 'no_agent_named'
     | 'too_many_files'
     | 'files_too_large'
     | 'file_type_refused'
@@ -32,6 +33,7 @@ const REASONS: Record<ChatErrorCode, { status: number; title: Record<Language, s
     unknown_conversation: { status: 404, title: { en: 'unknown conversation', fr: 'conversation inconnue' } },
     unknown_file: { status: 404, title: { en: 'unknown file', fr: 'fichier inconnu' } },
     empty_message: { status: 400, title: { en: 'empty message', fr: 'message vide' } },
+    no_agent_named: { status: 400, title: { en: 'this message names no agent', fr: 'ce message ne nomme aucun agent' } },
     too_many_files: { status: 400, title: { en: 'up to 5 files per message', fr: '5 fichiers au plus par message' } },
     files_too_large: { status: 413, title: { en: 'the files are too large: 20 MB in all at most', fr: 'fichiers trop lourds : 20 Mo au plus en tout' } },
     file_type_refused: {

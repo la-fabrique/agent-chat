@@ -30,16 +30,6 @@ Given('Marie has a conversation with the {quoted} and {quoted} agents', async fu
     await converseWith(this, [first, second]);
 });
 
-Given(
-    'Marie has started a conversation with the {quoted} and {quoted} agents by writing to the {quoted} agent only',
-    async function (this: ScenarioWorld, first: string, second: string, written: string) {
-        const conversationId = randomUUID();
-        await this.hold('Marie', conversationId, [first, second]);
-        await this.writeTo('Marie', conversationId, FIRST_MESSAGE, [written]);
-        assert.equal(this.replies.get(written)?.text, FULL_REPLY);
-    }
-);
-
 Given('Marie has written {quoted} to the {quoted} and {quoted} agents', async function (this: ScenarioWorld, text: string, first: string, second: string) {
     await converseWith(this, [first, second], text);
 });
@@ -82,12 +72,14 @@ Then('only the {quoted} agent replies', async function (this: ScenarioWorld, tit
     }
 });
 
-Then('no agent replies', async function (this: ScenarioWorld) {
-    assert.equal(this.reply?.error, undefined);
-    assert.equal(this.reply?.text, '');
-    assert.equal(this.reply?.events.at(-1)?.type, 'RUN_FINISHED');
+Then('she is told her message names no agent', function (this: ScenarioWorld) {
+    assert.equal(this.reply?.error, 'no_agent_named');
+});
+
+Then('her message is not kept in the conversation', async function (this: ScenarioWorld) {
     const stored = await (await this.chat('Marie')).messages(this.conversation);
-    assert.deepEqual([stored.at(-1)?.role, stored.at(-1)?.text], ['user', this.lastMessage?.text]);
+    assert.ok(stored.length > 0);
+    assert.ok(!stored.some(m => m.id === this.lastMessage?.id || m.text === this.lastMessage?.text));
     for (const title of this.agentsOf(this.conversation)) {
         const received = (await this.runsOf(title)).flatMap(run => run.messages.map(textOf));
         assert.ok(!received.includes(this.lastMessage?.text), `the "${title}" agent received the message`);

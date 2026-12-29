@@ -3,7 +3,7 @@ name: Add an agent to a conversation
 status: done
 milestone: C1
 priority: 2
-adr: [17, 24, 26, 28]
+adr: [17, 24, 26, 29]
 packages: [chat-api, chat-ui]
 ---
 
@@ -25,9 +25,11 @@ already said. She sees at any time which agents the conversation holds.
 - Marie can add an agent to a conversation under way
 - The list opened by typing @ also offers the agents Marie can add
 - Only an agent offered to the person can be added
+- An agent joins the conversation with the first message Marie sends it
 - An agent must be added before Marie can write to it
 - An agent added to a conversation already started does not speak first
 - Marie sees which agents a conversation holds
+- The header names the first three agents, then counts the others
 
 ## Open questions
 

@@ -13,12 +13,24 @@ import { usePreferences } from '../model/usePreferences.ts';
 
 const useListening = () => useAuiState(s => s.composer.dictation !== undefined);
 
-function SendWhenStopsChoice({ dictation }: { dictation: Dictation }) {
+type SendWhenStopsProps = {
+    dictation: Dictation;
+    /** False while the message goes to no agent: it stays in the message box. */
+    canLeave: (text: string) => boolean;
+};
+
+function SendWhenStopsChoice({ dictation, canLeave }: SendWhenStopsProps) {
     const { t } = useTranslation();
     const aui = useAui();
     const { preferences, choose } = usePreferences();
     const sendWhenStops = preferences?.sendWhenDictationStops ?? false;
-    useEffect(() => (sendWhenStops ? dictation.onHeard(() => aui.composer().send()) : undefined), [sendWhenStops, dictation.onHeard, aui]);
+    useEffect(() => {
+        if (!sendWhenStops) return undefined;
+        return dictation.onHeard(() => {
+            const composer = aui.composer();
+            if (canLeave(composer.getState().text)) composer.send();
+        });
+    }, [sendWhenStops, dictation.onHeard, aui, canLeave]);
     return (
         <DropdownMenu>
             <DropdownMenuTrigger
@@ -44,7 +56,7 @@ function SendWhenStopsChoice({ dictation }: { dictation: Dictation }) {
 }
 
 /** Microphone of the composer; before the language is on the computer, it asks for the download instead. */
-export function DictationControls({ dictation, disabled }: { dictation: Dictation; disabled: boolean }) {
+export function DictationControls({ dictation, disabled, canLeave }: SendWhenStopsProps & { disabled: boolean }) {
     const { t } = useTranslation();
     const listening = useListening();
     if (dictation.offer === 'none') return null;
@@ -59,7 +71,7 @@ export function DictationControls({ dictation, disabled }: { dictation: Dictatio
     } as const;
     return (
         <>
-            <SendWhenStopsChoice dictation={dictation} />
+            <SendWhenStopsChoice dictation={dictation} canLeave={canLeave} />
             {listening ? (
                 <ComposerPrimitive.StopDictation
                     render={

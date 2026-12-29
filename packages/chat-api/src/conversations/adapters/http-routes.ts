@@ -1,5 +1,5 @@
 // Contract between the chat's web app and its API: agents offered, adding one to a conversation, a message and the
-// stream of each agent's reply (AG-UI over SSE, one run per agent named), a message that names no agent, following again
+// stream of each agent's reply (AG-UI over SSE, one run per agent named), the refusal of a message that names no agent, following again
 // an agent's reply in progress, stopping it, the list of conversations (active or archived, searched, by pages), a
 // conversation, its messages and their files, renaming and archiving. The web app names an agent by its catalog identifier.
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
@@ -45,12 +45,7 @@ export function registerConversationRoutes<S extends CallerLike>(
         return streamEvents(req, reply, await options.runs.run(caller, { agent: req.params.agent, input, language }));
     });
 
-    app.post<{ Params: { id: string } }>('/api/conversations/:id/ag-ui', async (req, reply) => {
-        const caller = await authenticate(req);
-        const input = parseRunInput(req.body);
-        if (input.threadId !== req.params.id) throw new ChatError('invalid_run');
-        return streamEvents(req, reply, await options.runs.note(caller, input));
-    });
+    app.post<{ Params: { id: string } }>('/api/conversations/:id/ag-ui', async req => options.runs.refuseUnnamed(await authenticate(req), req.params.id));
 
     app.post<{ Params: { id: string }; Body: { agent?: unknown } }>('/api/conversations/:id/agents', async req =>
         summary(await conversations.addAgent(await authenticate(req), req.params.id, String(req.body?.agent ?? '')))

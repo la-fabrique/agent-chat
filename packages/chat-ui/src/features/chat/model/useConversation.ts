@@ -3,7 +3,7 @@
 // keeps. Each agent named gets the message in a run of its own, sent in the order Marie named them.
 import { useCallback, useRef, useState } from 'react';
 import { api } from '../../../shared/api/client.ts';
-import { answerQuestion, followReply, openConversation, runAgent, type StreamEnd, type StreamOptions, writeToNoAgent } from '../../../shared/api/events.ts';
+import { answerQuestion, followReply, openConversation, runAgent, type StreamEnd, type StreamOptions } from '../../../shared/api/events.ts';
 import type { AgentChoice, ConversationSummary, OutgoingFile } from '../../../shared/api/types.ts';
 import {
     addAnswer,
@@ -15,9 +15,9 @@ import {
     hasWritten,
     lastQuestion,
     newConversation,
-    withAgent,
     withSaved
 } from './conversation.ts';
+import { withChosen, withJoined, withRefused } from './joining-agents.ts';
 import { messageOf, useReplies } from './useReplies.ts';
 
 /** Message no agent received: Marie can send it again to the same agents. */
@@ -37,6 +37,8 @@ export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<string>();
     const [unsent, setUnsent] = useState<Unsent>();
+    /** Marie's messages whose replies have not all ended. */
+    const [awaiting, setAwaiting] = useState<string[]>([]);
     // Last known state, read by the asynchronous actions without waiting for the next render.
     const current = useRef<Conversation>(conversation);
     // Agent the new conversation shown was started with: started again with it, it is not greeted twice.
@@ -62,15 +64,25 @@ export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
         if (saved) update(c => withSaved(c, saved));
     }, [update]);
 
-    /** The agents of the conversation join it on the chat's side in the order Marie chose them. */
-    const join = useCallback(async () => {
-        const shown = current.current;
-        for (const { agent } of shown.agents) {
-            if (joined.current.has(agent)) continue;
-            await api.addAgent(shown.threadId, agent);
-            if (current.current.threadId === shown.threadId) joined.current.add(agent);
-        }
-    }, []);
+    /** These agents join the conversation, on the chat's side too, with the ones a failed greeting left out of it. */
+    const join = useCallback(
+        async (joining: string[]) => {
+            update(c => withJoined(c, joining));
+            const shown = current.current;
+            const isShown = () => current.current.threadId === shown.threadId;
+            try {
+                for (const { agent } of shown.agents) {
+                    if (joined.current.has(agent)) continue;
+                    await api.addAgent(shown.threadId, agent);
+                    if (isShown()) joined.current.add(agent);
+                }
+            } catch (e) {
+                if (isShown()) update(c => withRefused(c, joined.current));
+                throw e;
+            }
+        },
+        [update]
+    );
 
     /** Follows a run of the agent; resolves once the chat took the request, with `ended` for the end of the reply. */
     const runFor = useCallback(
@@ -99,7 +111,7 @@ export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
             const { threadId } = current.current;
             let greeted = false;
             try {
-                await join();
+                await join([agent.agent]);
                 await (await runFor(agent.agent, options => openConversation(agent.agent, threadId, options))).ended;
                 greeted = current.current.failures[agent.agent] === undefined;
             } catch (e) {
@@ -112,21 +124,25 @@ export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
     );
 
     /**
-     * To no agent, the message is only kept. Refused by every agent named, it leaves the conversation and Marie can
-     * send it again. Its files are read again from the chat once the replies end, so that Marie can open them.
+     * Refused by every agent named, the message leaves the conversation and Marie can send it again. Its files are
+     * read again from the chat once the replies end, so that Marie can open them.
      */
     const send = useCallback(
         async (to: string[], text: string, files: OutgoingFile[] = []) => {
+            // Without an agent the message would show as sent and reach no one.
+            if (!to.length) return;
             const question = { id: crypto.randomUUID(), text, files };
             const shown = files.map(({ name, mimeType, size }) => ({ id: crypto.randomUUID(), name, mimeType, size }));
             setError(undefined);
             setUnsent(undefined);
+            setAwaiting(ids => [...ids, question.id]);
             update(c => addQuestion(c, { ...question, to, files: shown }));
             const refusals: unknown[] = [];
             try {
-                await join();
+                await join(to);
+                // Chosen and not written to, an agent is offered again as one to add.
+                update(c => ({ ...c, chosen: [] }));
                 const threadId = current.current.threadId;
-                if (!to.length) await follow(begin(undefined), options => writeToNoAgent(threadId, question, options));
                 const followed: Promise<boolean>[] = [];
                 for (const agent of to) followed.push((await runFor(agent, options => runAgent(agent, threadId, question, options))).ended);
                 for (const result of await Promise.allSettled(followed)) if (result.status === 'rejected') refusals.push(result.reason);
@@ -134,12 +150,13 @@ export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
                 refusals.push(e);
             }
             if (refusals.length) setError(messageOf(refusals[0]));
-            if (refusals.length && refusals.length >= Math.max(to.length, 1)) {
+            if (refusals.length && refusals.length >= to.length) {
                 update(c => dropQuestion(c, question.id));
                 setUnsent({ to, text });
             } else if (files.length || refusals.length) await showSaved();
+            setAwaiting(ids => ids.filter(id => id !== question.id));
         },
-        [begin, follow, join, runFor, showSaved, update]
+        [join, runFor, showSaved, update]
     );
 
     /**
@@ -245,33 +262,27 @@ export function useConversation({ onCreated, onSaved }: ConversationCallbacks) {
         [greet, show]
     );
 
-    /** Another agent joins the conversation shown; before Marie wrote, an agent that speaks first greets her. */
-    const addAgent = useCallback(
+    /** Marie chooses another agent; before she wrote, an agent that speaks first joins at once and greets her. */
+    const chooseAgent = useCallback(
         async (agent: AgentChoice) => {
             setError(undefined);
-            update(c => withAgent(c, chosen(agent)));
-            try {
-                await join();
-            } catch (e) {
-                setError(messageOf(e));
-                update(c => ({ ...c, agents: c.agents.filter(a => a.agent !== agent.agent) }));
-                return;
-            }
+            update(c => withChosen(c, agent));
             if (!hasWritten(current.current)) await greet(agent);
         },
-        [greet, join, update]
+        [greet, update]
     );
 
     const { streaming, stop } = replies;
     return {
         conversation,
         writing: replies.writing,
+        awaiting,
         streaming,
         loading,
         error,
         unsent,
         start,
-        addAgent,
+        chooseAgent,
         send,
         answer,
         regenerate,
